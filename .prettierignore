@@ -1,0 +1,11 @@
+node_modules
+dist
+.next
+.vercel
+coverage
+package-lock.json
+# Documentos de especificación escritos a mano: no se reformatean
+CLAUDE.md
+plan.md
+spec.md
+docs/
