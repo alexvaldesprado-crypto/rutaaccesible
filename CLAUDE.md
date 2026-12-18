@@ -25,7 +25,7 @@ Es la tarea final individual del Certificado AI Context & Vibe Engineering 2026 
 
 ## Stack (no cambiar sin preguntarme)
 
-- Lenguaje único: TypeScript estricto (`"strict": true`), Node 22.
+- Lenguaje único: TypeScript estricto (`"strict": true`), Node 26.
 - `frontend/`: Next.js (App Router) + React, PWA instalable, MapLibre GL JS (OpenFreeMap en el MVP), Tailwind con design tokens propios.
 - `backend/`: Hono, desplegado en Vercel Functions (Fluid compute, región `gru1`). Debe correr también con `@hono/node-server` dentro de `backend/Dockerfile`.
 - LLM: Anthropic SDK para TypeScript. `claude-haiku-5-5` para router y evaluador; `claude-sonnet-5-5` para la respuesta final.

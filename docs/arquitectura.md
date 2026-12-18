@@ -356,7 +356,7 @@ Todo corre en servicios gestionados con capa gratuita; Vercel despliega en cada 
 | Ingesta (OSM, CNE, CEAD) | Vercel Cron Jobs que llaman a endpoints protegidos del backend | OSM diario, CNE cada hora en Pro o diario en Hobby (verificar límite de cron del plan) |
 | Mapa base | Archivo PMTiles en `frontend/public` o Supabase Storage | Versionado en el repo de datos |
 | Secretos | Variables de entorno cifradas de Vercel (Production y Preview) y GitHub Actions secrets para las evals | Nombres en `.env.example`; valores nunca en el repo |
-| Plan B | `backend/Dockerfile` (Node 22 + `@hono/node-server`) | Desplegable en Cloud Run con min-instances 0 y Secret Manager |
+| Plan B | `backend/Dockerfile` (Node 26 + `@hono/node-server`) | Desplegable en Cloud Run con min-instances 0 y Secret Manager |
 
 **Entornos:** local (`vercel dev` + Supabase CLI), Preview (cada PR, con su URL) y Production.
 
