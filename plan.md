@@ -114,7 +114,7 @@ Pantalla
 - [ ] `docs/vibe.md` y design tokens aplicados; estados vacío, cargando y error revisados en las 4 pantallas.
 - [ ] Prueba con 3 personas → `docs/prueba_usuarios.md` con 5 hallazgos y un PR por cada corrección.
 - [ ] Auth definitiva (Google o enlace mágico), conversión del usuario anónimo y CAPTCHA invisible.
-- [ ] `backend/Dockerfile` (Node 22 + `@hono/node-server`) construido en CI; README con el plan B en Cloud Run.
+- [ ] `backend/Dockerfile` (Node 26 + `@hono/node-server`) construido en CI; README con el plan B en Cloud Run.
 - [ ] Evals y tests de RLS en CI, bloqueando el merge.
 - [ ] Headers de seguridad (CSP, HSTS, Permissions-Policy) y Service Worker completo.
 
