@@ -4,7 +4,7 @@ Estrategia: **MVP primero**. Cinco fases verticales; cada una termina desplegada
 
 Marca cada tarea con `[x]` al terminarla y verificarla en producción. Claude Code debe leer este archivo al inicio de cada sesión para saber qué fase está activa.
 
-**Fase activa:** 0
+**Fase activa:** 1 (fase 0 cerrada el 18-dic-2026: `/api/health` 200 en producción)
 
 | Fase | Resultado | Puerta de salida | Esfuerzo estimado |
 |---|---|---|---|
@@ -22,8 +22,8 @@ Las horas son estimaciones para una persona con Claude Code; se recalibran al ce
 
 - [ ] Escribir a los profesores (aarmoush@xerax.net): ¿se acepta Vercel en vez de Cloud Run + Secret Manager si se entrega Dockerfile reproducible?
 - [ ] Crear cuentas y proyectos: GitHub (repo privado), Vercel, Supabase (región São Paulo), Upstash (vía Marketplace de Vercel), Anthropic (con **tope de gasto**), Voyage AI, Google Cloud (solo Maps: Places API (New) y Routes API, clave restringida).
-- [ ] Dar acceso de lectura del repo a los profesores.
-- [ ] Copiar `CLAUDE.md`, `spec.md`, `plan.md` y `docs/arquitectura.md` a la raíz del repo.
+- [x] Dar acceso de lectura del repo a los profesores (el repo es público desde el 18-dic-2026 para poder proteger `main` en el plan gratuito).
+- [x] Copiar `CLAUDE.md`, `spec.md`, `plan.md` y `docs/arquitectura.md` a la raíz del repo.
 
 ---
 
@@ -31,19 +31,19 @@ Las horas son estimaciones para una persona con Claude Code; se recalibran al ce
 
 **Objetivo:** la app vacía en producción y los mínimos para que la tarea se corrija cumplidos desde el inicio.
 
-- [ ] Monorepo con npm workspaces (`frontend`, `backend`), TypeScript estricto, ESLint, Prettier, Vitest.
-- [ ] Carpetas obligatorias: `prompts/ rag/ backend/ frontend/ mobile/ docs/ eval/ assets/ supabase/`. `mobile/README.md` declara que la app móvil está fuera de alcance.
-- [ ] `.gitignore` con `.env*` (salvo `.env.example`); `.env.example` con todos los nombres de `spec.md` §9 y valores vacíos.
-- [ ] Backend Hono con `GET /api/health` (`{status, version, checks:{db, redis, llm}}`) y test.
-- [ ] Frontend Next.js con página de inicio, `manifest.webmanifest`, íconos provisorios y Service Worker mínimo (PWA instalable).
-- [ ] Rewrite `/api/*` del frontend al backend (`BACKEND_URL`).
-- [ ] Supabase: migración inicial con extensiones (`postgis`, `vector`, `pg_trgm`) y todas las tablas de `spec.md` §5 (las de F3 vacías). RLS activado.
-- [ ] CI en GitHub Actions: lint, typecheck, tests; gitleaks.
-- [ ] Protección de `main`: PR obligatorio y CI en verde para hacer merge.
-- [ ] Dos proyectos en Vercel conectados al repo (`rutaaccesible-web` con raíz `frontend/`, `rutaaccesible-api` con raíz `backend/`, región `gru1`). Variables de entorno cargadas en Vercel.
-- [ ] `docs/brief.md`: problema, usuario, 4 pantallas, elección de modelo (provisoria hasta medir en fase 2).
-- [ ] `prompts/` con los 6 archivos en versión 0.1 (cabecera y esquema de salida, aunque el contenido sea preliminar).
-- [ ] README inicial con URLs de producción.
+- [x] Monorepo con npm workspaces (`frontend`, `backend`), TypeScript estricto, ESLint, Prettier, Vitest.
+- [x] Carpetas obligatorias: `prompts/ rag/ backend/ frontend/ mobile/ docs/ eval/ assets/ supabase/`. `mobile/README.md` declara que la app móvil está fuera de alcance.
+- [x] `.gitignore` con `.env*` (salvo `.env.example`); `.env.example` con todos los nombres de `spec.md` §9 y valores vacíos.
+- [x] Backend Hono con `GET /api/health` (`{status, version, checks:{db, redis, llm}}`) y test.
+- [x] Frontend Next.js con página de inicio, `manifest.webmanifest`, íconos provisorios y Service Worker mínimo (PWA instalable). *Manifest, íconos y `sw.js` verificados en producción; instalación en un teléfono real pendiente de probar.*
+- [x] Rewrite `/api/*` del frontend al backend (`BACKEND_URL`).
+- [x] Supabase: migración inicial con extensiones (`postgis`, `vector`, `pg_trgm`) y todas las tablas de `spec.md` §5 (las de F3 vacías). RLS activado. *Aplicada en el proyecto `rutaaccesible` (sa-east-1).*
+- [x] CI en GitHub Actions: lint, typecheck, tests; gitleaks.
+- [x] Protección de `main`: PR obligatorio y CI en verde para hacer merge.
+- [x] Dos proyectos en Vercel conectados al repo (`rutaaccesible-web` con raíz `frontend/`, `rutaaccesible-api` con raíz `backend/`, región `gru1`). Variables de entorno cargadas en Vercel. *Cargadas `BACKEND_URL` (web) y `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (api); Upstash y `ANTHROPIC_API_KEY` pendientes (se necesitan en F1 y F2).*
+- [x] `docs/brief.md`: problema, usuario, 4 pantallas, elección de modelo (provisoria hasta medir en fase 2).
+- [x] `prompts/` con los 6 archivos en versión 0.1 (cabecera y esquema de salida, aunque el contenido sea preliminar).
+- [x] README inicial con URLs de producción.
 
 **Puerta de salida:** la URL pública abre la PWA y `/api/health` responde 200 en producción.
 
