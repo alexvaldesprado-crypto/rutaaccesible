@@ -1,0 +1,125 @@
+# RutaAccesible
+
+PWA que muestra los estacionamientos reservados para personas con discapacidad y movilidad reducida en **Santiago Centro, Providencia, Las Condes y Ñuñoa**, con su estado estimado, una guía local accesible y un asistente con voz que responde con citas.
+
+Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
+
+## URLs de producción
+
+| Servicio        | URL                                             |
+| --------------- | ----------------------------------------------- |
+| App (PWA)       | https://rutaaccesible-web.vercel.app            |
+| API             | https://rutaaccesible-api.vercel.app            |
+| Salud de la API | https://rutaaccesible-api.vercel.app/api/health |
+
+`/api/health` responde `{status, version, checks:{db, redis, llm}}`: HTTP 200 si la base está disponible y 503 si no. `status` es `"ok"` solo cuando los tres checks están ok; si no, `"degradado"`.
+
+## Estado
+
+**Fase 0 (Fundaciones) cerrada el 18-dic-2026.** La app vacía está en producción y `/api/health` responde 200. El avance por fases está en [`plan.md`](plan.md).
+
+| Fase                     | Resultado                              | Estado    |
+| ------------------------ | -------------------------------------- | --------- |
+| 0 Fundaciones            | App vacía en producción                | ✅        |
+| 1 Encontrar plaza        | Mapa, detalle y reporte                | En curso  |
+| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | Pendiente |
+| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | Pendiente |
+| 4 Cierre                 | Entrega                                | Pendiente |
+
+## Arquitectura
+
+```
+Navegador (PWA Next.js)
+   │ HTTPS, mismo origen: /api/* reescrito
+   ▼
+Vercel rutaaccesible-web (Next.js) ──► Vercel rutaaccesible-api (Hono, gru1)
+                                          ├── Supabase (Postgres + PostGIS + pgvector, sa-east-1)
+                                          ├── Upstash Redis
+                                          └── Claude API, Voyage AI, Google Maps
+```
+
+Detalle y decisiones (ADRs) en [`docs/arquitectura.md`](docs/arquitectura.md); especificación en [`spec.md`](spec.md).
+
+## Stack
+
+TypeScript estricto · Node 26 · Next.js 16 (App Router) + Tailwind 4 · Hono 5 en Vercel Functions · Supabase · Upstash Redis · Zod · Vitest · ESLint + Prettier · GitHub Actions + gitleaks.
+
+## Estructura
+
+```
+prompts/    6 prompts versionados (cabecera YAML con version, fecha, modelo, esquema_salida)
+rag/        fichas del RAG e ingesta (fase 2)
+backend/    API Hono: src/index.ts (Vercel), src/node.ts (Node/Docker), /api/health
+frontend/   PWA Next.js: manifest, Service Worker, rewrite /api/*
+mobile/     fuera de alcance (ver mobile/README.md)
+docs/       brief.md, arquitectura.md
+eval/       evals del RAG y del agente (fase 2)
+assets/     identidad visual (fase 3)
+supabase/   migraciones, seed.sql y configuración local
+```
+
+## Cómo correrlo en local
+
+Requisitos: Node 26 (`.nvmrc`), npm y Docker (para Supabase local).
+
+```bash
+npm install                     # instala frontend y backend (npm workspaces)
+cp .env.example .env            # completa los valores que necesites; .env nunca se versiona
+npx supabase start              # Postgres local con la migración aplicada
+npm run dev -w backend          # API en http://localhost:8787
+npm run dev -w frontend         # PWA en http://localhost:3000 (usa BACKEND_URL=http://localhost:8787)
+```
+
+Calidad:
+
+```bash
+npm run lint && npm run typecheck && npm test
+```
+
+Sin variables de entorno, `/api/health` responde 503 con los checks en `no_configurado`.
+
+## Variables de entorno
+
+Los nombres están en [`.env.example`](.env.example) (sin valores) y en `spec.md` §9. Los valores viven solo en Vercel, GitHub Actions secrets o un `.env` local ignorado por git.
+
+| Proyecto Vercel     | Variables cargadas                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------- |
+| `rutaaccesible-api` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (pendientes: Upstash y `ANTHROPIC_API_KEY`)         |
+| `rutaaccesible-web` | `BACKEND_URL` (debe existir **al momento del build**: Next.js calcula los rewrites en el build) |
+
+## Despliegue
+
+- Dos proyectos de Vercel conectados a este repo: `rutaaccesible-web` (raíz `frontend/`) y `rutaaccesible-api` (raíz `backend/`, región `gru1`). Cada merge a `main` despliega producción y cada PR genera un preview.
+- Cada workspace declara sus propias dependencias de build, porque Vercel instala solo la carpeta raíz del proyecto.
+- La entrada de la API en Vercel es `backend/src/index.ts`: Vercel busca `app.ts`, `index.ts` y `server.ts` en ese orden y exige que la entrada importe `hono`.
+- Migraciones: `npx supabase db push --remote` contra el proyecto vinculado.
+- **Plan B (Cloud Run):** el `backend/Dockerfile` (Node 26 + `@hono/node-server`) llega en la fase 3, junto con las instrucciones de despliegue.
+
+## Flujo de trabajo
+
+- `main` protegida: PR obligatorio, CI (**Lint, tipos y tests** + **Gitleaks**) en verde y rama al día, sin force push.
+- Una rama y un PR por cambio, con prefijo de fase (`f0-…`, `f1-…`); commits en español con Conventional Commits.
+
+## Qué hizo el agente y qué revisé
+
+Claude Code (Opus 5.5) propuso el plan de PRs de la fase 0 y, con mi OK, escribió el código, los tests, las migraciones, los prompts v0.1 y el brief; abrió cada PR con su descripción y diagnosticó los fallos del primer despliegue en Vercel leyendo los logs. También creó el proyecto de Supabase en São Paulo, aplicó la migración y cargó las variables de Supabase en Vercel cuando se lo pedí.
+
+Yo revisé y fusioné cada PR, decidí hacer público el repo para proteger `main`, cambié el proyecto a Node 26 y creé los proyectos de Vercel.
+
+| PR                 | Contenido                                                                 |
+| ------------------ | ------------------------------------------------------------------------- |
+| #1 `f0-monorepo`   | Workspaces, TypeScript estricto, ESLint, Prettier, Vitest, `.env.example` |
+| #2 `f0-ci`         | GitHub Actions: lint, tipos, tests y gitleaks                             |
+| #3 `f0-health`     | API Hono con `/api/health`                                                |
+| #4 `f0-supabase`   | Migración inicial con PostGIS, pgvector y RLS                             |
+| #5 `f0-pwa`        | PWA Next.js, manifest, Service Worker y rewrite                           |
+| #6 `f0-prompts`    | 6 prompts v0.1 y cargador con cabecera validada                           |
+| #7 `f0-brief`      | `docs/brief.md`                                                           |
+| #8 `f0-vercel-api` | Arreglos de despliegue en Vercel y Node 26                                |
+
+## Pendientes declarados
+
+- App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
+- Upstash Redis y `ANTHROPIC_API_KEY` en Vercel (necesarios desde las fases 1 y 2).
+- Inicios de sesión anónimos de Supabase: activarlos en el panel antes de la fase 1.
+- Instalación de la PWA probada en un teléfono real.
