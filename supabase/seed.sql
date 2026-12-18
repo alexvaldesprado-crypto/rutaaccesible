@@ -1,0 +1,1 @@
+-- Datos de prueba sintéticos (spec.md §5). Se completan en la fase 1.
