@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crearApp } from "../app.js";
+import { crearApp } from "../crear-app.js";
 import type { ChecksSalud, EstadoCheck } from "./checks.js";
 import { respuestaSalud } from "./ruta.js";
 

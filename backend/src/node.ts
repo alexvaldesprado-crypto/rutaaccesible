@@ -1,6 +1,6 @@
 // Entrada para Node (desarrollo local y, desde la fase 3, el Dockerfile).
 import { serve } from "@hono/node-server";
-import { crearApp } from "./app.js";
+import { crearApp } from "./crear-app.js";
 
 const puerto = Number(process.env["PORT"] ?? 8787);
 
