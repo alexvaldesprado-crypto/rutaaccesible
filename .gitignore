@@ -1,0 +1,26 @@
+# Dependencias y builds
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Vercel y Supabase local
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+# Secretos: ningún .env real se versiona
+.env*
+!.env.example
+
+# Resultados locales de evals
+eval/resultados/
+
+# Sistema y editores
+.DS_Store
+*.log
+.idea/
+.vscode/
