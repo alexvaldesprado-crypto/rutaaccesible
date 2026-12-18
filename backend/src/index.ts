@@ -1,6 +1,9 @@
 // Entrada para Vercel Functions (Hono zero-config): exporta la app por defecto.
-// Ojo: Vercel busca app.ts, index.ts y server.ts (en raíz y src/) en ese orden; no crear
-// archivos con esos nombres que no exporten la app.
+// Vercel exige que este archivo importe "hono" y busca app.ts, index.ts y server.ts
+// (en la raíz y en src/) en ese orden: no crear archivos con esos nombres que no exporten la app.
+import type { Hono } from "hono";
 import { crearApp } from "./crear-app.js";
 
-export default crearApp();
+const app: Hono = crearApp();
+
+export default app;
