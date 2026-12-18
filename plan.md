@@ -1,0 +1,150 @@
+# plan.md — Plan general RutaAccesible
+
+Estrategia: **MVP primero**. Cinco fases verticales; cada una termina desplegada en producción y pasa su puerta de salida antes de empezar la siguiente. El MVP queda listo al cerrar la fase 2. Fecha límite de entrega: viernes 25-dic-2026, 23:59.
+
+Marca cada tarea con `[x]` al terminarla y verificarla en producción. Claude Code debe leer este archivo al inicio de cada sesión para saber qué fase está activa.
+
+**Fase activa:** 0
+
+| Fase | Resultado | Puerta de salida | Esfuerzo estimado |
+|---|---|---|---|
+| 0 Fundaciones | App vacía en producción | URL pública y `/api/health` en verde | 4–6 h |
+| 1 Encontrar plaza | Valor central funcionando | Encuentro y reporto una plaza desde el teléfono, en producción | 6–8 h |
+| 2 Preguntar al asistente | **MVP completo** | RAG ≥ 8/10 y agente ≥ 9/12 | 10–14 h |
+| 3 Completar la rúbrica | UX, identidad, Guía local, CI completo | 5 hallazgos corregidos y CI completo en verde | 8–10 h |
+| 4 Cierre | Entrega | Entregado con pendientes declarados | 4–6 h |
+
+Las horas son estimaciones para una persona con Claude Code; se recalibran al cerrar la fase 0.
+
+---
+
+## Antes de empezar (Alex, fuera de Claude Code)
+
+- [ ] Escribir a los profesores (aarmoush@xerax.net): ¿se acepta Vercel en vez de Cloud Run + Secret Manager si se entrega Dockerfile reproducible?
+- [ ] Crear cuentas y proyectos: GitHub (repo privado), Vercel, Supabase (región São Paulo), Upstash (vía Marketplace de Vercel), Anthropic (con **tope de gasto**), Voyage AI, Google Cloud (solo Maps: Places API (New) y Routes API, clave restringida).
+- [ ] Dar acceso de lectura del repo a los profesores.
+- [ ] Copiar `CLAUDE.md`, `spec.md`, `plan.md` y `docs/arquitectura.md` a la raíz del repo.
+
+---
+
+## Fase 0 — Fundaciones
+
+**Objetivo:** la app vacía en producción y los mínimos para que la tarea se corrija cumplidos desde el inicio.
+
+- [ ] Monorepo con npm workspaces (`frontend`, `backend`), TypeScript estricto, ESLint, Prettier, Vitest.
+- [ ] Carpetas obligatorias: `prompts/ rag/ backend/ frontend/ mobile/ docs/ eval/ assets/ supabase/`. `mobile/README.md` declara que la app móvil está fuera de alcance.
+- [ ] `.gitignore` con `.env*` (salvo `.env.example`); `.env.example` con todos los nombres de `spec.md` §9 y valores vacíos.
+- [ ] Backend Hono con `GET /api/health` (`{status, version, checks:{db, redis, llm}}`) y test.
+- [ ] Frontend Next.js con página de inicio, `manifest.webmanifest`, íconos provisorios y Service Worker mínimo (PWA instalable).
+- [ ] Rewrite `/api/*` del frontend al backend (`BACKEND_URL`).
+- [ ] Supabase: migración inicial con extensiones (`postgis`, `vector`, `pg_trgm`) y todas las tablas de `spec.md` §5 (las de F3 vacías). RLS activado.
+- [ ] CI en GitHub Actions: lint, typecheck, tests; gitleaks.
+- [ ] Protección de `main`: PR obligatorio y CI en verde para hacer merge.
+- [ ] Dos proyectos en Vercel conectados al repo (`rutaaccesible-web` con raíz `frontend/`, `rutaaccesible-api` con raíz `backend/`, región `gru1`). Variables de entorno cargadas en Vercel.
+- [ ] `docs/brief.md`: problema, usuario, 4 pantallas, elección de modelo (provisoria hasta medir en fase 2).
+- [ ] `prompts/` con los 6 archivos en versión 0.1 (cabecera y esquema de salida, aunque el contenido sea preliminar).
+- [ ] README inicial con URLs de producción.
+
+**Puerta de salida:** la URL pública abre la PWA y `/api/health` responde 200 en producción.
+
+**Prompt de arranque para Claude Code:**
+> Lee CLAUDE.md, spec.md y plan.md. Estamos en la fase 0. Propón el plan de PRs de esta fase (uno por cambio, ramas `f0-…`) y espera mi OK. No escribas claves en archivos: usa variables de entorno por nombre.
+
+---
+
+## Fase 1 — Encontrar plaza
+
+**Objetivo:** el valor central de la app funciona en producción.
+
+- [ ] Script `npm run seed:osm`: descarga por Overpass las plazas `parking_space=disabled` y estacionamientos con `capacity:disabled` de las 4 comunas y hace upsert en `estacionamientos`.
+- [ ] `supabase/seed.sql` con plazas propias verificadas en las zonas de la demo (Costanera Center, GAM, Plaza Ñuñoa) y reportes sintéticos.
+- [ ] RPC `buscar_estacionamientos` con estado estimado (reporte vigente de 45 min; `inexistente` con ≥ 2 reportes).
+- [ ] Endpoints `GET /api/estacionamientos`, `GET /api/estacionamientos/:id`, `POST /api/reportes` (Zod, idempotencia, rate limit con Upstash).
+- [ ] Pantalla **Mapa**: MapLibre + OpenFreeMap, ubicación del usuario, marcadores por estado (forma + color), filtros de radio y comuna, lista accesible alternativa.
+- [ ] Pantalla **Detalle**: datos de la plaza, estado con "último reporte hace N min", deep links a Google Maps y Waze, botones de reporte con diálogo de confirmación.
+- [ ] Usuario anónimo (`signInAnonymously`) creado al primer reporte.
+- [ ] Último resultado del mapa guardado en IndexedDB para usarlo sin red.
+- [ ] Estados vacío, cargando y error en ambas pantallas (versión básica).
+- [ ] Tests de los endpoints y de la RPC.
+
+**Puerta de salida:** desde un teléfono real, en la URL de producción, encuentro una plaza cerca del Costanera Center, abro la navegación y dejo un reporte que aparece en el detalle.
+
+**Prompt de arranque:**
+> Lee plan.md: la fase 0 está cerrada y empieza la fase 1. Propón los PRs de la fase 1 en orden y espera mi OK.
+
+---
+
+## Fase 2 — Preguntar al asistente (fin del MVP)
+
+**Objetivo:** asistente con RAG, agente con confirmación, memoria y evaluador; voz incluida.
+
+RAG
+- [ ] 18 fichas en `rag/documentos/` (las escribe Alex en paralelo durante la fase 1).
+- [ ] `rag/ingest.ts`: chunking por encabezados (~500 tokens, 15 % solapamiento), `voyage-4`, upsert idempotente.
+- [ ] RPC `buscar_fragmentos` (híbrida con RRF) y `POST /api/rag/ask` con citas.
+- [ ] `eval/preguntas_rag.csv` (10 preguntas) y `npm run eval:rag` → meta ≥ 8/10.
+
+Agente
+- [ ] `llm.ts` con modelos por variable de entorno y log JSON de tokens, latencia y costo estimado por turno.
+- [ ] Router (Haiku) con salida JSON validada.
+- [ ] 5 tools con esquemas Zod: `buscar_estacionamientos`, `buscar_lugares` (Places New con field mask; fallback OSM), `consultar_trafico` (Routes), `consultar_guia` (RAG), `reportar_estado`.
+- [ ] Confirmación: token de un solo uso en Redis (TTL 300 s), evento SSE `confirmacion`, `POST /api/agent/confirm`.
+- [ ] Memoria de sesión en Upstash Redis (20 turnos, TTL 24 h); solo turnos aprobados.
+- [ ] Evaluador (Haiku) con regeneración única y respuesta segura.
+- [ ] `POST /api/chat` con SSE (`token`, `tool`, `confirmacion`, `evaluacion`, `reemplazo`, `fin`, `error`).
+- [ ] `eval/casos_agente.json` (12 casos, incluidos 2 de confirmación y 2 de inyección) y `npm run eval:agente` → meta ≥ 9/12.
+- [ ] Comparación Haiku vs Sonnet como modelo de respuesta (casos aprobados, latencia p50, costo por conversación) registrada en `docs/brief.md`.
+
+Pantalla
+- [ ] Pantalla **Asistente**: streaming, tools usadas visibles, citas enlazadas, tarjeta de confirmación, estado "Revisando…".
+- [ ] Voz: dictado `SpeechRecognition` (es-CL) con detección de soporte y botón "Escuchar" (`speechSynthesis`).
+
+**Puerta de salida:** RAG ≥ 8/10 y agente ≥ 9/12 corriendo contra producción, y una conversación completa por voz que termina en un reporte confirmado. **MVP listo.**
+
+**Prompt de arranque:**
+> Lee plan.md: empieza la fase 2. Las fichas del RAG están en rag/documentos/. Propón los PRs en este orden: RAG + eval, tools, agente con confirmación y memoria, evaluador, pantalla Asistente con voz. Espera mi OK.
+
+---
+
+## Fase 3 — Completar la rúbrica
+
+- [ ] Pantalla **Guía local**: Lugares, Bencinas (CNE; si no hay acceso a la API, lista sin precio con enlace a Bencina en Línea), Tráfico y Avisos.
+- [ ] `/api/bencineras`, `/api/avisos`, ingesta CNE y CEAD; Vercel Cron con `CRON_SECRET`.
+- [ ] Identidad: `assets/` (logo, paleta, 3 imágenes IA), `docs/identidad.md`; íconos definitivos de la PWA.
+- [ ] `docs/vibe.md` y design tokens aplicados; estados vacío, cargando y error revisados en las 4 pantallas.
+- [ ] Prueba con 3 personas → `docs/prueba_usuarios.md` con 5 hallazgos y un PR por cada corrección.
+- [ ] Auth definitiva (Google o enlace mágico), conversión del usuario anónimo y CAPTCHA invisible.
+- [ ] `backend/Dockerfile` (Node 22 + `@hono/node-server`) construido en CI; README con el plan B en Cloud Run.
+- [ ] Evals y tests de RLS en CI, bloqueando el merge.
+- [ ] Headers de seguridad (CSP, HSTS, Permissions-Policy) y Service Worker completo.
+
+**Puerta de salida:** los 5 hallazgos corregidos y visibles en producción; CI completo en verde.
+
+---
+
+## Fase 4 — Cierre
+
+- [ ] Langfuse (trazas del agente) y Sentry (frontend).
+- [ ] Checklist de producción de `spec.md` §13.
+- [ ] README: URLs, cómo correr, qué hizo el agente y qué revisó Alex, pendientes (días 8 y 9 del curso), plan B en Cloud Run.
+- [ ] Informe PDF ≤ 4 páginas: problema, diagrama de arquitectura, una decisión por sesión, métricas (evals, latencia, costo por conversación) y aprendizajes.
+- [ ] Video ≤ 3 minutos resolviendo un caso real en la web.
+- [ ] Mensaje de entrega con repo, URLs, informe y video.
+
+**Puerta de salida:** entregado antes del 25-dic-2026 23:59.
+
+---
+
+## Trabajo en paralelo de Alex
+
+| Cuándo | Tarea |
+|---|---|
+| Antes de la fase 0 | Consulta a profesores; cuentas y tope de gasto |
+| Durante la fase 1 | Escribir las 18 fichas del RAG; registrar plazas de las zonas de la demo |
+| Durante la fase 2 | Logo, paleta y 3 imágenes IA; agendar a las 3 personas de la prueba |
+| Durante la fase 3 | Prueba de usuarios y registro de hallazgos |
+| Fase 4 | Video e informe |
+
+## Si el tiempo no alcanza
+
+Orden de recorte (de lo primero que se deja fuera a lo último): Avisos → Bencinas → Service Worker completo → auth definitiva → Langfuse. Nunca se recortan: `/api/health`, RAG con citas, agente con confirmación, evaluador, voz, 4 pantallas con estados, CI y README. Todo lo recortado se declara en el informe.
