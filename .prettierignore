@@ -9,3 +9,6 @@ CLAUDE.md
 plan.md
 spec.md
 docs/
+
+# Generado por la CLI de Supabase
+supabase/config.jsonc
