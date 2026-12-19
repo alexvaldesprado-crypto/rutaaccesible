@@ -89,6 +89,17 @@ describe("PantallaDetalle", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("sin dirección, el diálogo nombra la comuna sin repetir «estacionamiento»", async () => {
+    const d = deps({
+      cargar: vi.fn(async () => ({ ok: true as const, datos: { ...PLAZA, direccion: null } })),
+    });
+    render(<PantallaDetalle id={ID} deps={d} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Libre" }));
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "Vas a informar que este estacionamiento de Providencia (sin dirección registrada) está libre.",
+    );
+  });
+
   it("cancelar (o Escape) no envía nada", async () => {
     const d = deps();
     render(<PantallaDetalle id={ID} deps={d} />);
