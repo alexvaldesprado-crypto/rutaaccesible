@@ -16,15 +16,17 @@ Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
 
 ## Estado
 
-**Fase 0 (Fundaciones) cerrada el 18-dic-2026.** La app vacía está en producción y `/api/health` responde 200. El avance por fases está en [`plan.md`](plan.md).
+**Fase 0 (Fundaciones) cerrada el 18-dic-2026.**
 
-| Fase                     | Resultado                              | Estado    |
-| ------------------------ | -------------------------------------- | --------- |
-| 0 Fundaciones            | App vacía en producción                | ✅        |
-| 1 Encontrar plaza        | Mapa, detalle y reporte                | En curso  |
-| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | Pendiente |
-| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | Pendiente |
-| 4 Cierre                 | Entrega                                | Pendiente |
+**Fase 1 (Encontrar plaza): tareas terminadas el 19-dic-2026.** En producción: mapa con plazas PcD de OSM, filtros, lista accesible, catálogo guardado sin red, detalle con navegación a Google Maps / Waze y reporte con confirmación y sesión anónima. La puerta de salida queda pendiente: plazas propias verificadas cerca del Costanera Center y prueba desde un teléfono real. El avance por fases está en [`plan.md`](plan.md).
+
+| Fase                     | Resultado                              | Estado                                |
+| ------------------------ | -------------------------------------- | ------------------------------------- |
+| 0 Fundaciones            | App vacía en producción                | ✅                                    |
+| 1 Encontrar plaza        | Mapa, detalle y reporte                | Tareas ✅; puerta de salida pendiente |
+| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | Pendiente                             |
+| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | Pendiente                             |
+| 4 Cierre                 | Entrega                                | Pendiente                             |
 
 ## API
 
@@ -93,10 +95,10 @@ Sin variables de entorno, `/api/health` responde 503 con los checks en `no_confi
 
 Los nombres están en [`.env.example`](.env.example) (sin valores) y en `spec.md` §9. Los valores viven solo en Vercel, GitHub Actions secrets o un `.env` local ignorado por git.
 
-| Proyecto Vercel     | Variables cargadas                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `rutaaccesible-api` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (pendiente: `ANTHROPIC_API_KEY`, fase 2) |
-| `rutaaccesible-web` | `BACKEND_URL` (debe existir **al momento del build**: Next.js calcula los rewrites en el build)                                            |
+| Proyecto Vercel     | Variables cargadas                                                                                                                                                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rutaaccesible-api` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (pendiente: `ANTHROPIC_API_KEY`, fase 2)                                                                                       |
+| `rutaaccesible-web` | `BACKEND_URL` (debe existir **al momento del build**: Next.js calcula los rewrites en el build); `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (clave _publishable_, pública por diseño; se incrustan en el build) |
 
 ## Despliegue
 
@@ -115,21 +117,38 @@ Los nombres están en [`.env.example`](.env.example) (sin valores) y en `spec.md
 
 Claude Code (Opus 5.5) propuso el plan de PRs de la fase 0 y, con mi OK, escribió el código, los tests, las migraciones, los prompts v0.1 y el brief; abrió cada PR con su descripción y diagnosticó los fallos del primer despliegue en Vercel leyendo los logs. También creó el proyecto de Supabase en São Paulo, aplicó la migración y cargó las variables de Supabase en Vercel cuando se lo pedí.
 
+En la fase 1, también con mi OK por PR: RPC de búsqueda con estado estimado, ingesta OSM y CSV de plazas propias, endpoints de lectura y de reportes (JWT verificado contra el JWKS de Supabase, idempotencia, rate limit en Upstash), pantallas Mapa y Detalle; verificó cada merge en producción con curl y Chrome headless, y encontró y corrigió en producción un rate limit que contaba doble (#17).
+
 Yo revisé y fusioné cada PR, decidí hacer público el repo para proteger `main`, cambié el proyecto a Node 26 y creé los proyectos de Vercel.
 
-| PR                 | Contenido                                                                 |
-| ------------------ | ------------------------------------------------------------------------- |
-| #1 `f0-monorepo`   | Workspaces, TypeScript estricto, ESLint, Prettier, Vitest, `.env.example` |
-| #2 `f0-ci`         | GitHub Actions: lint, tipos, tests y gitleaks                             |
-| #3 `f0-health`     | API Hono con `/api/health`                                                |
-| #4 `f0-supabase`   | Migración inicial con PostGIS, pgvector y RLS                             |
-| #5 `f0-pwa`        | PWA Next.js, manifest, Service Worker y rewrite                           |
-| #6 `f0-prompts`    | 6 prompts v0.1 y cargador con cabecera validada                           |
-| #7 `f0-brief`      | `docs/brief.md`                                                           |
-| #8 `f0-vercel-api` | Arreglos de despliegue en Vercel y Node 26                                |
+| PR                      | Contenido                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| #1 `f0-monorepo`        | Workspaces, TypeScript estricto, ESLint, Prettier, Vitest, `.env.example`     |
+| #2 `f0-ci`              | GitHub Actions: lint, tipos, tests y gitleaks                                 |
+| #3 `f0-health`          | API Hono con `/api/health`                                                    |
+| #4 `f0-supabase`        | Migración inicial con PostGIS, pgvector y RLS                                 |
+| #5 `f0-pwa`             | PWA Next.js, manifest, Service Worker y rewrite                               |
+| #6 `f0-prompts`         | 6 prompts v0.1 y cargador con cabecera validada                               |
+| #7 `f0-brief`           | `docs/brief.md`                                                               |
+| #8 `f0-vercel-api`      | Arreglos de despliegue en Vercel y Node 26                                    |
+| #9 `f0-deploy`          | README y cierre de la fase 0                                                  |
+| #10 `f1-rpc`            | RPC `buscar_estacionamientos` y `detalle_estacionamiento` con estado estimado |
+| #11 `f1-seed`           | Datos sintéticos para Supabase local                                          |
+| #12 `f1-seed-osm`       | `npm run seed:osm` (Overpass, 4 comunas)                                      |
+| #15 `f1-seed-propias-2` | `npm run seed:propias` desde CSV de plazas verificadas (reemplaza #13)        |
+| #16 `f1-api-lectura-2`  | `GET /api/estacionamientos` y `/:id` con rate limit (reemplaza #14)           |
+| #17 `f1-fix-limite`     | Arreglo: el rate limit contaba doble                                          |
+| #18 `f1-api-reportes`   | `POST /api/reportes` con JWT, idempotencia y 10/h por usuario                 |
+| #19 `f1-mapa`           | Pantalla Mapa: MapLibre + OpenFreeMap, filtros, lista accesible, IndexedDB    |
+| #21 `f1-detalle-2`      | Pantalla Detalle: deep links y reporte con confirmación (reemplaza #20)       |
 
 ## Pendientes declarados
 
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
 - `ANTHROPIC_API_KEY` en Vercel (necesaria desde la fase 2).
 - Instalación de la PWA probada en un teléfono real.
+- Puerta de salida de la fase 1: plazas propias verificadas cerca del Costanera Center (`supabase/datos/plazas_propias.csv`) y prueba desde un teléfono real.
+- Sin GPS solo se puede elegir comuna; la búsqueda por dirección necesita un geocodificador (no incluido).
+- Abrir la app sin red: el catálogo guardado (IndexedDB) funciona si la red se corta con la app abierta; el Service Worker aún no cachea la app.
+- La ubicación se redondea a 3 decimales antes de enviarla (privacidad), con un error de hasta ~50 m en las distancias.
+- Constantes de alcance duplicadas entre `backend/src/dominio/alcance.ts`, `backend/src/ingesta/propias.ts` y `frontend/lib/alcance.ts`.
