@@ -18,15 +18,15 @@ Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
 
 **Fase 0 (Fundaciones) cerrada el 18-dic-2026.**
 
-**Fase 1 (Encontrar plaza): tareas terminadas el 19-dic-2026.** En producción: mapa con plazas PcD de OSM, filtros, lista accesible, catálogo guardado sin red, detalle con navegación a Google Maps / Waze y reporte con confirmación y sesión anónima. La puerta de salida queda pendiente: plazas propias verificadas cerca del Costanera Center y prueba desde un teléfono real. El avance por fases está en [`plan.md`](plan.md).
+**Fase 1 (Encontrar plaza) cerrada el 19-dic-2026.** En producción: mapa con estacionamientos PcD de OSM, filtros, lista accesible, catálogo guardado sin red, detalle con navegación a Google Maps / Waze y reporte con confirmación y sesión anónima. Puerta de salida probada desde un teléfono real (en Maipú, eligiendo Ñuñoa). El avance por fases está en [`plan.md`](plan.md).
 
-| Fase                     | Resultado                              | Estado                                |
-| ------------------------ | -------------------------------------- | ------------------------------------- |
-| 0 Fundaciones            | App vacía en producción                | ✅                                    |
-| 1 Encontrar plaza        | Mapa, detalle y reporte                | Tareas ✅; puerta de salida pendiente |
-| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | Pendiente                             |
-| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | Pendiente                             |
-| 4 Cierre                 | Entrega                                | Pendiente                             |
+| Fase                     | Resultado                              | Estado    |
+| ------------------------ | -------------------------------------- | --------- |
+| 0 Fundaciones            | App vacía en producción                | ✅        |
+| 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅        |
+| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | En curso  |
+| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | Pendiente |
+| 4 Cierre                 | Entrega                                | Pendiente |
 
 ## API
 
@@ -119,7 +119,7 @@ Claude Code (Opus 5.5) propuso el plan de PRs de la fase 0 y, con mi OK, escribi
 
 En la fase 1, también con mi OK por PR: RPC de búsqueda con estado estimado, ingesta OSM y CSV de plazas propias, endpoints de lectura y de reportes (JWT verificado contra el JWKS de Supabase, idempotencia, rate limit en Upstash), pantallas Mapa y Detalle; verificó cada merge en producción con curl y Chrome headless, y encontró y corrigió en producción un rate limit que contaba doble (#17).
 
-Yo revisé y fusioné cada PR, decidí hacer público el repo para proteger `main`, cambié el proyecto a Node 26 y creé los proyectos de Vercel.
+Yo revisé y fusioné cada PR, hice la prueba de la fase 1 desde mi teléfono, detecté que «plaza» confundía estacionamientos con espacios públicos y decidí que las plazas propias no eran necesarias, decidí hacer público el repo para proteger `main`, cambié el proyecto a Node 26 y creé los proyectos de Vercel.
 
 | PR                      | Contenido                                                                     |
 | ----------------------- | ----------------------------------------------------------------------------- |
@@ -146,8 +146,7 @@ Yo revisé y fusioné cada PR, decidí hacer público el repo para proteger `mai
 
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
 - `ANTHROPIC_API_KEY` en Vercel (necesaria desde la fase 2).
-- Instalación de la PWA probada en un teléfono real.
-- Puerta de salida de la fase 1: plazas propias verificadas cerca del Costanera Center (`supabase/datos/plazas_propias.csv`) y prueba desde un teléfono real.
+- Instalación de la PWA en un teléfono real (la app se probó en el navegador del teléfono, no instalada).
 - Sin GPS solo se puede elegir comuna; la búsqueda por dirección necesita un geocodificador (no incluido).
 - Abrir la app sin red: el catálogo guardado (IndexedDB) funciona si la red se corta con la app abierta; el Service Worker aún no cachea la app.
 - La ubicación se redondea a 3 decimales antes de enviarla (privacidad), con un error de hasta ~50 m en las distancias.
