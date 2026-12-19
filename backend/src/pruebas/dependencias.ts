@@ -1,0 +1,18 @@
+import type { Dependencias } from "../crear-app.js";
+import type { RepositorioEstacionamientos } from "../estacionamientos/repositorio.js";
+import { sinLimite } from "../limite/limitador.js";
+
+const repoVacio: RepositorioEstacionamientos = {
+  buscar: async () => [],
+  detalle: async () => null,
+};
+
+/** Dependencias falsas para tests: sin red, sin base, sin rate limit. */
+export function depsDePrueba(cambios: Partial<Dependencias> = {}): Dependencias {
+  return {
+    checks: { db: async () => "ok", redis: async () => "ok", llm: async () => "ok" },
+    estacionamientos: repoVacio,
+    limitePublico: sinLimite,
+    ...cambios,
+  };
+}

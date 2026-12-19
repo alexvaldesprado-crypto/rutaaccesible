@@ -26,6 +26,16 @@ Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
 | 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | Pendiente |
 | 4 Cierre                 | Entrega                                | Pendiente |
 
+## API
+
+| Método | Ruta                                         | Descripción                                                                                                       |
+| ------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/health`                                | Estado de db, redis y llm                                                                                         |
+| GET    | `/api/estacionamientos?lat&lng&radio&comuna` | Plazas PcD cercanas con estado estimado (radio 1–3.000 m, por defecto 500; solo las 4 comunas). 20 req/min por IP |
+| GET    | `/api/estacionamientos/:id`                  | Detalle con resumen de reportes vigentes (sin datos de usuarios). 20 req/min por IP                               |
+
+Errores: `{ ok: false, error: { codigo, mensaje } }` con `parametros_invalidos` (400), `fuera_de_alcance` (400), `no_encontrado` (404), `demasiadas_solicitudes` (429, con `Retry-After`) y `servicio_no_disponible` (503).
+
 ## Arquitectura
 
 ```
@@ -82,10 +92,10 @@ Sin variables de entorno, `/api/health` responde 503 con los checks en `no_confi
 
 Los nombres están en [`.env.example`](.env.example) (sin valores) y en `spec.md` §9. Los valores viven solo en Vercel, GitHub Actions secrets o un `.env` local ignorado por git.
 
-| Proyecto Vercel     | Variables cargadas                                                                              |
-| ------------------- | ----------------------------------------------------------------------------------------------- |
-| `rutaaccesible-api` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (pendientes: Upstash y `ANTHROPIC_API_KEY`)         |
-| `rutaaccesible-web` | `BACKEND_URL` (debe existir **al momento del build**: Next.js calcula los rewrites en el build) |
+| Proyecto Vercel     | Variables cargadas                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `rutaaccesible-api` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (pendiente: `ANTHROPIC_API_KEY`, fase 2) |
+| `rutaaccesible-web` | `BACKEND_URL` (debe existir **al momento del build**: Next.js calcula los rewrites en el build)                                            |
 
 ## Despliegue
 
@@ -120,6 +130,5 @@ Yo revisé y fusioné cada PR, decidí hacer público el repo para proteger `mai
 ## Pendientes declarados
 
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
-- Upstash Redis y `ANTHROPIC_API_KEY` en Vercel (necesarios desde las fases 1 y 2).
-- Inicios de sesión anónimos de Supabase: activarlos en el panel antes de la fase 1.
+- `ANTHROPIC_API_KEY` en Vercel (necesaria desde la fase 2).
 - Instalación de la PWA probada en un teléfono real.
