@@ -11,6 +11,8 @@
   --color-primario-texto: #ffffff;
   --color-exito: #1b6e3a;
   --color-error: #b3261e;
+  --color-alerta: #9a4a00;
+  --color-sin-datos: #5b6472;
   --color-foco: #0b5cad;
   --spacing-toque: 2.75rem; /* 44 px: objetivo táctil mínimo */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -35,4 +37,64 @@ html {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Marcadores del mapa: la forma y el símbolo distinguen el estado, no solo el color. */
+.marcador {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.marcador > span {
+  line-height: 1;
+}
+.marcador-circulo {
+  border-radius: 9999px;
+}
+.marcador-cuadrado {
+  border-radius: 0.25rem;
+}
+.marcador-rombo {
+  width: 1.6rem;
+  height: 1.6rem;
+  transform: rotate(45deg);
+}
+.marcador-rombo > span {
+  transform: rotate(-45deg);
+}
+.marcador-triangulo {
+  border: 0;
+  box-shadow: none;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  padding-top: 0.5rem;
+}
+.marcador-libre {
+  background: var(--color-exito);
+}
+.marcador-ocupado {
+  background: var(--color-error);
+}
+.marcador-mal_uso {
+  background: var(--color-alerta);
+}
+.marcador-inexistente {
+  background: var(--color-texto-suave);
+}
+.marcador-sin_datos {
+  background: var(--color-sin-datos);
+}
+.marcador-usuario {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 9999px;
+  background: var(--color-primario);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 6px rgb(11 92 173 / 0.25);
 }

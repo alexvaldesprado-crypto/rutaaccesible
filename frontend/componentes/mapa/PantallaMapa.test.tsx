@@ -1,0 +1,124 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Guardado } from "@/lib/cache";
+import type { Consulta, PlazaCercana, ResultadoBusqueda } from "@/lib/plazas";
+import type { Ubicacion } from "@/lib/ubicacion";
+import { PantallaMapa, type DependenciasMapa } from "./PantallaMapa";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("./Mapa", () => ({
+  Mapa: ({ plazas, cargando }: { plazas: unknown[]; cargando: boolean }) => (
+    <div data-testid="mapa" data-plazas={plazas.length} aria-busy={cargando} />
+  ),
+}));
+
+const PLAZA: PlazaCercana = {
+  id: "11111111-0000-0000-0000-000000000001",
+  comuna: "providencia",
+  direccion: "Av. Andrés Bello 2425",
+  capacidad: 2,
+  fuente: "propio",
+  verificado: true,
+  lat: -33.4176,
+  lng: -70.6062,
+  distancia_m: 120,
+  estado_estimado: "ocupado",
+  ultimo_reporte: null,
+};
+const ok = (plazas: PlazaCercana[], radio = 500): ResultadoBusqueda => ({
+  ok: true,
+  datos: { estacionamientos: plazas, total: plazas.length, radio_m: radio },
+});
+
+function deps(p: {
+  ubicacion?: Ubicacion;
+  resultados?: ResultadoBusqueda[];
+  guardado?: Guardado | null;
+}) {
+  const cola = [...(p.resultados ?? [ok([PLAZA])])];
+  const d = {
+    ubicar: vi.fn(async () => p.ubicacion ?? { ok: true as const, lat: -33.4175, lng: -70.6065 }),
+    buscar: vi.fn(async (_c: Consulta) => cola.shift() ?? ok([])),
+    guardar: vi.fn(async () => undefined),
+    leer: vi.fn(async () => p.guardado ?? null),
+  } satisfies DependenciasMapa;
+  return d;
+}
+
+afterEach(cleanup);
+
+describe("PantallaMapa", () => {
+  it("con GPS busca a 500 m, muestra la lista accesible y guarda el resultado", async () => {
+    const d = deps({});
+    render(<PantallaMapa deps={d} />);
+    expect(await screen.findByText("1 plaza a menos de 500 m.")).toBeTruthy();
+    const enlace = screen.getByRole("link", { name: /Av\. Andrés Bello 2425/ });
+    expect(enlace.getAttribute("href")).toBe(`/plaza/${PLAZA.id}`);
+    expect(enlace.textContent).toContain("Ocupado reportado");
+    expect(enlace.textContent).toContain("a 120 m");
+    expect(d.buscar).toHaveBeenCalledWith(expect.objectContaining({ radio: 500 }));
+    expect(d.guardar).toHaveBeenCalledOnce();
+  });
+
+  it("vacío: ofrece ampliar a 1 km y vuelve a buscar con ese radio", async () => {
+    const d = deps({ resultados: [ok([]), ok([PLAZA], 1_000)] });
+    render(<PantallaMapa deps={d} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ampliar a 1 km" }));
+    expect(await screen.findByText("1 plaza a menos de 1 km.")).toBeTruthy();
+    expect(d.buscar).toHaveBeenLastCalledWith(expect.objectContaining({ radio: 1_000 }));
+  });
+
+  it("los filtros de radio y comuna vuelven a buscar", async () => {
+    const d = deps({});
+    render(<PantallaMapa deps={d} />);
+    await screen.findByText("1 plaza a menos de 500 m.");
+    fireEvent.click(screen.getByRole("radio", { name: "3 km" }));
+    await waitFor(() =>
+      expect(d.buscar).toHaveBeenLastCalledWith(expect.objectContaining({ radio: 3_000 })),
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Comuna" }), {
+      target: { value: "nunoa" },
+    });
+    await waitFor(() =>
+      expect(d.buscar).toHaveBeenLastCalledWith(
+        expect.objectContaining({ radio: 3_000, comuna: "nunoa" }),
+      ),
+    );
+  });
+
+  it("sin GPS pide una comuna y busca desde su lugar conocido", async () => {
+    const d = deps({ ubicacion: { ok: false, motivo: "denegada" } });
+    render(<PantallaMapa deps={d} />);
+    expect(await screen.findByText("No tenemos permiso para usar tu ubicación.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Providencia" }));
+    await screen.findByText("1 plaza a menos de 500 m.");
+    expect(d.buscar).toHaveBeenCalledWith(
+      expect.objectContaining({ lat: -33.4175, lng: -70.6065 }),
+    );
+    expect(screen.queryByRole("option", { name: "Mi ubicación" })).toBeNull();
+  });
+
+  it("sin red muestra el catálogo guardado con su fecha", async () => {
+    const d = deps({
+      resultados: [{ ok: false, fallo: "sin_red" }],
+      guardado: {
+        consulta: { lat: -33.418, lng: -70.607, radio: 500 },
+        respuesta: { estacionamientos: [PLAZA], total: 1, radio_m: 500 },
+        guardadoEn: "2026-12-19T15:30:00.000Z",
+      },
+    });
+    render(<PantallaMapa deps={d} />);
+    expect(await screen.findByText(/Mostrando catálogo guardado del 19 de diciembre/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Av\. Andrés Bello/ })).toBeTruthy();
+  });
+
+  it("error con reintento", async () => {
+    const d = deps({ resultados: [{ ok: false, fallo: "servidor" }, ok([PLAZA])] });
+    render(<PantallaMapa deps={d} />);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "No pudimos cargar las plazas",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("1 plaza a menos de 500 m.")).toBeTruthy();
+  });
+});
