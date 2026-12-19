@@ -4,7 +4,7 @@ Estrategia: **MVP primero**. Cinco fases verticales; cada una termina desplegada
 
 Marca cada tarea con `[x]` al terminarla y verificarla en producción. Claude Code debe leer este archivo al inicio de cada sesión para saber qué fase está activa.
 
-**Fase activa:** 1 (fase 0 cerrada el 18-dic-2026: `/api/health` 200 en producción)
+**Fase activa:** 1 — tareas terminadas y verificadas en producción el 19-dic-2026; **puerta de salida pendiente** (faltan plazas propias verificadas cerca del Costanera Center y la prueba desde un teléfono real). Fase 0 cerrada el 18-dic-2026.
 
 | Fase | Resultado | Puerta de salida | Esfuerzo estimado |
 |---|---|---|---|
@@ -56,18 +56,20 @@ Las horas son estimaciones para una persona con Claude Code; se recalibran al ce
 
 **Objetivo:** el valor central de la app funciona en producción.
 
-- [ ] Script `npm run seed:osm`: descarga por Overpass las plazas `parking_space=disabled` y estacionamientos con `capacity:disabled` de las 4 comunas y hace upsert en `estacionamientos`.
-- [ ] `supabase/seed.sql` con plazas propias verificadas en las zonas de la demo (Costanera Center, GAM, Plaza Ñuñoa) y reportes sintéticos.
-- [ ] RPC `buscar_estacionamientos` con estado estimado (reporte vigente de 45 min; `inexistente` con ≥ 2 reportes).
-- [ ] Endpoints `GET /api/estacionamientos`, `GET /api/estacionamientos/:id`, `POST /api/reportes` (Zod, idempotencia, rate limit con Upstash).
-- [ ] Pantalla **Mapa**: MapLibre + OpenFreeMap, ubicación del usuario, marcadores por estado (forma + color), filtros de radio y comuna, lista accesible alternativa.
-- [ ] Pantalla **Detalle**: datos de la plaza, estado con "último reporte hace N min", deep links a Google Maps y Waze, botones de reporte con diálogo de confirmación.
-- [ ] Usuario anónimo (`signInAnonymously`) creado al primer reporte.
-- [ ] Último resultado del mapa guardado en IndexedDB para usarlo sin red.
-- [ ] Estados vacío, cargando y error en ambas pantallas (versión básica).
-- [ ] Tests de los endpoints y de la RPC.
+- [x] Script `npm run seed:osm`: descarga por Overpass las plazas `parking_space=disabled` y estacionamientos con `capacity:disabled` de las 4 comunas y hace upsert en `estacionamientos`.
+- [~] `supabase/seed.sql` con plazas propias verificadas en las zonas de la demo (Costanera Center, GAM, Plaza Ñuñoa) y reportes sintéticos. *(Hecho: `seed.sql` sintético para local y `npm run seed:propias` desde `supabase/datos/plazas_propias.csv`. Pendiente: llenar el CSV con plazas verificadas en terreno y cargarlas en producción.)*
+- [x] RPC `buscar_estacionamientos` con estado estimado (reporte vigente de 45 min; `inexistente` con ≥ 2 reportes).
+- [x] Endpoints `GET /api/estacionamientos`, `GET /api/estacionamientos/:id`, `POST /api/reportes` (Zod, idempotencia, rate limit con Upstash).
+- [x] Pantalla **Mapa**: MapLibre + OpenFreeMap, ubicación del usuario, marcadores por estado (forma + color), filtros de radio y comuna, lista accesible alternativa.
+- [x] Pantalla **Detalle**: datos de la plaza, estado con "último reporte hace N min", deep links a Google Maps y Waze, botones de reporte con diálogo de confirmación.
+- [x] Usuario anónimo (`signInAnonymously`) creado al primer reporte.
+- [x] Último resultado del mapa guardado en IndexedDB para usarlo sin red.
+- [x] Estados vacío, cargando y error en ambas pantallas (versión básica).
+- [x] Tests de los endpoints y de la RPC.
 
 **Puerta de salida:** desde un teléfono real, en la URL de producción, encuentro una plaza cerca del Costanera Center, abro la navegación y dejo un reporte que aparece en el detalle.
+
+> **Estado (19-dic-2026): pendiente.** Verificado por el agente en producción con Chrome headless: mapa, filtros, lista, detalle, deep links y diálogo de reporte; `POST /api/reportes` probado con un usuario anónimo real (luego borrado). Falta: (1) plazas propias a < 500 m del Costanera Center (la más cercana de OSM está a 1,4 km) y (2) la prueba desde un teléfono real.
 
 **Prompt de arranque:**
 > Lee plan.md: la fase 0 está cerrada y empieza la fase 1. Propón los PRs de la fase 1 en orden y espera mi OK.
