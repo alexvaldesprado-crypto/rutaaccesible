@@ -2,6 +2,18 @@
 
 Especificación funcional y técnica para construir la app con Claude Code. Versión 3 (18-dic-2026): despliegue en Vercel, estrategia MVP primero (orden de construcción en `plan.md`), alcance de la tarea final días 1–7 y 10. Las marcas **[MVP]** y **[F3]** indican en qué fase entra cada parte.
 
+### Glosario (vocabulario de la interfaz)
+
+Acordado el 19-dic-2026 tras la prueba en teléfono: en Chile "plaza" es un espacio público, así que la app no la usa para los estacionamientos.
+
+| Término en la app | Significa | En el código y en este documento |
+|---|---|---|
+| **estacionamiento** (reservado) | Lugar reservado para personas con discapacidad (PcD) | Tabla `estacionamientos`; en código y en secciones antiguas de esta spec aparece como "plaza" / "plaza PcD" (`PlazaCercana`, `plazas_propias.csv`) |
+| **cupos** | Cantidad de puestos de un mismo estacionamiento | Columna `capacidad` |
+| **plaza**, **parque** | Espacio público de esparcimiento (Guía local, F3) | `GET /api/lugares?tipo=parque` |
+
+La interfaz, el system prompt del asistente y las fichas del RAG usan solo la columna "Término en la app". Ruta de la pantalla de detalle: `/estacionamiento/:id` (`/plaza/:id` redirige).
+
 ---
 
 ## 1. Problema y usuarios
