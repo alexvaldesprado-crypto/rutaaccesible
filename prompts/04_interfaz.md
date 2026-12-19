@@ -1,6 +1,6 @@
 ---
-version: 0.1.0
-fecha: 2026-12-18
+version: 0.2.0
+fecha: 2026-12-19
 modelo: claude-sonnet-5-5
 uso: Generar y revisar el microcopy de estados vacío, cargando y error y los textos de confirmación (se usa al diseñar, no en tiempo de ejecución)
 esquema_salida:
@@ -47,7 +47,8 @@ Escribe el microcopy de una pantalla de RutaAccesible para sus estados **vacío*
 - El error explica qué pasó y qué puede hacer la persona; nunca culpa ni muestra códigos técnicos.
 - Pensado para lector de pantalla: sin emojis, sin depender del color ("el marcador rojo"), sin "haz clic aquí".
 - `aria_live`: `assertive` solo para errores que bloquean; el resto `polite`.
-- La confirmación nombra la plaza y el estado: "¿Confirmas reportar la plaza de Av. Providencia 2124 como ocupada?".
+- Vocabulario: "estacionamiento" (nunca "plaza", que es un espacio público) y "cupos" para la capacidad.
+- La confirmación nombra el estacionamiento y el estado: "¿Confirmas reportar el estacionamiento de Av. Providencia 2124 como ocupado?".
 
 # Salida
 
@@ -57,8 +58,8 @@ Solo JSON válido según `esquema_salida`.
 {
   "pantalla": "mapa",
   "textos": {
-    "vacio": {"titulo": "No hay plazas registradas en este radio", "cuerpo": "Prueba ampliando la búsqueda.", "accion": "Ampliar a 1 km", "aria_live": "polite"},
-    "cargando": {"titulo": "Buscando plazas cercanas", "cuerpo": "Esto toma unos segundos.", "aria_live": "polite"},
+    "vacio": {"titulo": "No hay estacionamientos registrados en este radio", "cuerpo": "Prueba ampliando la búsqueda.", "accion": "Ampliar a 1 km", "aria_live": "polite"},
+    "cargando": {"titulo": "Buscando estacionamientos cercanos", "cuerpo": "Esto toma unos segundos.", "aria_live": "polite"},
     "error": {"titulo": "No pudimos obtener tu ubicación", "cuerpo": "Escribe una dirección o elige una comuna.", "accion": "Elegir comuna", "aria_live": "assertive"}
   }
 }
