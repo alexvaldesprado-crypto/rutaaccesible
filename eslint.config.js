@@ -13,6 +13,7 @@ export default tseslint.config(
       "**/.vercel/**",
       "**/coverage/**",
       "**/next-env.d.ts",
+      "frontend/public/vendor/**",
     ],
   },
   js.configs.recommended,

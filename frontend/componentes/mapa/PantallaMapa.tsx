@@ -1,0 +1,302 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  CENTRO_COMUNA,
+  COMUNAS,
+  NOMBRE_COMUNA,
+  RADIO_INICIAL,
+  RADIOS,
+  type Comuna,
+  type Radio,
+} from "@/lib/alcance";
+import { guardarUltimo, leerUltimo } from "@/lib/cache";
+import { fechaHora } from "@/lib/formato";
+import {
+  buscarPlazas,
+  type Consulta,
+  type FalloBusqueda,
+  type RespuestaBusqueda,
+} from "@/lib/plazas";
+import { obtenerUbicacion, type Ubicacion } from "@/lib/ubicacion";
+import { EsqueletoLista, ListaPlazas } from "./ListaPlazas";
+import { Mapa } from "./Mapa";
+
+type Punto = { lat: number; lng: number };
+/** Desde dónde se busca: la ubicación del usuario o un lugar conocido de una comuna. */
+type Origen = { tipo: "usuario"; punto: Punto } | { tipo: "comuna"; comuna: Comuna; punto: Punto };
+
+type Fase =
+  | { tipo: "ubicando" }
+  | { tipo: "sin_gps"; motivo: Exclude<Ubicacion, { ok: true }>["motivo"] }
+  | { tipo: "cargando"; previa: RespuestaBusqueda | null }
+  | { tipo: "listo"; datos: RespuestaBusqueda; guardadoEl: string | null }
+  | { tipo: "error"; fallo: FalloBusqueda };
+
+export interface DependenciasMapa {
+  ubicar: () => Promise<Ubicacion>;
+  buscar: (c: Consulta) => ReturnType<typeof buscarPlazas>;
+  guardar: typeof guardarUltimo;
+  leer: typeof leerUltimo;
+}
+
+const REALES: DependenciasMapa = {
+  ubicar: () => obtenerUbicacion(),
+  buscar: (c) => buscarPlazas(c),
+  guardar: guardarUltimo,
+  leer: leerUltimo,
+};
+
+const MOTIVO_SIN_GPS = {
+  denegada: "No tenemos permiso para usar tu ubicación.",
+  no_disponible: "No pudimos obtener tu ubicación.",
+  fuera_de_alcance: "Estás fuera de las 4 comunas que cubrimos por ahora.",
+};
+
+const TEXTO_FALLO: Record<FalloBusqueda, string> = {
+  sin_red: "Sin conexión y sin un catálogo guardado. Revisa tu conexión e inténtalo de nuevo.",
+  fuera_de_alcance: "Por ahora solo cubrimos Santiago Centro, Providencia, Las Condes y Ñuñoa.",
+  demasiadas_solicitudes:
+    "Hiciste muchas consultas seguidas. Espera un minuto e inténtalo de nuevo.",
+  servidor: "No pudimos cargar las plazas. Inténtalo de nuevo en un momento.",
+};
+
+const metros = (r: number) => (r < 1_000 ? `${r} m` : `${r / 1_000} km`);
+
+export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
+  const router = useRouter();
+  const [fase, setFase] = useState<Fase>({ tipo: "ubicando" });
+  const [origen, setOrigen] = useState<Origen | null>(null);
+  const [usuario, setUsuario] = useState<Punto | null>(null);
+  const [radio, setRadio] = useState<Radio>(RADIO_INICIAL);
+  const [comuna, setComuna] = useState<Comuna | "">("");
+  const pedido = useRef(0);
+
+  const buscar = useCallback(
+    async (o: Origen, r: Radio, c: Comuna | "") => {
+      const n = ++pedido.current;
+      setFase((f) => ({
+        tipo: "cargando",
+        previa: f.tipo === "listo" ? f.datos : f.tipo === "cargando" ? f.previa : null,
+      }));
+      const consulta: Consulta = { ...o.punto, radio: r, comuna: c || undefined };
+      const res = await deps.buscar(consulta);
+      if (n !== pedido.current) return; // llegó una búsqueda más nueva
+      if (res.ok) {
+        setFase({ tipo: "listo", datos: res.datos, guardadoEl: null });
+        void deps.guardar({ consulta, respuesta: res.datos, guardadoEn: new Date().toISOString() });
+        return;
+      }
+      if (res.fallo === "sin_red") {
+        const g = await deps.leer();
+        if (n !== pedido.current) return;
+        if (g) {
+          setFase({ tipo: "listo", datos: g.respuesta, guardadoEl: g.guardadoEn });
+          return;
+        }
+      }
+      setFase({ tipo: "error", fallo: res.fallo });
+    },
+    [deps],
+  );
+
+  useEffect(() => {
+    let vigente = true;
+    void deps.ubicar().then((u) => {
+      if (!vigente) return;
+      if (u.ok) {
+        const o: Origen = { tipo: "usuario", punto: { lat: u.lat, lng: u.lng } };
+        setUsuario(o.punto);
+        setOrigen(o);
+        void buscar(o, RADIO_INICIAL, "");
+      } else {
+        setFase({ tipo: "sin_gps", motivo: u.motivo });
+      }
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [deps, buscar]);
+
+  const elegirZona = (valor: string) => {
+    const o: Origen | null =
+      valor === "usuario" && usuario
+        ? { tipo: "usuario", punto: usuario }
+        : COMUNAS.includes(valor as Comuna)
+          ? { tipo: "comuna", comuna: valor as Comuna, punto: CENTRO_COMUNA[valor as Comuna] }
+          : null;
+    if (!o) return;
+    setOrigen(o);
+    void buscar(o, radio, comuna);
+  };
+  const cambiarRadio = (r: Radio) => {
+    setRadio(r);
+    if (origen) void buscar(origen, r, comuna);
+  };
+  const cambiarComuna = (c: Comuna | "") => {
+    setComuna(c);
+    if (origen) void buscar(origen, radio, c);
+  };
+  const onElegir = useCallback((id: string) => router.push(`/plaza/${id}`), [router]);
+
+  const datos = fase.tipo === "listo" ? fase.datos : fase.tipo === "cargando" ? fase.previa : null;
+  const cargando = fase.tipo === "cargando" || fase.tipo === "ubicando";
+  // Vacío: spec §4.1 pide "Ampliar a 1 km"; desde 1 km se ofrece el máximo.
+  const ampliarA: Radio | null = radio < 1_000 ? 1_000 : radio < 3_000 ? 3_000 : null;
+  const valorZona = origen?.tipo === "comuna" ? origen.comuna : origen ? "usuario" : "";
+
+  return (
+    <main id="contenido" className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-4">
+      <header>
+        <h1 className="text-2xl font-bold">Plazas reservadas cerca</h1>
+        <p className="text-texto-suave">
+          Estacionamientos para personas con discapacidad y su estado estimado.
+        </p>
+      </header>
+
+      {fase.tipo === "sin_gps" && !origen && (
+        <section aria-labelledby="titulo-sin-gps" className="rounded-lg bg-superficie p-4">
+          <h2 id="titulo-sin-gps" className="text-lg font-semibold">
+            {MOTIVO_SIN_GPS[fase.motivo]}
+          </h2>
+          <p className="mt-1">Elige una comuna para buscar plazas:</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {COMUNAS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => elegirZona(c)}
+                className="min-h-toque rounded-md bg-primario px-3 font-semibold text-primario-texto"
+              >
+                {NOMBRE_COMUNA[c]}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {origen && (
+        <form
+          aria-label="Filtros de búsqueda"
+          className="flex flex-col gap-3"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Buscar cerca de</span>
+            <select
+              value={valorZona}
+              onChange={(e) => elegirZona(e.target.value)}
+              className="min-h-toque rounded-md border border-texto-suave bg-fondo px-3"
+            >
+              {usuario && <option value="usuario">Mi ubicación</option>}
+              {COMUNAS.map((c) => (
+                <option key={c} value={c}>
+                  {CENTRO_COMUNA[c].lugar} ({NOMBRE_COMUNA[c]})
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset>
+            <legend className="font-semibold">Radio</legend>
+            <div className="mt-1 grid grid-cols-4 gap-2">
+              {RADIOS.map((r) => (
+                <label
+                  key={r}
+                  className="flex min-h-toque cursor-pointer items-center justify-center rounded-md border border-texto-suave has-checked:border-primario has-checked:bg-primario has-checked:text-primario-texto has-focus-visible:outline-3 has-focus-visible:outline-foco"
+                >
+                  <input
+                    type="radio"
+                    name="radio"
+                    value={r}
+                    checked={radio === r}
+                    onChange={() => cambiarRadio(r)}
+                    className="sr-only"
+                  />
+                  {metros(r)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Comuna</span>
+            <select
+              value={comuna}
+              onChange={(e) => cambiarComuna(e.target.value as Comuna | "")}
+              className="min-h-toque rounded-md border border-texto-suave bg-fondo px-3"
+            >
+              <option value="">Todas las comunas</option>
+              {COMUNAS.map((c) => (
+                <option key={c} value={c}>
+                  {NOMBRE_COMUNA[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </form>
+      )}
+
+      {fase.tipo === "listo" && fase.guardadoEl && (
+        <p role="status" className="rounded-md border-2 border-alerta p-3">
+          Sin conexión. Mostrando catálogo guardado del {fechaHora(fase.guardadoEl)}; los estados
+          pueden haber cambiado.
+        </p>
+      )}
+
+      {(origen || fase.tipo === "ubicando") && (
+        <Mapa
+          centro={origen?.punto ?? CENTRO_COMUNA.providencia}
+          usuario={usuario}
+          plazas={datos?.estacionamientos ?? []}
+          cargando={cargando}
+          onElegir={onElegir}
+        />
+      )}
+
+      <section aria-labelledby="titulo-lista" aria-busy={cargando}>
+        <h2 id="titulo-lista" className="sr-only">
+          Lista de plazas
+        </h2>
+        <p role="status" className="mb-2 font-semibold">
+          {fase.tipo === "ubicando"
+            ? "Buscando tu ubicación…"
+            : fase.tipo === "cargando"
+              ? "Cargando plazas…"
+              : fase.tipo === "listo"
+                ? fase.datos.total === 0
+                  ? "No hay plazas registradas en este radio."
+                  : `${fase.datos.total} ${fase.datos.total === 1 ? "plaza" : "plazas"} a menos de ${metros(fase.datos.radio_m)}.`
+                : ""}
+        </p>
+
+        {cargando && !datos && <EsqueletoLista />}
+        {datos && datos.total > 0 && <ListaPlazas plazas={datos.estacionamientos} />}
+
+        {fase.tipo === "listo" && fase.datos.total === 0 && ampliarA && (
+          <button
+            type="button"
+            onClick={() => cambiarRadio(ampliarA)}
+            className="min-h-toque rounded-md bg-primario px-4 font-semibold text-primario-texto"
+          >
+            Ampliar a {metros(ampliarA)}
+          </button>
+        )}
+
+        {fase.tipo === "error" && (
+          <div role="alert" className="flex flex-col items-start gap-3">
+            <p className="text-error">{TEXTO_FALLO[fase.fallo]}</p>
+            {origen && (
+              <button
+                type="button"
+                onClick={() => void buscar(origen, radio, comuna)}
+                className="min-h-toque rounded-md bg-primario px-4 font-semibold text-primario-texto"
+              >
+                Reintentar
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

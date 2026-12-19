@@ -15,3 +15,4 @@ supabase/config.jsonc
 
 # Prompts: el texto exacto es parte de la versión; no se reformatea
 prompts/
+frontend/public/vendor/
