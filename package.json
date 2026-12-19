@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "seed:osm": "npm run seed:osm -w backend --"
+    "seed:osm": "npm run seed:osm -w backend --",
+    "seed:propias": "npm run seed:propias -w backend --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
