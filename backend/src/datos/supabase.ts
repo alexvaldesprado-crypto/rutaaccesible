@@ -47,7 +47,7 @@ export interface RespuestaRest {
 }
 
 export type LlamarRest = (
-  metodo: "GET" | "POST",
+  metodo: "GET" | "POST" | "DELETE",
   ruta: string,
   opciones?: { cuerpo?: unknown; prefer?: string },
 ) => Promise<RespuestaRest>;
