@@ -66,23 +66,17 @@ describe("crearLlm().json", () => {
     expect(JSON.stringify(registros)).not.toContain("-33.41751");
   });
 
-  it("Sonnet 5.5 pide fallback del lado del servidor; el modelo sale de la variable de entorno", async () => {
+  it("Sonnet 5.5 sin fallback: un rechazo de seguridad no se reintenta en otro modelo", async () => {
     const { pedir, parsear } = preparar(
-      {
-        model: "claude-sonnet-5-5",
-        stop_reason: "end_turn",
-        usage: USO,
-        parsed_output: { intencion: "lugar", necesita_tools: false },
-      },
+      { model: "claude-sonnet-5-5", stop_reason: "refusal", usage: USO, parsed_output: null },
       { MODELO_RESPUESTA: "claude-sonnet-5-5" },
     );
-    await pedir("respuesta");
-    expect(parsear.mock.calls[0]?.[0]).toMatchObject({
-      model: "claude-sonnet-5-5",
-      max_tokens: 2_048,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-    });
+    expect(await pedir("respuesta")).toEqual({ ok: false, fallo: "rechazado" });
+    expect(parsear).toHaveBeenCalledOnce();
+    const params = parsear.mock.calls[0]?.[0];
+    expect(params).toMatchObject({ model: "claude-sonnet-5-5", max_tokens: 2_048 });
+    expect(params).not.toHaveProperty("fallbacks");
+    expect(params).not.toHaveProperty("betas");
   });
 
   it.each([

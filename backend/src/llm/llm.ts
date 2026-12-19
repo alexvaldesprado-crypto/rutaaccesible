@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import { leerEnv } from "../config/env.js";
-import { admiteFallback, costoUsd, modeloPara, type Rol, type Uso } from "./modelos.js";
+import { costoUsd, modeloPara, type Rol, type Uso } from "./modelos.js";
 
 /** Límites del agente (CLAUDE.md regla 8). */
 export const TIMEOUT_LLM_MS = 20_000;
@@ -79,7 +79,6 @@ export function crearLlm(deps: {
     if (!deps.parsear) return { ok: false, fallo: "no_configurado" };
 
     const inicio = ahora();
-    const fallback = admiteFallback(modelo);
     try {
       const r = await deps.parsear({
         model: modelo,
@@ -87,10 +86,8 @@ export function crearLlm(deps: {
         system: p.sistema,
         messages: p.mensajes,
         output_config: { effort: p.esfuerzo ?? "low", format: betaZodOutputFormat(p.esquema) },
-        ...(fallback
-          ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
-          : {}),
       });
+      // Un rechazo de seguridad se acepta a la primera: sin reintento ni fallback a otro modelo.
       const fallo: FalloLlm | undefined =
         r.stop_reason === "refusal"
           ? "rechazado"

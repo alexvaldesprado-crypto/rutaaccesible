@@ -46,11 +46,3 @@ export function costoUsd(modelo: string, uso: Uso): number | null {
     1_000_000;
   return Math.round(usd * 1_000_000) / 1_000_000;
 }
-
-/**
- * Sonnet 5.5 admite fallback del lado del servidor si un clasificador rechaza la petición
- * (`fallbacks: "default"`); Haiku 5.5 no lo tiene.
- */
-export function admiteFallback(modelo: string): boolean {
-  return modelo.startsWith("claude-sonnet-5-5");
-}
