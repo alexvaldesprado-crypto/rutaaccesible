@@ -150,6 +150,20 @@ describe("rate limit por IP", () => {
     expect(claves[0]).not.toContain("203.0.113.7");
   });
 
+  it("cuenta una sola vez por petición, en la lista y en el detalle", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const limitador = vi.fn<Limitador>(async () => ({
+      permitido: true,
+      restante: 19,
+      reinicioMs: 0,
+    }));
+    const { app: a } = app({}, limitador);
+    await a.request(`/api/estacionamientos?${CC}`);
+    expect(limitador).toHaveBeenCalledTimes(1);
+    await a.request(`/api/estacionamientos/${ID}`);
+    expect(limitador).toHaveBeenCalledTimes(2);
+  });
+
   it("también limita el detalle, pero no /api/health", async () => {
     const limitador = vi.fn<Limitador>(async () => ({
       permitido: false,
