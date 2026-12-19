@@ -1,16 +1,39 @@
 import { Hono } from "hono";
+import { rpcSupabase } from "./datos/supabase.js";
+import {
+  repositorioSupabase,
+  type RepositorioEstacionamientos,
+} from "./estacionamientos/repositorio.js";
+import { rutaEstacionamientos } from "./estacionamientos/ruta.js";
 import { checksReales, type ChecksSalud } from "./health/checks.js";
 import { rutaSalud } from "./health/ruta.js";
+import { limitadorUpstash, type Limitador } from "./limite/limitador.js";
+import { limitePorIp } from "./limite/middleware.js";
 import { fallo } from "./lib/resultado.js";
 
 export interface Dependencias {
   checks: ChecksSalud;
+  estacionamientos: RepositorioEstacionamientos;
+  /** 20 req/min por IP en endpoints públicos (spec.md §6). */
+  limitePublico: Limitador;
 }
 
-export function crearApp(deps: Dependencias = { checks: checksReales() }): Hono {
+export function dependenciasReales(): Dependencias {
+  return {
+    checks: checksReales(),
+    estacionamientos: repositorioSupabase(rpcSupabase()),
+    limitePublico: limitadorUpstash("publico", 20, "1 m"),
+  };
+}
+
+export function crearApp(deps: Dependencias = dependenciasReales()): Hono {
   const app = new Hono().basePath("/api");
 
   app.route("/health", rutaSalud(deps.checks));
+
+  app.use("/estacionamientos/*", limitePorIp(deps.limitePublico));
+  app.use("/estacionamientos", limitePorIp(deps.limitePublico));
+  app.route("/estacionamientos", rutaEstacionamientos(deps.estacionamientos));
 
   app.notFound((c) => c.json(fallo("no_encontrado", "Ruta no encontrada"), 404));
 
