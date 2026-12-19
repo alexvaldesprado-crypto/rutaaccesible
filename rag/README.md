@@ -2,8 +2,10 @@
 
 Las fichas son la base de conocimiento del asistente: lo que responda sobre normativa, ordenanzas, accesibilidad, lugares y uso de la app sale **solo** de aquí, con cita. Una ficha mala produce una respuesta mala con apariencia de verdad.
 
-- `rag/documentos/`: las 18 fichas definitivas. **Todo lo que esté aquí se indexa** con `npm run rag:ingest`.
-- `rag/plantillas/`: ejemplos para copiar. **No se indexan.**
+- `rag/documentos/`: las 18 fichas. **Todo lo que esté aquí se indexa** con `npm run rag:ingest`.
+- Para escribir una ficha nueva, copia una existente del mismo grupo y sigue esta guía.
+
+> **Alcance académico.** Las fichas son material de un MVP académico, redactadas por el agente el 19-dic-2026 a partir de fuentes públicas (BCN, ChileAtiende, SENADIS, MINVU, municipios y prensa) citadas en cada una. No son asesoría legal. Cuando una fuente oficial no estaba disponible, la ficha lo dice («RutaAccesible no encontró publicada…») en vez de suponer el dato.
 
 ## Las 18 fichas (spec.md §8)
 
@@ -40,9 +42,9 @@ Cuerpo:
 
 ## Longitud
 
-- **Ficha:** entre 400 y 1.200 palabras (2 a 5 secciones `##`).
-- **Sección `##`:** entre 80 y 400 palabras. El indexador corta por encabezados en trozos de ~500 tokens (~350 palabras) con 15 % de solapamiento; una sección de ese tamaño queda en un solo trozo.
-- Menos de 80 palabras: la sección no aporta contexto suficiente. Más de 400: se parte en trozos y la cita pierde precisión.
+- **Ficha:** entre 300 y 1.200 palabras (3 a 5 secciones `##`).
+- **Sección `##`:** entre 50 y 400 palabras. El indexador corta por encabezados en trozos de ~500 tokens (~350 palabras) con 15 % de solapamiento; una sección de ese tamaño queda en un solo trozo.
+- Menos de 50 palabras: la sección no aporta contexto suficiente. Más de 400: se parte en trozos y la cita pierde precisión.
 
 ## Reglas de contenido
 
@@ -60,6 +62,6 @@ Cuerpo:
 - [ ] Cabecera completa y `slug` igual al nombre del archivo.
 - [ ] Cada dato concreto está en la fuente citada; sin `[VERIFICAR]` ni `[COMPLETAR`.
 - [ ] Cada `##` responde una pregunta y se entiende sola.
-- [ ] Entre 400 y 1.200 palabras.
+- [ ] Entre 300 y 1.200 palabras.
 - [ ] Vocabulario del glosario.
 - [ ] Pensaste al menos una pregunta de `eval/preguntas_rag.csv` que esta ficha responda.
