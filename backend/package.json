@@ -7,7 +7,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "dev": "tsx watch --env-file-if-exists=../.env src/node.ts",
-    "start": "tsx src/node.ts"
+    "start": "tsx src/node.ts",
+    "test:db": "DATABASE_URL_TEST=\"$(cd .. && npx supabase status -o env 2>/dev/null | grep '^DB_URL=' | cut -d= -f2- | tr -d '\"')\" vitest run test-db"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",
@@ -17,6 +18,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "postgres": "^4.3.0",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
