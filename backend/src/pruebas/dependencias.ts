@@ -13,6 +13,9 @@ export function depsDePrueba(cambios: Partial<Dependencias> = {}): Dependencias 
     checks: { db: async () => "ok", redis: async () => "ok", llm: async () => "ok" },
     estacionamientos: repoVacio,
     limitePublico: sinLimite,
+    reportes: { crear: async () => ({ tipo: "plaza_inexistente" }) },
+    verificarToken: async () => null,
+    limiteReportes: sinLimite,
     ...cambios,
   };
 }

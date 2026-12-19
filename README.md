@@ -34,7 +34,7 @@ Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
 | GET    | `/api/estacionamientos?lat&lng&radio&comuna` | Plazas PcD cercanas con estado estimado (radio 1–3.000 m, por defecto 500; solo las 4 comunas). 20 req/min por IP |
 | GET    | `/api/estacionamientos/:id`                  | Detalle con resumen de reportes vigentes (sin datos de usuarios). 20 req/min por IP                               |
 
-Errores: `{ ok: false, error: { codigo, mensaje } }` con `parametros_invalidos` (400), `fuera_de_alcance` (400), `no_encontrado` (404), `demasiadas_solicitudes` (429, con `Retry-After`) y `servicio_no_disponible` (503).
+Errores: `{ ok: false, error: { codigo, mensaje } }` con `parametros_invalidos` (400), `fuera_de_alcance` (400), `no_autenticado` (401), `no_encontrado` (404), `conflicto` (409, misma `idempotency_key` con otro contenido), `demasiadas_solicitudes` (429, con `Retry-After`) y `servicio_no_disponible` (503).
 
 ## Arquitectura
 

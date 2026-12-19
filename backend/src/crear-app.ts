@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { rpcSupabase } from "./datos/supabase.js";
+import { verificadorSupabase, type VerificarToken } from "./auth/jwt.js";
+import { restSupabase, rpcSupabase } from "./datos/supabase.js";
 import {
   repositorioSupabase,
   type RepositorioEstacionamientos,
@@ -10,12 +11,18 @@ import { rutaSalud } from "./health/ruta.js";
 import { limitadorUpstash, type Limitador } from "./limite/limitador.js";
 import { limitePorIp } from "./limite/middleware.js";
 import { fallo } from "./lib/resultado.js";
+import { repositorioReportesSupabase, type RepositorioReportes } from "./reportes/repositorio.js";
+import { rutaReportes } from "./reportes/ruta.js";
 
 export interface Dependencias {
   checks: ChecksSalud;
   estacionamientos: RepositorioEstacionamientos;
   /** 20 req/min por IP en endpoints públicos (spec.md §6). */
   limitePublico: Limitador;
+  reportes: RepositorioReportes;
+  verificarToken: VerificarToken;
+  /** 10 reportes/hora por usuario (spec.md §6). */
+  limiteReportes: Limitador;
 }
 
 export function dependenciasReales(): Dependencias {
@@ -23,6 +30,9 @@ export function dependenciasReales(): Dependencias {
     checks: checksReales(),
     estacionamientos: repositorioSupabase(rpcSupabase()),
     limitePublico: limitadorUpstash("publico", 20, "1 m"),
+    reportes: repositorioReportesSupabase(restSupabase()),
+    verificarToken: verificadorSupabase(),
+    limiteReportes: limitadorUpstash("reportes", 10, "1 h"),
   };
 }
 
@@ -34,6 +44,8 @@ export function crearApp(deps: Dependencias = dependenciasReales()): Hono {
   // En Hono "/x/*" también calza "/x": un solo middleware cubre lista y detalle (antes contaba doble).
   app.use("/estacionamientos/*", limitePorIp(deps.limitePublico));
   app.route("/estacionamientos", rutaEstacionamientos(deps.estacionamientos));
+
+  app.route("/reportes", rutaReportes(deps.reportes, deps.verificarToken, deps.limiteReportes));
 
   app.notFound((c) => c.json(fallo("no_encontrado", "Ruta no encontrada"), 404));
 
