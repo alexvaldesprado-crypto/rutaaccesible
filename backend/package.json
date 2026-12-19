@@ -8,7 +8,7 @@
     "test": "vitest run",
     "dev": "tsx watch --env-file-if-exists=../.env src/node.ts",
     "start": "tsx src/node.ts",
-    "test:db": "DATABASE_URL_TEST=\"$(cd .. && npx supabase status -o env 2>/dev/null | grep '^DB_URL=' | cut -d= -f2- | tr -d '\"')\" vitest run test-db",
+    "test:db": "eval \"$(cd .. && npx supabase status -o env 2>/dev/null | grep -E '^(DB_URL|API_URL|SECRET_KEY)=')\" && DATABASE_URL_TEST=\"$DB_URL\" SUPABASE_URL_TEST=\"$API_URL\" SUPABASE_KEY_TEST=\"$SECRET_KEY\" vitest run test-db",
     "seed:osm": "tsx --env-file-if-exists=../.env scripts/seed-osm.ts",
     "seed:propias": "tsx --env-file-if-exists=../.env scripts/seed-propias.ts"
   },
@@ -17,6 +17,7 @@
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "hono": "^5.0.3",
+    "jose": "^6.3.1",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
