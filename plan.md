@@ -81,7 +81,7 @@ Las horas son estimaciones para una persona con Claude Code; se recalibran al ce
 **Objetivo:** asistente con RAG, agente con confirmación, memoria y evaluador; voz incluida.
 
 RAG
-- [ ] 18 fichas en `rag/documentos/` (las escribe Alex en paralelo durante la fase 1).
+- [x] 18 fichas en `rag/documentos/`. *Las redactó el agente con fuentes públicas (alcance académico, PR #27).*
 - [ ] `rag/ingest.ts`: chunking por encabezados (~500 tokens, 15 % solapamiento), `voyage-4`, upsert idempotente.
 - [ ] RPC `buscar_fragmentos` (híbrida con RRF) y `POST /api/rag/ask` con citas.
 - [ ] `eval/preguntas_rag.csv` (10 preguntas) y `npm run eval:rag` → meta ≥ 8/10.

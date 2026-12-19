@@ -65,3 +65,17 @@ Cuerpo:
 - [ ] Entre 300 y 1.200 palabras.
 - [ ] Vocabulario del glosario.
 - [ ] Pensaste al menos una pregunta de `eval/preguntas_rag.csv` que esta ficha responda.
+
+## Indexar
+
+```
+npm run rag:ingest -- --dry     # valida y trocea; no usa la red
+npm run rag:ingest              # indexa solo las fichas que cambiaron
+npm run rag:ingest -- --forzar  # recalcula todos los embeddings
+```
+
+- Necesita `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `VOYAGE_API_KEY` en el entorno (o en `.env`).
+- **Valida todo antes de escribir:** una ficha inválida (cabecera, slug distinto del archivo, `[VERIFICAR]`) detiene la ingesta sin tocar la base.
+- **Idempotente:** compara los fragmentos con los de la base y solo pide embeddings de lo que cambió; borra del índice las fichas eliminadas de `rag/documentos/`.
+- **Trozos:** uno por sección `##` (el resumen inicial cuenta como sección; `## Fuentes` no se indexa), cada uno con el título de la ficha y de la sección al comienzo. Una sección de más de ~2.000 caracteres se parte con 15 % de solapamiento.
+- **Voyage sin método de pago** limita a 3 peticiones y 10.000 tokens por minuto. La ingesta agrupa los textos en lotes de ≤ 8.000 tokens estimados y, ante un 429, espera 10, 20, 40… segundos. Las 18 fichas (87 fragmentos, ~14.000 tokens) entran en 2 lotes.
