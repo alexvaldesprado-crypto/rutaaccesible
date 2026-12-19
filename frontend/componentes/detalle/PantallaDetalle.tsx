@@ -246,7 +246,17 @@ export function PantallaDetalle({ id, deps = REALES }: { id: string; deps?: Depe
           onCerrar={() => reporte.tipo === "confirmando" && setReporte({ tipo: "cerrado" })}
         >
           <p className="mt-2">
-            Vas a informar que el estacionamiento de <strong>{direccion}</strong>{" "}
+            Vas a informar que{" "}
+            {p.direccion ? (
+              <>
+                el estacionamiento de <strong>{p.direccion}</strong>
+              </>
+            ) : (
+              <>
+                este estacionamiento de <strong>{NOMBRE_COMUNA[p.comuna]}</strong> (sin dirección
+                registrada)
+              </>
+            )}{" "}
             {EN_FRASE[reporte.estado]}.
           </p>
           {reporte.tipo === "confirmando" && reporte.error && (
