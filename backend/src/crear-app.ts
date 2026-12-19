@@ -31,8 +31,8 @@ export function crearApp(deps: Dependencias = dependenciasReales()): Hono {
 
   app.route("/health", rutaSalud(deps.checks));
 
+  // En Hono "/x/*" también calza "/x": un solo middleware cubre lista y detalle (antes contaba doble).
   app.use("/estacionamientos/*", limitePorIp(deps.limitePublico));
-  app.use("/estacionamientos", limitePorIp(deps.limitePublico));
   app.route("/estacionamientos", rutaEstacionamientos(deps.estacionamientos));
 
   app.notFound((c) => c.json(fallo("no_encontrado", "Ruta no encontrada"), 404));
