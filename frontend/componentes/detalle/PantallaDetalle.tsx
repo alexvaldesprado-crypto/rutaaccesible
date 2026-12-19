@@ -40,20 +40,20 @@ const BOTON: Record<EstadoReporte, string> = {
 };
 const EN_FRASE: Record<EstadoReporte, string> = {
   libre: "está libre",
-  ocupado: "está ocupada",
+  ocupado: "está ocupado",
   mal_uso: "la está usando alguien sin credencial",
   inexistente: "no existe",
 };
 const FALLO_DETALLE: Record<FalloDetalle, string> = {
-  no_encontrado: "No encontramos esta plaza.",
+  no_encontrado: "No encontramos este estacionamiento.",
   sin_red: "Sin conexión. Revisa tu red e inténtalo de nuevo.",
-  servidor: "No pudimos cargar la plaza. Inténtalo de nuevo en un momento.",
+  servidor: "No pudimos cargar el estacionamiento. Inténtalo de nuevo en un momento.",
 };
 const FALLO_REPORTE: Record<FalloReporte, string> = {
   no_autenticado: "No pudimos crear tu sesión. Inténtalo de nuevo.",
   demasiadas_solicitudes: "Llegaste al máximo de reportes por hora. Gracias por ayudar.",
   conflicto: "Este reporte ya se había enviado.",
-  no_encontrado: "Esta plaza ya no está en el catálogo.",
+  no_encontrado: "Este estacionamiento ya no está en el catálogo.",
   sin_red: "Sin conexión. Tu reporte no se envió; inténtalo de nuevo.",
   servidor: "No pudimos guardar tu reporte. Inténtalo de nuevo.",
 };
@@ -125,7 +125,7 @@ export function PantallaDetalle({ id, deps = REALES }: { id: string; deps?: Depe
     return (
       <main id="contenido" aria-busy="true" className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
         <p role="status" className="sr-only">
-          Cargando la plaza…
+          Cargando el estacionamiento…
         </p>
         <div aria-hidden="true" className="flex flex-col gap-3">
           <div className="h-8 w-3/4 animate-pulse rounded bg-superficie" />
@@ -158,7 +158,7 @@ export function PantallaDetalle({ id, deps = REALES }: { id: string; deps?: Depe
 
   const p = fase.datos;
   const nav = enlacesNavegacion(p.lat, p.lng);
-  const direccion = p.direccion ?? "Plaza sin dirección registrada";
+  const direccion = p.direccion ?? "Estacionamiento sin dirección registrada";
   const vigentes = Object.entries(p.reportes_vigentes).filter(([, n]) => n > 0);
 
   return (
@@ -168,7 +168,7 @@ export function PantallaDetalle({ id, deps = REALES }: { id: string; deps?: Depe
         <h1 className="text-2xl font-bold">{direccion}</h1>
         <p className="text-texto-suave">
           {NOMBRE_COMUNA[p.comuna]}
-          {p.capacidad ? ` · ${p.capacidad} ${p.capacidad === 1 ? "plaza" : "plazas"}` : ""}
+          {p.capacidad ? ` · ${p.capacidad} ${p.capacidad === 1 ? "cupo" : "cupos"}` : ""}
         </p>
         <p className="text-sm text-texto-suave">Fuente: {FUENTE[p.fuente] ?? p.fuente}</p>
       </header>
@@ -217,7 +217,7 @@ export function PantallaDetalle({ id, deps = REALES }: { id: string; deps?: Depe
 
       <section aria-labelledby="titulo-reportar" className="flex flex-col gap-2">
         <h2 id="titulo-reportar" className="text-lg font-semibold">
-          ¿Cómo está la plaza ahora?
+          ¿Cómo está el estacionamiento ahora?
         </h2>
         <div className="grid grid-cols-2 gap-2">
           {ESTADOS_REPORTE.map((e) => (
@@ -246,7 +246,8 @@ export function PantallaDetalle({ id, deps = REALES }: { id: string; deps?: Depe
           onCerrar={() => reporte.tipo === "confirmando" && setReporte({ tipo: "cerrado" })}
         >
           <p className="mt-2">
-            Vas a informar que la plaza de <strong>{direccion}</strong> {EN_FRASE[reporte.estado]}.
+            Vas a informar que el estacionamiento de <strong>{direccion}</strong>{" "}
+            {EN_FRASE[reporte.estado]}.
           </p>
           {reporte.tipo === "confirmando" && reporte.error && (
             <p role="alert" className="mt-2 text-error">

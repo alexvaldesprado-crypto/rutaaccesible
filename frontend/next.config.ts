@@ -7,6 +7,10 @@ const config: NextConfig = {
   async rewrites() {
     return reescriturasApi(process.env["BACKEND_URL"]);
   },
+  async redirects() {
+    // La pantalla se llamaba /plaza/:id; "plaza" ahora se reserva para espacios públicos.
+    return [{ source: "/plaza/:id", destination: "/estacionamiento/:id", permanent: true }];
+  },
   async headers() {
     return [
       {

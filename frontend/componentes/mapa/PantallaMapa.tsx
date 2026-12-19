@@ -59,7 +59,7 @@ const TEXTO_FALLO: Record<FalloBusqueda, string> = {
   fuera_de_alcance: "Por ahora solo cubrimos Santiago Centro, Providencia, Las Condes y Ñuñoa.",
   demasiadas_solicitudes:
     "Hiciste muchas consultas seguidas. Espera un minuto e inténtalo de nuevo.",
-  servidor: "No pudimos cargar las plazas. Inténtalo de nuevo en un momento.",
+  servidor: "No pudimos cargar los estacionamientos. Inténtalo de nuevo en un momento.",
 };
 
 const metros = (r: number) => (r < 1_000 ? `${r} m` : `${r / 1_000} km`);
@@ -138,7 +138,7 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
     setComuna(c);
     if (origen) void buscar(origen, radio, c);
   };
-  const onElegir = useCallback((id: string) => router.push(`/plaza/${id}`), [router]);
+  const onElegir = useCallback((id: string) => router.push(`/estacionamiento/${id}`), [router]);
 
   const datos = fase.tipo === "listo" ? fase.datos : fase.tipo === "cargando" ? fase.previa : null;
   const cargando = fase.tipo === "cargando" || fase.tipo === "ubicando";
@@ -149,7 +149,7 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
   return (
     <main id="contenido" className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-4">
       <header>
-        <h1 className="text-2xl font-bold">Plazas reservadas cerca</h1>
+        <h1 className="text-2xl font-bold">Estacionamientos reservados cerca</h1>
         <p className="text-texto-suave">
           Estacionamientos para personas con discapacidad y su estado estimado.
         </p>
@@ -160,7 +160,7 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
           <h2 id="titulo-sin-gps" className="text-lg font-semibold">
             {MOTIVO_SIN_GPS[fase.motivo]}
           </h2>
-          <p className="mt-1">Elige una comuna para buscar plazas:</p>
+          <p className="mt-1">Elige una comuna para buscar estacionamientos:</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {COMUNAS.map((c) => (
               <button
@@ -255,17 +255,17 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
 
       <section aria-labelledby="titulo-lista" aria-busy={cargando}>
         <h2 id="titulo-lista" className="sr-only">
-          Lista de plazas
+          Lista de estacionamientos
         </h2>
         <p role="status" className="mb-2 font-semibold">
           {fase.tipo === "ubicando"
             ? "Buscando tu ubicación…"
             : fase.tipo === "cargando"
-              ? "Cargando plazas…"
+              ? "Cargando estacionamientos…"
               : fase.tipo === "listo"
                 ? fase.datos.total === 0
-                  ? "No hay plazas registradas en este radio."
-                  : `${fase.datos.total} ${fase.datos.total === 1 ? "plaza" : "plazas"} a menos de ${metros(fase.datos.radio_m)}.`
+                  ? "No hay estacionamientos registrados en este radio."
+                  : `${fase.datos.total} ${fase.datos.total === 1 ? "estacionamiento" : "estacionamientos"} a menos de ${metros(fase.datos.radio_m)}.`
                 : ""}
         </p>
 
