@@ -28,7 +28,7 @@ function elementoMarcador(p: PlazaCercana, onElegir: (id: string) => void): HTML
   const el = document.createElement("div");
   // El mapa es visual; la lista de abajo es la alternativa accesible con la misma información.
   el.setAttribute("aria-hidden", "true");
-  el.title = `${pr.etiqueta}: ${p.direccion ?? "plaza sin dirección"}`;
+  el.title = `${pr.etiqueta}: ${p.direccion ?? "estacionamiento sin dirección"}`;
   const forma = document.createElement("div");
   forma.className = `marcador marcador-${pr.forma} marcador-${p.estado_estimado}`;
   const s = document.createElement("span");
@@ -122,7 +122,12 @@ export function Mapa({ centro, usuario, plazas, cargando, onElegir }: PropsMapa)
       aria-busy={cargando}
     >
       {/* maplibre fuerza position: relative en el contenedor: el alto va explícito. */}
-      <div ref={contenedor} className="h-full w-full" aria-label="Mapa de plazas" role="img" />
+      <div
+        ref={contenedor}
+        className="h-full w-full"
+        aria-label="Mapa de estacionamientos"
+        role="img"
+      />
       {cargando && (
         <div className="absolute inset-0 grid place-items-center bg-white/50" role="presentation">
           <span className="size-10 animate-spin rounded-full border-4 border-primario border-t-transparent" />
@@ -131,7 +136,8 @@ export function Mapa({ centro, usuario, plazas, cargando, onElegir }: PropsMapa)
       )}
       {falla && (
         <p className="absolute inset-x-0 top-0 m-2 rounded bg-white p-2 text-sm">
-          No pudimos mostrar el mapa en este dispositivo. La lista de abajo tiene las mismas plazas.
+          No pudimos mostrar el mapa en este dispositivo. La lista de abajo tiene los mismos
+          estacionamientos.
         </p>
       )}
     </div>

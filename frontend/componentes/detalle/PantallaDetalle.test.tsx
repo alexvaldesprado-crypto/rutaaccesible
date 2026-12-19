@@ -33,13 +33,17 @@ function deps(o: Partial<DependenciasDetalle> = {}) {
 afterEach(cleanup);
 
 describe("PantallaDetalle", () => {
-  it("muestra la plaza, el estado vacío y los deep links", async () => {
+  it("muestra el estacionamiento, el estado vacío y los deep links", async () => {
     render(<PantallaDetalle id={ID} deps={deps()} />);
     expect(
       await screen.findByRole("heading", { level: 1, name: "Av. Andrés Bello 2425" }),
     ).toBeTruthy();
     expect(screen.getByText("Aún no hay reportes; sé el primero.")).toBeTruthy();
     expect(screen.getByText(/Verificada en terreno/)).toBeTruthy();
+    expect(screen.getByText(/2 cupos/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ocupado" }));
+    expect(document.body.textContent).not.toMatch(/\bplazas?\b/i);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     const gm = screen.getByRole("link", { name: "Ir con Google Maps" });
     expect(gm.getAttribute("href")).toContain("destination=-33.4176,-70.6062");
     expect(screen.getByRole("link", { name: "Ir con Waze" }).getAttribute("href")).toContain(
@@ -71,7 +75,7 @@ describe("PantallaDetalle", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Ocupado" }));
     const dialogo = screen.getByRole("dialog", { name: "Confirma tu reporte" });
     expect(dialogo.textContent).toContain("Av. Andrés Bello 2425");
-    expect(dialogo.textContent).toContain("está ocupada");
+    expect(dialogo.textContent).toContain("está ocupado");
     expect(d.enviar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Confirmar: Ocupado" }));
     expect(await screen.findByText(/tu reporte «Ocupado» quedó registrado/)).toBeTruthy();
@@ -139,7 +143,9 @@ describe("PantallaDetalle", () => {
         })}
       />,
     );
-    expect((await screen.findByRole("alert")).textContent).toContain("No encontramos esta plaza");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "No encontramos este estacionamiento",
+    );
     expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
     expect(screen.getByRole("link", { name: "← Volver al mapa" }).getAttribute("href")).toBe("/");
   });

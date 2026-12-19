@@ -51,27 +51,38 @@ describe("PantallaMapa", () => {
   it("con GPS busca a 500 m, muestra la lista accesible y guarda el resultado", async () => {
     const d = deps({});
     render(<PantallaMapa deps={d} />);
-    expect(await screen.findByText("1 plaza a menos de 500 m.")).toBeTruthy();
+    expect(await screen.findByText("1 estacionamiento a menos de 500 m.")).toBeTruthy();
     const enlace = screen.getByRole("link", { name: /Av\. Andrés Bello 2425/ });
-    expect(enlace.getAttribute("href")).toBe(`/plaza/${PLAZA.id}`);
+    expect(enlace.getAttribute("href")).toBe(`/estacionamiento/${PLAZA.id}`);
     expect(enlace.textContent).toContain("Ocupado reportado");
     expect(enlace.textContent).toContain("a 120 m");
     expect(d.buscar).toHaveBeenCalledWith(expect.objectContaining({ radio: 500 }));
     expect(d.guardar).toHaveBeenCalledOnce();
   });
 
+  it("vocabulario: dice «estacionamiento» y «cupos»; «plaza» solo en lugares públicos", async () => {
+    render(<PantallaMapa deps={deps({})} />);
+    await screen.findByText("1 estacionamiento a menos de 500 m.");
+    const texto = document.body.textContent ?? "";
+    expect(texto).toContain("2 cupos");
+    expect(texto.replace(/Plaza de Armas|Plaza Ñuñoa/g, "")).not.toMatch(/\bplazas?\b/i);
+  });
+
   it("vacío: ofrece ampliar a 1 km y vuelve a buscar con ese radio", async () => {
     const d = deps({ resultados: [ok([]), ok([PLAZA], 1_000)] });
     render(<PantallaMapa deps={d} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Ampliar a 1 km" }));
-    expect(await screen.findByText("1 plaza a menos de 1 km.")).toBeTruthy();
+    expect(
+      await screen.findByText("No hay estacionamientos registrados en este radio."),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ampliar a 1 km" }));
+    expect(await screen.findByText("1 estacionamiento a menos de 1 km.")).toBeTruthy();
     expect(d.buscar).toHaveBeenLastCalledWith(expect.objectContaining({ radio: 1_000 }));
   });
 
   it("los filtros de radio y comuna vuelven a buscar", async () => {
     const d = deps({});
     render(<PantallaMapa deps={d} />);
-    await screen.findByText("1 plaza a menos de 500 m.");
+    await screen.findByText("1 estacionamiento a menos de 500 m.");
     fireEvent.click(screen.getByRole("radio", { name: "3 km" }));
     await waitFor(() =>
       expect(d.buscar).toHaveBeenLastCalledWith(expect.objectContaining({ radio: 3_000 })),
@@ -91,7 +102,7 @@ describe("PantallaMapa", () => {
     render(<PantallaMapa deps={d} />);
     expect(await screen.findByText("No tenemos permiso para usar tu ubicación.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Providencia" }));
-    await screen.findByText("1 plaza a menos de 500 m.");
+    await screen.findByText("1 estacionamiento a menos de 500 m.");
     expect(d.buscar).toHaveBeenCalledWith(
       expect.objectContaining({ lat: -33.4175, lng: -70.6065 }),
     );
@@ -116,9 +127,9 @@ describe("PantallaMapa", () => {
     const d = deps({ resultados: [{ ok: false, fallo: "servidor" }, ok([PLAZA])] });
     render(<PantallaMapa deps={d} />);
     expect((await screen.findByRole("alert")).textContent).toContain(
-      "No pudimos cargar las plazas",
+      "No pudimos cargar los estacionamientos",
     );
     fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
-    expect(await screen.findByText("1 plaza a menos de 500 m.")).toBeTruthy();
+    expect(await screen.findByText("1 estacionamiento a menos de 500 m.")).toBeTruthy();
   });
 });
