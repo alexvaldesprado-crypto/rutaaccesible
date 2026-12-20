@@ -192,6 +192,12 @@ async function main() {
       error: error?.tipo === "error" ? error.codigo : null,
     };
     const fallas = fallasEstructurales(c, observado);
+    // Problemas que vio el evaluador interno (explican una regeneración o una respuesta segura).
+    for (const e of eventos) {
+      if (e.tipo === "evaluacion" && e.aprobado === false) {
+        console.error(`${c.id} evaluador: ${e.problemas.join(" | ") || "sin detalle"}`);
+      }
+    }
 
     // Juez del criterio (Haiku, modo criterio de prompts/06); un fallo del juez se reintenta una vez.
     const juzgar = () =>

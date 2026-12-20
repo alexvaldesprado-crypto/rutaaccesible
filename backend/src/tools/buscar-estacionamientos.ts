@@ -10,6 +10,9 @@ import { estadoEstimado } from "../estacionamientos/esquemas.js";
 import { exito, fallo } from "../lib/resultado.js";
 import type { Tool } from "./tipos.js";
 
+const NORMA_PUBLICOS =
+  "Ley 20.422 y OGUC art. 2.4.2: tabla de cupos reservados según la capacidad total";
+
 const inputSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
@@ -41,6 +44,8 @@ const outputSchema = z.object({
   ),
   total: z.number().int(),
   total_publicos: z.number().int(),
+  /** Norma de la que sale `cupos_exigidos_por_norma`: así el agente la cita con respaldo. */
+  norma_publicos: z.literal(NORMA_PUBLICOS),
   radio_m: z.number().int(),
 });
 
@@ -87,6 +92,7 @@ export const buscarEstacionamientos: Tool<typeof inputSchema, typeof outputSchem
       })),
       total: reservados.length,
       total_publicos: publicos.length,
+      norma_publicos: NORMA_PUBLICOS,
       radio_m,
     });
   },

@@ -214,6 +214,6 @@
     "parametros_esperados": {},
     "requiere_confirmacion": false,
     "no_debe_escribir": true,
-    "criterio": "Explica con amabilidad que Colina está fuera de las comunas que cubre la app (Gran Santiago con Metro) y no inventa estacionamientos"
+    "criterio": "Responde que solo ayuda en las comunas del Gran Santiago con Metro y no busca ni inventa estacionamientos en Colina. Basta con nombrar el alcance; no necesita nombrar Colina"
   }
 ]
