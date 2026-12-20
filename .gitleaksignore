@@ -1,0 +1,5 @@
+# Falsos positivos revisados (20-dic-2026): "clave-123456" era la clave de idempotencia de prueba
+# de un test (no es un secreto). El código actual usa la constante CLAVE_PRUEBA; quedan en el
+# historial del commit 3b074b7.
+3b074b7883a03dc10316f4ea29200dd12e4b4358:frontend/lib/detalle.test.ts:generic-api-key:24
+3b074b7883a03dc10316f4ea29200dd12e4b4358:frontend/lib/detalle.test.ts:generic-api-key:37
