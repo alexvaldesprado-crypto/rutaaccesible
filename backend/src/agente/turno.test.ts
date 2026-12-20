@@ -13,6 +13,7 @@ import {
   bloqueHistorial,
   estacionamientosMostrados,
   resumenParametros,
+  sinRazonamiento,
   turnoAgente,
   type Evento,
   type RegistroTurno,
@@ -605,6 +606,16 @@ describe("ahorro de tokens", () => {
     expect(
       estacionamientosMostrados({ ok: true, datos: { estacionamientos: [] } }),
     ).toBeUndefined();
+  });
+});
+
+describe("sinRazonamiento", () => {
+  it("usa el parámetro que acepta cada modelo de respuesta", () => {
+    expect(sinRazonamiento("claude-sonnet-5-5")).toMatchObject({
+      thinking: { type: "between_tools" },
+    });
+    expect(sinRazonamiento("claude-haiku-5-5")).toMatchObject({ thinking: { type: "disabled" } });
+    expect(sinRazonamiento("claude-opus-5-5")).toEqual({ output_config: { effort: "low" } });
   });
 });
 

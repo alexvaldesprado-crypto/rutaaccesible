@@ -95,7 +95,7 @@ Agente
 - [x] Evaluador (Haiku) con regeneración única y respuesta segura. *PR f2-evaluador; la memoria guarda solo turnos aprobados.*
 - [x] `POST /api/chat` con SSE (`token`, `tool`, `confirmacion`, `evaluacion`, `reemplazo`, `fin`, `error`). *PR f2-agente; `evaluacion` y `reemplazo` llegan con el evaluador.*
 - [x] `eval/casos_agente.json` (12 casos, incluidos 2 de confirmación y 2 de inyección) y `npm run eval:agente` → meta ≥ 9/12. *PR #33; local 11/12 el 20-dic-2026 (A06 falla por falta de búsqueda por nombre en `buscar_lugares`).*
-- [ ] Comparación Haiku vs Sonnet como modelo de respuesta (casos aprobados, latencia p50, costo por conversación) registrada en `docs/brief.md`.
+- [x] Comparación Haiku vs Sonnet como modelo de respuesta (casos aprobados, latencia p50, costo por conversación) registrada en `docs/brief.md`. *PR f2-comparacion: Sonnet 11/12, Haiku 8/12; se mantiene Sonnet.*
 
 Pantalla
 - [x] Pantalla **Asistente**: streaming, tools usadas visibles, citas enlazadas, tarjeta de confirmación, estado "Revisando…". *PR f2-asistente; `fin` trae las citas.*
