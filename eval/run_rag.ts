@@ -125,7 +125,7 @@ async function main() {
       continue;
     }
     const slugs = r.citas.map((c) => c.slug);
-    // Un fallo de red del juez no es un fallo del RAG: se reintenta una vez.
+    // Un fallo del juez (red o salida fuera de esquema) no es un fallo del RAG: se reintenta una vez.
     const juzgar = () =>
       llm.json({
         rol: "evaluador",
@@ -144,7 +144,7 @@ async function main() {
         esquema: veredicto,
       });
     let v = await juzgar();
-    if (!v.ok && v.fallo === "no_disponible") v = await juzgar();
+    if (!v.ok && (v.fallo === "no_disponible" || v.fallo === "invalido")) v = await juzgar();
     const aprobado = v.ok && v.datos.aprobado;
     resultados.push({
       ...caso,

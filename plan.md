@@ -83,8 +83,8 @@ Las horas son estimaciones para una persona con Claude Code; se recalibran al ce
 RAG
 - [x] 18 fichas en `rag/documentos/`. *Las redactó el agente con fuentes públicas (alcance académico, PR #27).*
 - [x] `rag/ingest.ts`: chunking por encabezados (~500 tokens, 15 % solapamiento), `voyage-4`, upsert idempotente. *PR #28; 87 fragmentos cargados en producción.*
-- [ ] RPC `buscar_fragmentos` (híbrida con RRF) y `POST /api/rag/ask` con citas.
-- [ ] `eval/preguntas_rag.csv` (10 preguntas) y `npm run eval:rag` → meta ≥ 8/10.
+- [x] RPC `buscar_fragmentos` (híbrida con RRF) y `POST /api/rag/ask` con citas. *PR #28 y #29; verificado en producción.*
+- [x] `eval/preguntas_rag.csv` (10 preguntas) y `npm run eval:rag` → meta ≥ 8/10. *Local 10/10 (×2); producción 9/10 el 19-dic-2026 (la falla fue del juez, no del RAG).*
 
 Agente
 - [x] `llm.ts` con modelos por variable de entorno y log JSON de tokens, latencia y costo estimado por turno.
