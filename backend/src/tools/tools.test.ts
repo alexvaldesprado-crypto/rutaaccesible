@@ -3,6 +3,7 @@ import { propuestasEnMemoria } from "../agente/propuestas.js";
 import type { DetallePlaza, PlazaCercana } from "../estacionamientos/esquemas.js";
 import type { Fragmento } from "../rag/buscar.js";
 import { definicionesClaude, ejecutarTool, TOOLS } from "./index.js";
+import { puntoDesdeTexto } from "./consultar-trafico.js";
 import type { ContextoTool, DepsTools } from "./tipos.js";
 
 const ID = "00000000-0000-4000-8000-0000000000aa";
@@ -215,6 +216,35 @@ describe("consultar_trafico", () => {
       ),
     ).toMatchObject({ ok: false, error: { codigo: "requiere_coordenadas" } });
     expect(deps.ruta).not.toHaveBeenCalled();
+  });
+
+  it("acepta coordenadas enviadas como texto (JSON o 'lat,lng')", async () => {
+    const { ctx, deps } = contexto();
+    const r = await ejecutarTool(
+      "consultar_trafico",
+      { origen: '{"lat": -33.442, "lng": -70.645}', destino: `${araucano.lat}, ${araucano.lng}` },
+      ctx,
+      callar,
+    );
+    expect(r.ok).toBe(true);
+    expect(deps.ruta).toHaveBeenCalledWith({ lat: -33.442, lng: -70.645 }, araucano);
+  });
+
+  it("el esquema para Claude sigue ofreciendo objeto o texto", () => {
+    const d = definicionesClaude().find((x) => x.name === "consultar_trafico");
+    expect(JSON.stringify(d?.input_schema)).toContain('"anyOf"');
+  });
+});
+
+describe("puntoDesdeTexto", () => {
+  it.each([
+    ['{"lat":-33.4,"lng":-70.6}', { lat: -33.4, lng: -70.6 }],
+    ["-33.4, -70.6", { lat: -33.4, lng: -70.6 }],
+    ["Parque Bustamante", null],
+    ["{no json", null],
+    ["-133.4,-70.6", null],
+  ])("%s", (t, esperado) => {
+    expect(puntoDesdeTexto(t)).toEqual(esperado);
   });
 });
 

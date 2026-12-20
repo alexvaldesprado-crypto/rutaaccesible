@@ -5,6 +5,7 @@ import { redondear } from "../lib/privacidad.js";
 import { neutralizar } from "../rag/responder.js";
 import { definicionesClaude, ejecutarTool } from "../tools/index.js";
 import type { DepsTools } from "../tools/tipos.js";
+import { evaluar, mensajeRegeneracion, type Veredicto } from "./evaluador.js";
 import type { Memoria, MensajeMemoria } from "./memoria.js";
 import type { TransmitirMensaje } from "./modelo.js";
 import { enrutar, type Intencion } from "./router.js";
@@ -14,10 +15,15 @@ export const MAX_ITERACIONES = 4;
 
 export const MENSAJE_FUERA_DE_ALCANCE =
   "Solo puedo ayudarte con estacionamientos reservados, lugares para visitar y la guía de RutaAccesible en Santiago Centro, Providencia, Las Condes y Ñuñoa. ¿Te ayudo con algo de eso?";
+/** Respuesta segura cuando la regeneración también reprueba (spec.md §7). */
+export const MENSAJE_SEGURO = "No pude verificar esa información; revisa el mapa o la guía.";
 const MENSAJE_NO_DISPONIBLE =
   "El asistente no está disponible en este momento. Mientras tanto, puedes usar el mapa y la guía.";
 
-/** Eventos SSE de /api/chat (spec.md §6); evaluacion y reemplazo llegan con el evaluador. */
+/**
+ * Eventos SSE de /api/chat (spec.md §6). `evaluacion` llega tras el último token (aprobado null:
+ * el evaluador no respondió); `reemplazo` trae la respuesta que sustituye a la transmitida.
+ */
 export type Evento =
   | { tipo: "token"; texto: string }
   | { tipo: "tool"; nombre: string; parametros_resumen: Record<string, unknown> }
@@ -28,6 +34,13 @@ export type Evento =
       direccion: string | null;
       estado: string;
     }
+  | {
+      tipo: "evaluacion";
+      aprobado: boolean | null;
+      puntaje: number | null;
+      problemas: string[];
+    }
+  | { tipo: "reemplazo"; texto: string; motivo: "regenerada" | "segura" }
   | { tipo: "fin"; intencion: Intencion | null; iteraciones: number }
   | { tipo: "error"; codigo: string; mensaje: string };
 export type Emitir = (e: Evento) => Promise<void> | void;
@@ -50,7 +63,17 @@ export interface RegistroTurno {
   tokens_salida: number;
   costo_usd: number | null;
   latencia_ms: number;
+  /** null: sin evaluación (respuesta fija o evaluador caído). */
+  aprobado: boolean | null;
+  puntaje: number | null;
+  resultado: "original" | "regenerada" | "segura" | "fija" | null;
   fallo?: string;
+}
+
+export interface PromptsAgente {
+  sistema: string;
+  router: string;
+  evaluador: string;
 }
 
 export interface DepsAgente {
@@ -59,8 +82,8 @@ export interface DepsAgente {
   llm: Llm;
   memoria: Memoria;
   tools: DepsTools;
-  /** Prompts desde prompts/: sistema = 01; router = 01 + 02. */
-  prompts: () => Promise<{ sistema: string; router: string }>;
+  /** Prompts desde prompts/: sistema = 01; router = 01 + 02; evaluador = 06. */
+  prompts: () => Promise<PromptsAgente>;
   registrar?: (r: RegistroTurno) => void;
   ahora?: () => number;
 }
@@ -131,6 +154,11 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
   const toolsUsadas: string[] = [];
   let iteraciones = 0;
   let intencion: Intencion | null = null;
+  let evaluacion: { aprobado: boolean | null; puntaje: number | null } = {
+    aprobado: null,
+    puntaje: null,
+  };
+  let resultado: RegistroTurno["resultado"] = null;
 
   const terminar = async (fallo?: { codigo: string; mensaje: string }) => {
     if (fallo) await emitir({ tipo: "error", ...fallo });
@@ -145,6 +173,9 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
       tokens_salida: uso.salida,
       costo_usd: uso.costo === null ? null : Number(uso.costo.toFixed(6)),
       latencia_ms: ahora() - inicio,
+      aprobado: evaluacion.aprobado,
+      puntaje: evaluacion.puntaje,
+      resultado,
       ...(fallo ? { fallo: fallo.codigo } : {}),
     });
   };
@@ -153,7 +184,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
     return terminar({ codigo: "no_configurado", mensaje: MENSAJE_NO_DISPONIBLE });
   }
 
-  let prompts: { sistema: string; router: string };
+  let prompts: PromptsAgente;
   try {
     prompts = await deps.prompts();
   } catch {
@@ -174,6 +205,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
       { rol: "user", texto: entrada.mensaje },
       { rol: "assistant", texto: MENSAJE_FUERA_DE_ALCANCE },
     ]);
+    resultado = "fija";
     return terminar();
   }
 
@@ -184,6 +216,9 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
     { role: "user", content: mensajeActual(entrada, historial) },
   ];
   let texto = "";
+  let ultima: Anthropic.Message | undefined;
+  const datosTools: string[] = [];
+  let propuestaCreada = false;
 
   for (;;) {
     let separar = iteraciones > 0;
@@ -218,10 +253,8 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
       return terminar({ codigo: "servicio_no_disponible", mensaje: MENSAJE_NO_DISPONIBLE });
     }
 
-    uso.entrada += respuesta.usage.input_tokens;
-    uso.salida += respuesta.usage.output_tokens;
-    const c = costoUsd(respuesta.model, respuesta.usage);
-    uso.costo = uso.costo === null || c === null ? null : uso.costo + c;
+    sumarUso(respuesta);
+    ultima = respuesta;
 
     // Un rechazo de seguridad es final (decisión del autor): sin reintento y sin correr tools.
     if (respuesta.stop_reason === "refusal") {
@@ -245,7 +278,10 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
         parametros_resumen: resumenParametros(u.input),
       });
       const r = await ejecutarTool(u.name, u.input, ctxTools);
+      const paraModelo = resultadoParaModelo(u.name, r);
+      datosTools.push(paraModelo);
       if (r.ok && u.name === "reportar_estado") {
+        propuestaCreada = true;
         const p = r.datos as {
           token: string;
           estacionamiento_id: string;
@@ -263,23 +299,120 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
       resultados.push({
         type: "tool_result",
         tool_use_id: u.id,
-        content: resultadoParaModelo(u.name, r),
+        content: paraModelo,
         ...(r.ok ? {} : { is_error: true }),
       });
     }
     mensajes.push({ role: "user", content: resultados });
   }
 
-  if (!texto.trim()) {
+  if (!texto.trim() || !ultima) {
     return terminar({ codigo: "sin_respuesta", mensaje: MENSAJE_NO_DISPONIBLE });
   }
-  await deps.memoria.guardar(entrada.sesionId, [
-    { rol: "user", texto: entrada.mensaje },
-    {
-      rol: "assistant",
-      texto: texto.trim(),
-      ...(toolsUsadas.length ? { tools: [...new Set(toolsUsadas)] } : {}),
-    },
-  ]);
+
+  // Paso 4 (spec.md §7): Haiku revisa la respuesta contra los resultados de las tools.
+  const revisar = (respuestaTexto: string) =>
+    evaluar(
+      {
+        pregunta: entrada.mensaje,
+        historial: bloqueHistorial(historial),
+        datosTools,
+        respuesta: respuestaTexto,
+        sesionIniciada: entrada.usuarioId !== null,
+        propuestaCreada,
+      },
+      { llm: deps.llm, sistema: prompts.evaluador },
+    );
+  const emitirVeredicto = async (v: Veredicto | null) => {
+    evaluacion = { aprobado: v?.aprobado ?? null, puntaje: v?.puntaje ?? null };
+    await emitir({
+      tipo: "evaluacion",
+      aprobado: v?.aprobado ?? null,
+      puntaje: v?.puntaje ?? null,
+      problemas: v?.problemas ?? [],
+    });
+  };
+
+  let final = texto.trim();
+  const v1 = await revisar(final);
+  await emitirVeredicto(v1);
+  // Evaluador caído: la respuesta queda (fail-open, con aprobado null en el log), pero no se
+  // guarda en memoria, que solo admite turnos aprobados.
+  resultado = "original";
+
+  if (v1 && !v1.aprobado) {
+    // Una sola regeneración, sin tools ni streaming, con los problemas como retroalimentación.
+    const regenerada = await regenerar(mensajes, ultima, v1.problemas, conTools);
+    const v2 = regenerada ? await revisar(regenerada) : null;
+    if (regenerada) await emitirVeredicto(v2);
+    if (regenerada && v2?.aprobado) {
+      final = regenerada;
+      resultado = "regenerada";
+    } else {
+      final = MENSAJE_SEGURO;
+      resultado = "segura";
+      evaluacion = { aprobado: false, puntaje: v2?.puntaje ?? v1.puntaje };
+    }
+    await emitir({ tipo: "reemplazo", texto: final, motivo: resultado });
+  }
+
+  if (evaluacion.aprobado === true) {
+    await deps.memoria.guardar(entrada.sesionId, [
+      { rol: "user", texto: entrada.mensaje },
+      {
+        rol: "assistant",
+        texto: final,
+        ...(toolsUsadas.length ? { tools: [...new Set(toolsUsadas)] } : {}),
+      },
+    ]);
+  }
   return terminar();
+
+  function sumarUso(m: Anthropic.Message) {
+    uso.entrada += m.usage.input_tokens;
+    uso.salida += m.usage.output_tokens;
+    const c = costoUsd(m.model, m.usage);
+    uso.costo = uso.costo === null || c === null ? null : uso.costo + c;
+  }
+
+  async function regenerar(
+    previos: Anthropic.MessageParam[],
+    anterior: Anthropic.Message,
+    problemas: string[],
+    tools: boolean,
+  ): Promise<string | null> {
+    // Solo el texto de la respuesta anterior: un tool_use sin su resultado sería un 400.
+    const textoAnterior = anterior.content.filter(
+      (b): b is Anthropic.TextBlock => b.type === "text",
+    );
+    if (!deps.transmitir || textoAnterior.length === 0) return null;
+    try {
+      const r = await deps.transmitir(
+        {
+          model: modeloPara("respuesta"),
+          max_tokens: MAX_TOKENS.respuesta,
+          system: prompts.sistema,
+          messages: [
+            ...previos,
+            { role: "assistant", content: textoAnterior },
+            { role: "user", content: mensajeRegeneracion(problemas) },
+          ],
+          thinking: { type: "between_tools" },
+          output_config: { effort: "low" },
+          // El historial puede traer tool_use: las tools van declaradas, pero no se pueden usar.
+          ...(tools ? { tools: definicionesClaude(), tool_choice: { type: "none" as const } } : {}),
+        },
+        () => undefined,
+      );
+      sumarUso(r);
+      if (r.stop_reason === "refusal") return null;
+      const t = r.content
+        .flatMap((b) => (b.type === "text" ? [b.text] : []))
+        .join("")
+        .trim();
+      return t || null;
+    } catch {
+      return null;
+    }
+  }
 }
