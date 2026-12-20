@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-/** Se sirve como /manifest.webmanifest. Íconos provisorios hasta la fase 3. */
+/** Se sirve como /manifest.webmanifest. Íconos generados desde assets/ (npm run identidad -w frontend). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "RutaAccesible",

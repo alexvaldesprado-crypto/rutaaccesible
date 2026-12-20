@@ -1,8 +1,12 @@
 # RutaAccesible
 
-PWA que muestra los estacionamientos reservados para personas con discapacidad y movilidad reducida en **Santiago Centro, Providencia, Las Condes y Ñuñoa**, con su estado estimado, una guía local accesible y un asistente con voz que responde con citas.
+PWA que muestra los estacionamientos reservados para personas con discapacidad y movilidad reducida en **Santiago Centro, Providencia, Las Condes y Ñuñoa**, con su estado estimado, una guía local (lugares, bencinas, tráfico y avisos), las estaciones de Metro y un asistente con voz que responde con citas.
 
 Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
+
+![Mujer en silla de ruedas consulta la app junto a su auto en un estacionamiento reservado.](assets/ia-1-silla-ruedas.jpeg)
+
+Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y estados: [`docs/vibe.md`](docs/vibe.md).
 
 ## URLs de producción
 
@@ -109,6 +113,7 @@ npm run seed:lugares -- --comuna nunoa   # reintenta una comuna (Overpass falla 
 npm run rag:ingest              # indexa las 18 fichas del RAG
 npm run eval:rag                # 10 preguntas del RAG, meta ≥ 8/10 (usa Claude: cuesta)
 npm run seed:metro              # estaciones del Metro desde OSM (también antes de las evals: A13)
+npm run identidad -w frontend    # íconos de la PWA, favicon e imágenes WebP desde assets/
 npm run seed:osm                # antes de las evals en local: A09 y A10 usan estacionamientos reales de OSM
 npm run eval:agente             # 13 casos del agente, meta ≥ 10/13 (~US$0,15; -- --caso A09 para uno)
 MODELO_RESPUESTA=claude-haiku-5-5 npm run eval:agente   # misma eval con otro modelo de respuesta

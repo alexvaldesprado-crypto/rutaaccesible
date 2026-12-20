@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 280" font-family="system-ui, sans-serif">
+<title>Paleta de RutaAccesible</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<rect x="8" y="20" width="164" height="104" rx="12" fill="#0b5cad" stroke="#d0d5dd"/>
+<text x="22" y="60" fill="#ffffff" font-size="18" font-weight="700">primario</text>
+<text x="22" y="90" fill="#ffffff" font-size="16">#0b5cad</text>
+<rect x="188" y="20" width="164" height="104" rx="12" fill="#1a1f29" stroke="#d0d5dd"/>
+<text x="202" y="60" fill="#ffffff" font-size="18" font-weight="700">texto</text>
+<text x="202" y="90" fill="#ffffff" font-size="16">#1a1f29</text>
+<rect x="368" y="20" width="164" height="104" rx="12" fill="#4a5260" stroke="#d0d5dd"/>
+<text x="382" y="60" fill="#ffffff" font-size="18" font-weight="700">texto-suave</text>
+<text x="382" y="90" fill="#ffffff" font-size="16">#4a5260</text>
+<rect x="548" y="20" width="164" height="104" rx="12" fill="#f3f5f8" stroke="#d0d5dd"/>
+<text x="562" y="60" fill="#1a1f29" font-size="18" font-weight="700">superficie</text>
+<text x="562" y="90" fill="#1a1f29" font-size="16">#f3f5f8</text>
+<rect x="728" y="20" width="164" height="104" rx="12" fill="#0f766e" stroke="#d0d5dd"/>
+<text x="742" y="60" fill="#ffffff" font-size="18" font-weight="700">acento</text>
+<text x="742" y="90" fill="#ffffff" font-size="16">#0f766e</text>
+<rect x="8" y="140" width="164" height="104" rx="12" fill="#7fd6c8" stroke="#d0d5dd"/>
+<text x="22" y="180" fill="#1a1f29" font-size="18" font-weight="700">ruta</text>
+<text x="22" y="210" fill="#1a1f29" font-size="16">#7fd6c8</text>
+<rect x="188" y="140" width="164" height="104" rx="12" fill="#1b6e3a" stroke="#d0d5dd"/>
+<text x="202" y="180" fill="#ffffff" font-size="18" font-weight="700">exito</text>
+<text x="202" y="210" fill="#ffffff" font-size="16">#1b6e3a</text>
+<rect x="368" y="140" width="164" height="104" rx="12" fill="#9a4a00" stroke="#d0d5dd"/>
+<text x="382" y="180" fill="#ffffff" font-size="18" font-weight="700">alerta</text>
+<text x="382" y="210" fill="#ffffff" font-size="16">#9a4a00</text>
+<rect x="548" y="140" width="164" height="104" rx="12" fill="#b3261e" stroke="#d0d5dd"/>
+<text x="562" y="180" fill="#ffffff" font-size="18" font-weight="700">error</text>
+<text x="562" y="210" fill="#ffffff" font-size="16">#b3261e</text>
+<rect x="728" y="140" width="164" height="104" rx="12" fill="#5b6472" stroke="#d0d5dd"/>
+<text x="742" y="180" fill="#ffffff" font-size="18" font-weight="700">sin-datos</text>
+<text x="742" y="210" fill="#ffffff" font-size="16">#5b6472</text>
+</svg>

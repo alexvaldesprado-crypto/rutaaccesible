@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   useCallback,
@@ -321,6 +322,15 @@ export function PantallaAsistente({ deps = REALES }: { deps?: DependenciasAsiste
 
       {mensajes.length === 0 ? (
         <section aria-labelledby="titulo-sugerencias" className="rounded-lg bg-superficie p-4">
+          {/* Decorativa: el texto ya explica qué hacer (imagen generada con IA, docs/identidad.md). */}
+          <Image
+            src="/imagenes/asistente-voz.webp"
+            alt=""
+            width={360}
+            height={360}
+            unoptimized
+            className="mx-auto mb-2 h-32 w-32"
+          />
           <h2 id="titulo-sugerencias" className="text-lg font-semibold">
             ¿En qué te ayudo?
           </h2>

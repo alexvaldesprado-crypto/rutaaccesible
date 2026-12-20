@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">RutaAccesible</title>
+  <rect width="512" height="512" rx="112" fill="#0b5cad"/>
+  <!-- Ruta punteada que llega al destino -->
+  <path d="M88 436 C 150 436, 168 392, 226 392" fill="none" stroke="#7fd6c8" stroke-width="22" stroke-linecap="round" stroke-dasharray="1 40"/>
+  <!-- Pin de destino -->
+  <path d="M256 448 C 206 372, 132 318, 132 226 A124 124 0 1 1 380 226 C 380 318, 306 372, 256 448 Z" fill="#ffffff"/>
+  <!-- P de estacionamiento -->
+  <path d="M226 292 V164 H272 A42 42 0 0 1 272 248 H226" fill="none" stroke="#0b5cad" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
