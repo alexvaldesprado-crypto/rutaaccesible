@@ -1,4 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
+// Importación nombrada: la default se resuelve mal si el compilador toma los tipos CJS del SDK (build de Vercel).
+import { Anthropic } from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import { leerEnv } from "../config/env.js";
@@ -112,6 +113,9 @@ export function crearLlm(deps: {
         ? { ok: false, fallo: final ?? "invalido" }
         : { ok: true, datos: datos.data };
     } catch (err) {
+      // El helper de parse lanza AnthropicError (no APIError) si la salida no cumple el esquema
+      // Zod, p. ej. un maxLength que el JSON Schema no impone: es salida inválida, no red caída.
+      const fallo: FalloLlm = esSalidaInvalida(err) ? "invalido" : "no_disponible";
       registrar({
         ...base,
         ok: false,
@@ -121,17 +125,22 @@ export function crearLlm(deps: {
         tokens_cache_lectura: 0,
         latencia_ms: ahora() - inicio,
         costo_usd: null,
-        fallo: "no_disponible",
+        fallo,
       });
       // Sin stack ni mensaje del proveedor hacia arriba: solo el tipo, para diagnóstico.
       console.error(
         JSON.stringify({
           evento: "error_llm",
           etiqueta: p.etiqueta,
-          tipo: err instanceof Anthropic.APIError ? `api_${err.status ?? "sin_status"}` : "red",
+          tipo:
+            err instanceof Anthropic.APIError
+              ? `api_${err.status ?? "sin_status"}`
+              : fallo === "invalido"
+                ? "salida_invalida"
+                : "red",
         }),
       );
-      return { ok: false, fallo: "no_disponible" };
+      return { ok: false, fallo };
     }
   }
 
@@ -139,3 +148,11 @@ export function crearLlm(deps: {
 }
 
 export type Llm = ReturnType<typeof crearLlm>;
+
+function esSalidaInvalida(err: unknown): boolean {
+  return (
+    err instanceof Anthropic.AnthropicError &&
+    !(err instanceof Anthropic.APIError) &&
+    err.message.startsWith("Failed to parse structured output")
+  );
+}

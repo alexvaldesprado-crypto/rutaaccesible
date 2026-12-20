@@ -100,6 +100,15 @@ describe.skipIf(!sql)("buscar_fragmentos (RRF coseno + texto)", () => {
     });
   });
 
+  it("sin embedding (Voyage caído) busca solo por texto, sin colar fragmentos al azar", async () => {
+    await enTransaccion(async (tx) => {
+      await sembrar(tx);
+      const filas = await tx`select seccion, rango_semantico, rango_lexico
+        from public.buscar_fragmentos(null, 'credencial Registro Civil', 5)`;
+      expect(filas).toEqual([{ seccion: "credencial", rango_semantico: null, rango_lexico: 1 }]);
+    });
+  });
+
   it("acepta texto con sintaxis rara y limita k entre 1 y 20", async () => {
     await enTransaccion(async (tx) => {
       await sembrar(tx);

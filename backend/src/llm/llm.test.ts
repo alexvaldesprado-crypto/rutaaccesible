@@ -1,3 +1,4 @@
+import { Anthropic } from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { crearLlm, type ParsearMensaje, type RegistroLlm } from "./llm.js";
@@ -94,6 +95,16 @@ describe("crearLlm().json", () => {
     const { pedir, registros } = preparar(new Error("socket hang up con datos internos"));
     expect(await pedir()).toEqual({ ok: false, fallo: "no_disponible" });
     expect(registros[0]).toMatchObject({ ok: false, fallo: "no_disponible", costo_usd: null });
+  });
+
+  it("si la salida no cumple el esquema Zod (error del helper de parse): invalido, no red", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { pedir, registros } = preparar(
+      new Anthropic.AnthropicError("Failed to parse structured output: too_big"),
+    );
+    expect(await pedir()).toEqual({ ok: false, fallo: "invalido" });
+    expect(registros[0]).toMatchObject({ ok: false, fallo: "invalido" });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('"tipo":"salida_invalida"'));
   });
 
   it("sin clave: no_configurado y no llama a nada", async () => {

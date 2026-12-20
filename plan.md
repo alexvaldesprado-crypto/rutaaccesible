@@ -82,12 +82,12 @@ Las horas son estimaciones para una persona con Claude Code; se recalibran al ce
 
 RAG
 - [x] 18 fichas en `rag/documentos/`. *Las redactó el agente con fuentes públicas (alcance académico, PR #27).*
-- [ ] `rag/ingest.ts`: chunking por encabezados (~500 tokens, 15 % solapamiento), `voyage-4`, upsert idempotente.
+- [x] `rag/ingest.ts`: chunking por encabezados (~500 tokens, 15 % solapamiento), `voyage-4`, upsert idempotente. *PR #28; 87 fragmentos cargados en producción.*
 - [ ] RPC `buscar_fragmentos` (híbrida con RRF) y `POST /api/rag/ask` con citas.
 - [ ] `eval/preguntas_rag.csv` (10 preguntas) y `npm run eval:rag` → meta ≥ 8/10.
 
 Agente
-- [ ] `llm.ts` con modelos por variable de entorno y log JSON de tokens, latencia y costo estimado por turno.
+- [x] `llm.ts` con modelos por variable de entorno y log JSON de tokens, latencia y costo estimado por turno.
 - [ ] Router (Haiku) con salida JSON validada.
 - [ ] 5 tools con esquemas Zod: `buscar_estacionamientos`, `buscar_lugares` (Places New con field mask; fallback OSM), `consultar_trafico` (Routes), `consultar_guia` (RAG), `reportar_estado`.
 - [ ] Confirmación: token de un solo uso en Redis (TTL 300 s), evento SSE `confirmacion`, `POST /api/agent/confirm`.
