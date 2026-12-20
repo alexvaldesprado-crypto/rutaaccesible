@@ -102,7 +102,7 @@ npm run seed:lugares            # parques, restaurantes, atractivos y bencineras
 npm run seed:lugares -- --comuna nunoa   # reintenta una comuna (Overpass falla a ratos)
 npm run rag:ingest              # indexa las 18 fichas del RAG
 npm run eval:rag                # 10 preguntas del RAG, meta ≥ 8/10 (usa Claude: cuesta)
-npm run eval:agente             # 12 casos del agente, meta ≥ 9/12 (~US$0,36; -- --caso A09 para uno)
+npm run eval:agente             # 12 casos del agente, meta ≥ 9/12 (~US$0,15; -- --caso A09 para uno)
 ```
 
 ## Variables de entorno
@@ -167,6 +167,6 @@ Yo revisé y fusioné cada PR, hice la prueba de la fase 1 desde mi teléfono, d
 - Abrir la app sin red: el catálogo guardado (IndexedDB) funciona si la red se corta con la app abierta; el Service Worker aún no cachea la app.
 - La ubicación se redondea a 3 decimales antes de enviarla (privacidad), con un error de hasta ~50 m en las distancias.
 - El evaluador corre después de transmitir la respuesta: si reprueba, la UI ya mostró el texto original y lo sustituye con `reemplazo`. Si el evaluador no responde, la respuesta queda (sin `reemplazo`) pero no entra a la memoria.
-- Memoria del asistente: guarda solo el texto de cada turno y los nombres de las tools usadas, no sus resultados; para reportar "el primero" el agente vuelve a buscar (una llamada de tool extra).
+- Memoria del asistente: guarda el texto de cada turno, los nombres de las tools usadas y los estacionamientos mostrados (id y dirección), no el resto de los resultados.
 - El agente no busca lugares por nombre: `buscar_lugares` filtra por tipo y radio (máx. 3 km) desde la ubicación, así que un destino lejano nombrado ("Parque Araucano" desde Providencia) puede no aparecer.
 - Constantes de alcance duplicadas entre `backend/src/dominio/alcance.ts`, `backend/src/ingesta/propias.ts` y `frontend/lib/alcance.ts`.

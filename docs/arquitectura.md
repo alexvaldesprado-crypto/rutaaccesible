@@ -379,7 +379,7 @@ Con el volumen del curso todo cabe en capas gratuitas salvo los tokens de Claude
 | Componente | Capa usada | Qué vigilar |
 | --- | --- | --- |
 | Vercel | Hobby (uso no comercial, válido para un proyecto educativo) | Duración máxima de funciones y límites de cron del plan |
-| Claude API | Pago por tokens | Tope de gasto mensual; Haiku para router y evaluador; prompt caching del system prompt |
+| Claude API | Pago por tokens | Tope de gasto mensual; Haiku para router y evaluador; prompt caching de tools + system y de la cola del turno (implementado en f2-ahorro: −65 % en una conversación de 3 turnos) |
 | Voyage AI | Capa gratuita de tokens | Indexar 18 fichas consume muy poco; volver a indexar solo si cambian |
 | Upstash Redis | Gratuita: 500 mil comandos al mes | Unos 4 a 6 comandos por turno (memoria + rate limit) |
 | Supabase | Gratuita | Los proyectos gratuitos se pausan por inactividad: revisar antes de la demo y de la corrección |

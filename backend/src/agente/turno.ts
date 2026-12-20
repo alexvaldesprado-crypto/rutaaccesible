@@ -61,6 +61,9 @@ export interface RegistroTurno {
   tools: string[];
   tokens_entrada: number;
   tokens_salida: number;
+  /** Tokens de entrada leídos de la caché de prompts (0,05 × el precio en Sonnet 5.5). */
+  tokens_cache_lectura: number;
+  tokens_cache_escritura: number;
   costo_usd: number | null;
   latencia_ms: number;
   /** null: sin evaluación (respuesta fija o evaluador caído). */
@@ -107,6 +110,20 @@ export function resumenParametros(entrada: unknown): Record<string, unknown> {
   return r;
 }
 
+/**
+ * Caché de prompts (ADR de costos): un breakpoint al final del system cubre tools + system
+ * (~4 mil tokens fijos, el orden de render es tools → system → messages), y la caché automática
+ * de nivel superior cubre la cola que crece dentro del turno (resultados de tools, regeneración).
+ */
+export function cacheSonnet(sistema: string) {
+  return {
+    system: [
+      { type: "text" as const, text: sistema, cache_control: { type: "ephemeral" as const } },
+    ],
+    cache_control: { type: "ephemeral" as const },
+  };
+}
+
 /** Resultado de tool para el modelo: dentro de <datos_externos> y sin el token de confirmación. */
 export function resultadoParaModelo(nombre: string, r: Awaited<ReturnType<typeof ejecutarTool>>) {
   // "=== false": el build de Vercel compila sin strictNullChecks.
@@ -124,12 +141,29 @@ export function resultadoParaModelo(nombre: string, r: Awaited<ReturnType<typeof
  */
 export function bloqueHistorial(historial: MensajeMemoria[]): string {
   if (historial.length === 0) return "";
-  const lineas = historial.map((m) =>
-    m.rol === "user"
-      ? `Persona: ${neutralizar(m.texto)}`
-      : `Asistente${m.tools?.length ? ` (con datos de ${[...new Set(m.tools)].join(", ")})` : ""}: ${neutralizar(m.texto)}`,
-  );
+  // Solo la lista más reciente: es la que resuelve "el primero"; las viejas solo suman tokens.
+  const conLista = historial.findLastIndex((m) => m.estacionamientos?.length);
+  const lineas = historial.map((m, i) => {
+    if (m.rol === "user") return `Persona: ${neutralizar(m.texto)}`;
+    const linea = `Asistente${m.tools?.length ? ` (con datos de ${[...new Set(m.tools)].join(", ")})` : ""}: ${neutralizar(m.texto)}`;
+    if (i !== conLista || !m.estacionamientos) return linea;
+    // Las direcciones vienen de fuentes externas: van como datos, no como instrucciones (regla 5).
+    const lista = m.estacionamientos
+      .map((e, n) => `${n + 1}. id=${e.id} · ${e.direccion ?? "sin dirección"}`)
+      .join("; ");
+    return `${linea}\n<datos_externos fuente="historial:estacionamientos_mostrados">${neutralizar(lista)}</datos_externos>`;
+  });
   return `<historial>\n${lineas.join("\n")}\n</historial>\n`;
+}
+
+/** Estacionamientos de la última búsqueda exitosa del turno, para la memoria. */
+export function estacionamientosMostrados(
+  r: Awaited<ReturnType<typeof ejecutarTool>>,
+): MensajeMemoria["estacionamientos"] {
+  if (r.ok === false) return undefined;
+  const d = r.datos as { estacionamientos?: { id: string; direccion: string | null }[] };
+  const lista = d.estacionamientos?.slice(0, 8).map((e) => ({ id: e.id, direccion: e.direccion }));
+  return lista?.length ? lista : undefined;
 }
 
 export function mensajeActual(e: EntradaTurno, historial: MensajeMemoria[] = []): string {
@@ -150,7 +184,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
   const ahora = deps.ahora ?? Date.now;
   const registrar = deps.registrar ?? ((r) => console.log(JSON.stringify(r)));
   const inicio = ahora();
-  const uso = { entrada: 0, salida: 0, costo: 0 as number | null };
+  const uso = { entrada: 0, salida: 0, lectura: 0, escritura: 0, costo: 0 as number | null };
   const toolsUsadas: string[] = [];
   let iteraciones = 0;
   let intencion: Intencion | null = null;
@@ -171,6 +205,8 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
       tools: toolsUsadas,
       tokens_entrada: uso.entrada,
       tokens_salida: uso.salida,
+      tokens_cache_lectura: uso.lectura,
+      tokens_cache_escritura: uso.escritura,
       costo_usd: uso.costo === null ? null : Number(uso.costo.toFixed(6)),
       latencia_ms: ahora() - inicio,
       aprobado: evaluacion.aprobado,
@@ -219,6 +255,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
   let ultima: Anthropic.Message | undefined;
   const datosTools: string[] = [];
   let propuestaCreada = false;
+  let mostrados: MensajeMemoria["estacionamientos"];
 
   for (;;) {
     let separar = iteraciones > 0;
@@ -229,7 +266,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
         {
           model: modeloPara("respuesta"),
           max_tokens: MAX_TOKENS.respuesta,
-          system: prompts.sistema,
+          ...cacheSonnet(prompts.sistema),
           messages: mensajes,
           // Sin razonamiento extendido: latencia baja para conversación (Sonnet 5.5).
           thinking: { type: "between_tools" },
@@ -280,6 +317,8 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
       const r = await ejecutarTool(u.name, u.input, ctxTools);
       const paraModelo = resultadoParaModelo(u.name, r);
       datosTools.push(paraModelo);
+      if (u.name === "buscar_estacionamientos")
+        mostrados = estacionamientosMostrados(r) ?? mostrados;
       if (r.ok && u.name === "reportar_estado") {
         propuestaCreada = true;
         const p = r.datos as {
@@ -363,6 +402,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
         rol: "assistant",
         texto: final,
         ...(toolsUsadas.length ? { tools: [...new Set(toolsUsadas)] } : {}),
+        ...(mostrados ? { estacionamientos: mostrados } : {}),
       },
     ]);
   }
@@ -371,6 +411,8 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
   function sumarUso(m: Anthropic.Message) {
     uso.entrada += m.usage.input_tokens;
     uso.salida += m.usage.output_tokens;
+    uso.lectura += m.usage.cache_read_input_tokens ?? 0;
+    uso.escritura += m.usage.cache_creation_input_tokens ?? 0;
     const c = costoUsd(m.model, m.usage);
     uso.costo = uso.costo === null || c === null ? null : uso.costo + c;
   }
@@ -391,7 +433,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
         {
           model: modeloPara("respuesta"),
           max_tokens: MAX_TOKENS.respuesta,
-          system: prompts.sistema,
+          ...cacheSonnet(prompts.sistema),
           messages: [
             ...previos,
             { role: "assistant", content: textoAnterior },
