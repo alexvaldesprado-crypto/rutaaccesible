@@ -367,7 +367,7 @@ El orden, las tareas y las puertas de salida de cada fase están en `plan.md`. R
 |---|---|---|
 | 0 Fundaciones | App vacía en producción | URL pública y `/api/health` en verde |
 | 1 Encontrar plaza | Mapa, Detalle y reporte | Encuentro y reporto una plaza desde el teléfono, en producción |
-| 2 Preguntar al asistente (fin del MVP) | RAG, agente, chat con voz | RAG ≥ 8/10 y agente ≥ 9/12 |
+| 2 Preguntar al asistente (fin del MVP) | RAG, agente, chat con voz | RAG ≥ 8/10 y agente ≥ 10/13 (13 casos desde el Metro) |
 | 3 Completar la rúbrica | Guía local, identidad, UX, CI completo | 5 hallazgos corregidos y CI en verde |
 | 4 Cierre | Entrega | Entregado antes del 25-dic 23:59 |
 
