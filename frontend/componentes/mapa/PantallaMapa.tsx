@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -187,6 +188,15 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
 
       {fase.tipo === "sin_gps" && !origen && (
         <section aria-labelledby="titulo-sin-gps" className="rounded-lg bg-superficie p-4">
+          <Image
+            src="/imagenes/silla-ruedas.webp"
+            alt=""
+            width={800}
+            height={450}
+            unoptimized
+            priority
+            className="mb-3 h-auto w-full rounded-md"
+          />
           <h2 id="titulo-sin-gps" className="text-lg font-semibold">
             {MOTIVO_SIN_GPS[fase.motivo]}
           </h2>
@@ -316,6 +326,16 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
         {cargando && !datos && <EsqueletoLista />}
         {datos && datos.total > 0 && <ListaPlazas plazas={datos.estacionamientos} />}
 
+        {fase.tipo === "listo" && fase.datos.total === 0 && (
+          <Image
+            src="/imagenes/mapa-vacio.webp"
+            alt=""
+            width={360}
+            height={360}
+            unoptimized
+            className="mx-auto mb-2 h-32 w-32"
+          />
+        )}
         {fase.tipo === "listo" && fase.datos.total === 0 && ampliarA && (
           <button
             type="button"

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Design tokens provisorios (fase 0). Los definitivos llegan con docs/vibe.md en la fase 3.
-   Todos los pares texto/fondo cumplen contraste WCAG 2.2 AA (≥ 4,5:1). */
+/* Design tokens (docs/vibe.md). Todos los colores de texto cumplen contraste WCAG 2.2 AA
+   (≥ 4,5:1) sobre fondo y superficie; la tabla con cada razón está en docs/vibe.md. */
 @theme {
   --color-fondo: #ffffff;
   --color-superficie: #f3f5f8;
@@ -14,6 +14,8 @@
   --color-alerta: #9a4a00;
   --color-sin-datos: #5b6472;
   --color-foco: #0b5cad;
+  --color-acento: #0f766e; /* verde azulado de las ilustraciones: 5,47:1 sobre fondo */
+  --color-ruta: #7fd6c8; /* solo gráfico (ruta del logo): 3,92:1 sobre primario */
   --spacing-toque: 2.75rem; /* 44 px: objetivo táctil mínimo */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
