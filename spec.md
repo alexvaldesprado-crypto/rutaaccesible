@@ -91,6 +91,7 @@ Regla: ninguna simplificación cambia rutas, esquemas Zod ni tablas; solo implem
 Diseño mobile-first, WCAG 2.2 AA, alto contraste opcional, objetivos táctiles ≥ 44 px, todo operable con lector de pantalla.
 
 ### 4.1 Mapa (inicio)
+- [F3] Ubicación en vivo: punto azul que se mueve con círculo de precisión, botón «Seguirme», distancias exactas calculadas en el teléfono y nueva búsqueda (con la ubicación redondeada) tras moverse más de 200 m; el GPS se detiene al ocultar la pantalla.
 - Mapa centrado en la ubicación del usuario (o en un destino buscado) con marcadores de plazas PcD; color y forma (no solo color) indican estado: libre probable, ocupado reportado, sin datos.
 - Filtros: radio (300 / 500 / 1.000 / 3.000 m) y comuna. Lista accesible alternativa al mapa.
 - Botón "Mostrar Metro" [F3]: capa con las estaciones de la red completa (código de cada línea sobre su color) y, como alternativa accesible, la lista "Metro cerca" con las 3 estaciones más cercanas (estados cargando, error con reintento y vacío). Sin datos de accesibilidad de las estaciones: enlace a metro.cl. El detalle de un estacionamiento muestra la estación más cercana si está a ≤ 1,5 km.

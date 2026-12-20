@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
-import { CENTRO_COMUNA, COMUNAS, NOMBRE_COMUNA, type Comuna } from "@/lib/alcance";
+import {
+  CENTRO_COMUNA,
+  COMUNAS,
+  dentroDelAlcance,
+  NOMBRE_COMUNA,
+  type Comuna,
+} from "@/lib/alcance";
 import { distancia } from "@/lib/formato";
 import {
   AVISOS,
@@ -19,13 +25,23 @@ import {
   type TipoGuia,
   type Trafico,
 } from "@/lib/guia";
-import { obtenerUbicacion, type Ubicacion } from "@/lib/ubicacion";
+import { metrosEntre } from "@/lib/metro";
+import {
+  obtenerUbicacion,
+  seguirUbicacion,
+  UMBRAL_NUEVA_BUSQUEDA_M,
+  type Seguir,
+  type Ubicacion,
+} from "@/lib/ubicacion";
+import { useSeguimiento } from "@/lib/useSeguimiento";
 
 export interface DependenciasGuia {
   ubicar: () => Promise<Ubicacion>;
   lugares: (tipo: TipoGuia, p: Punto) => Promise<Resultado<LugarGuia[]>>;
   bencineras: (p: Punto) => Promise<Resultado<Bencineras>>;
   trafico: (origen: Punto, destino: Punto) => Promise<Resultado<Trafico>>;
+  /** Ubicación en vivo; opcional: sin ella, «Mi ubicación» se pide una vez. */
+  seguir?: Seguir;
 }
 
 const REALES: DependenciasGuia = {
@@ -33,6 +49,7 @@ const REALES: DependenciasGuia = {
   lugares: (t, p) => pedirLugares(t, p),
   bencineras: (p) => pedirBencineras(p),
   trafico: (o, d) => pedirTrafico(o, d),
+  seguir: seguirUbicacion,
 };
 
 const PESTANAS = [
@@ -96,6 +113,13 @@ export function PantallaGuia({ deps = REALES }: { deps?: DependenciasGuia }) {
   const [avisoUbicacion, setAvisoUbicacion] = useState<string | null>(null);
   const botones = useRef<(HTMLButtonElement | null)[]>([]);
   const base = useId();
+
+  // Con «Mi ubicación», las listas se actualizan al moverse más de 200 m.
+  useSeguimiento(deps.seguir, origen.tipo === "usuario", (p) => {
+    if (origen.tipo !== "usuario" || !dentroDelAlcance(p.lat, p.lng)) return;
+    if (metrosEntre(p, origen.punto) > UMBRAL_NUEVA_BUSQUEDA_M)
+      setOrigen({ tipo: "usuario", punto: { lat: p.lat, lng: p.lng } });
+  });
 
   async function usarMiUbicacion() {
     setUbicando(true);
