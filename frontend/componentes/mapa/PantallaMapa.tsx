@@ -53,7 +53,7 @@ type FaseMetro =
 
 type Fase =
   | { tipo: "ubicando" }
-  | { tipo: "sin_gps"; motivo: Exclude<Ubicacion, { ok: true }>["motivo"] }
+  | { tipo: "sin_gps"; motivo: MotivoSinGps }
   | { tipo: "cargando"; previa: RespuestaBusqueda | null }
   | { tipo: "listo"; datos: RespuestaBusqueda; guardadoEl: string | null }
   | { tipo: "error"; fallo: FalloBusqueda };
@@ -78,10 +78,22 @@ const REALES: DependenciasMapa = {
   seguir: seguirUbicacion,
 };
 
-const MOTIVO_SIN_GPS = {
+type MotivoSinGps = Exclude<Ubicacion, { ok: true }>["motivo"];
+
+const MOTIVO_SIN_GPS: Record<MotivoSinGps, string> = {
   denegada: "No tenemos permiso para usar tu ubicación.",
   no_disponible: "No pudimos obtener tu ubicación.",
   fuera_de_alcance: "Estás fuera de las 4 comunas que cubrimos por ahora.",
+};
+
+/** Qué puede hacer la persona según por qué no hubo ubicación. */
+const AYUDA_SIN_GPS: Record<MotivoSinGps, string> = {
+  denegada:
+    "Para permitirla en Chrome, toca el ícono junto a la dirección, luego Permisos → Ubicación → Permitir. En iPhone: Ajustes → Privacidad → Localización. Después toca «Usar mi ubicación».",
+  no_disponible:
+    "Revisa que la ubicación del teléfono esté activada; al aire libre el GPS responde más rápido.",
+  fuera_de_alcance:
+    "Cuando estés en Santiago Centro, Providencia, Las Condes o Ñuñoa, toca «Usar mi ubicación». Mientras, puedes buscar desde un lugar conocido de cada comuna.",
 };
 
 const TEXTO_FALLO: Record<FalloBusqueda, string> = {
@@ -105,6 +117,9 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
   const [radio, setRadio] = useState<Radio>(RADIO_INICIAL);
   const [comuna, setComuna] = useState<Comuna | "">("");
   const pedido = useRef(0);
+  // Reintento de ubicación pedido con el botón «Usar mi ubicación».
+  const [ubicando, setUbicando] = useState(false);
+  const [sinUbicacion, setSinUbicacion] = useState<MotivoSinGps | null>(null);
   const [metro, setMetro] = useState<FaseMetro>({ tipo: "apagado" });
   // Incluir estacionamientos de uso público (no verificados). La búsqueda lee la referencia.
   const [conPublicos, setConPublicos] = useState(true);
@@ -189,6 +204,34 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
     }
   });
 
+  /** Vuelve a pedir la ubicación (p. ej., tras dar el permiso) y busca desde ella. */
+  const usarMiUbicacion = async () => {
+    setUbicando(true);
+    setSinUbicacion(null);
+    const u = await deps.ubicar();
+    setUbicando(false);
+    if (!u.ok) {
+      if (origen) setSinUbicacion(u.motivo);
+      else setFase({ tipo: "sin_gps", motivo: u.motivo });
+      return;
+    }
+    const o: Origen = { tipo: "usuario", punto: { lat: u.lat, lng: u.lng } };
+    setUsuario(o.punto);
+    setOrigen(o);
+    void buscar(o, radio, comuna);
+  };
+  const botonUbicacion = (
+    <button
+      type="button"
+      onClick={() => void usarMiUbicacion()}
+      disabled={ubicando}
+      aria-busy={ubicando}
+      className="min-h-toque w-full rounded-md border-2 border-primario bg-fondo px-3 font-semibold text-primario disabled:opacity-60"
+    >
+      {ubicando ? "Buscando tu ubicación…" : "Usar mi ubicación"}
+    </button>
+  );
+
   const elegirZona = (valor: string) => {
     const o: Origen | null =
       valor === "usuario" && usuario
@@ -253,7 +296,9 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
           <h2 id="titulo-sin-gps" className="text-lg font-semibold">
             {MOTIVO_SIN_GPS[fase.motivo]}
           </h2>
-          <p className="mt-1">Elige una comuna para buscar estacionamientos:</p>
+          <p className="mt-1">{AYUDA_SIN_GPS[fase.motivo]}</p>
+          <div className="mt-3">{botonUbicacion}</div>
+          <p className="mt-3">O elige una comuna para buscar estacionamientos:</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {COMUNAS.map((c) => (
               <button
@@ -290,6 +335,12 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
               ))}
             </select>
           </label>
+          {origen.tipo === "comuna" && botonUbicacion}
+          {sinUbicacion && (
+            <p role="alert" className="rounded-md bg-superficie p-3">
+              <strong>{MOTIVO_SIN_GPS[sinUbicacion]}</strong> {AYUDA_SIN_GPS[sinUbicacion]}
+            </p>
+          )}
           <fieldset>
             <legend className="font-semibold">Radio</legend>
             <div className="mt-1 grid grid-cols-4 gap-2">
