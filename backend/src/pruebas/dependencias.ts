@@ -31,6 +31,10 @@ export function depsDePrueba(cambios: Partial<Dependencias> = {}): Dependencias 
     limiteChatMinuto: sinLimite,
     limiteChatDia: sinLimite,
     metro: { listar: async () => [], cercanas: async () => [] },
+    guia: {
+      lugares: async () => [],
+      ruta: async () => ({ duracion_min: 10, distancia_km: 3.2, fuente: "estimacion" }),
+    },
     ...cambios,
   };
 }

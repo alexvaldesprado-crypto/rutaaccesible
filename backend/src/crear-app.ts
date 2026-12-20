@@ -11,6 +11,7 @@ import { rutaChat, type EjecutarTurno } from "./agente/ruta-chat.js";
 import { rutaConfirmar } from "./agente/ruta-confirmar.js";
 import { crearAgente } from "./agente/servicio.js";
 import { cacheJsonUpstash } from "./lib/cache-json.js";
+import { rutaGuia, type DepsGuia } from "./guia/ruta.js";
 import { lugaresSupabase } from "./lugares/repositorio.js";
 import { metroSupabase, type RepositorioMetro } from "./metro/repositorio.js";
 import { rutaMetro } from "./metro/ruta.js";
@@ -56,12 +57,16 @@ export interface Dependencias {
   limiteChatDia: Limitador;
   /** Estaciones del Metro de Santiago (OSM precargado). */
   metro: RepositorioMetro;
+  /** Guía local: lugares, bencineras y tráfico (spec.md §4.3). */
+  guia: DepsGuia;
 }
 
 export function dependenciasReales(): Dependencias {
   const rpc = rpcSupabase();
   const estacionamientos = repositorioSupabase(rpc);
   const metro = metroSupabase(rpc);
+  const lugares = lugaresSupabase(rpc);
+  const ruta = rutaOsrm(cacheJsonUpstash("ruta"));
   const llm = crearLlm({ parsear: parsearConSdk() });
   const embeber = embeberConVoyage(undefined, { intentos: 2, baseMs: 300, timeoutMs: 5_000 });
   const cacheEmb = cacheUpstash();
@@ -86,9 +91,9 @@ export function dependenciasReales(): Dependencias {
       memoria: memoriaUpstash(),
       tools: {
         estacionamientos,
-        lugares: lugaresSupabase(rpc),
+        lugares,
         metro,
-        ruta: rutaOsrm(cacheJsonUpstash("ruta")),
+        ruta,
         guia: (pregunta) => buscarFragmentos(pregunta, { embeber, rpc, cache: cacheEmb }),
         propuestas,
       },
@@ -97,6 +102,7 @@ export function dependenciasReales(): Dependencias {
     limiteChatMinuto: limitadorUpstash("chat-min", 10, "1 m"),
     limiteChatDia: limitadorUpstash("chat-dia", 100, "24 h"),
     metro,
+    guia: { lugares, ruta },
   };
 }
 
@@ -111,6 +117,10 @@ export function crearApp(deps: Dependencias = dependenciasReales()): Hono {
 
   app.use("/metro/*", limitePorIp(deps.limitePublico));
   app.route("/metro", rutaMetro(deps.metro));
+
+  for (const p of ["/lugares", "/bencineras", "/trafico"])
+    app.use(p, limitePorIp(deps.limitePublico));
+  app.route("/", rutaGuia(deps.guia));
 
   app.use("/rag/*", limitePorIp(deps.limitePublico));
   app.route("/rag", rutaRag(deps.preguntarGuia));
