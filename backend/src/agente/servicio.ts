@@ -4,15 +4,20 @@ import type { DepsTools } from "../tools/tipos.js";
 import type { Memoria } from "./memoria.js";
 import type { TransmitirMensaje } from "./modelo.js";
 import type { EjecutarTurno } from "./ruta-chat.js";
-import { turnoAgente } from "./turno.js";
+import { turnoAgente, type PromptsAgente } from "./turno.js";
 
-/** Prompts del agente desde prompts/: sistema = 01; router = 01 + 02 (spec.md §7). */
-export async function promptsAgente(): Promise<{ sistema: string; router: string }> {
-  const [sistema, router] = await Promise.all([
+/** Prompts del agente desde prompts/: sistema = 01; router = 01 + 02; evaluador = 06 (spec.md §7). */
+export async function promptsAgente(): Promise<PromptsAgente> {
+  const [sistema, router, evaluador] = await Promise.all([
     cargarPrompt("01_system"),
     cargarPrompt("02_especificacion"),
+    cargarPrompt("06_evaluacion"),
   ]);
-  return { sistema: sistema.cuerpo, router: `${sistema.cuerpo}\n\n${router.cuerpo}` };
+  return {
+    sistema: sistema.cuerpo,
+    router: `${sistema.cuerpo}\n\n${router.cuerpo}`,
+    evaluador: evaluador.cuerpo,
+  };
 }
 
 export function crearAgente(deps: {
@@ -20,10 +25,10 @@ export function crearAgente(deps: {
   llm: Llm;
   memoria: Memoria;
   tools: DepsTools;
-  cargarPrompts?: () => Promise<{ sistema: string; router: string }>;
+  cargarPrompts?: () => Promise<PromptsAgente>;
 }): EjecutarTurno {
   // Una lectura de prompts por instancia; si falla, se reintenta en el siguiente turno.
-  let prompts: Promise<{ sistema: string; router: string }> | null = null;
+  let prompts: Promise<PromptsAgente> | null = null;
   const obtener = () => {
     prompts ??= (deps.cargarPrompts ?? promptsAgente)().catch((err: unknown) => {
       prompts = null;

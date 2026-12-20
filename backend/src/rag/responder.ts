@@ -35,7 +35,7 @@ export type ResultadoRag =
  */
 export function neutralizar(texto: string): string {
   return texto.replace(
-    /<\/?\s*(datos_externos|pregunta|mensaje|historial|contexto)\b[^>]*>/gi,
+    /<\/?\s*(datos_externos|pregunta|mensaje|historial|contexto|revision_interna|respuesta_esperada)\b[^>]*>/gi,
     "[etiqueta eliminada]",
   );
 }

@@ -8,6 +8,7 @@ import { propuestasEnMemoria } from "./propuestas.js";
 import {
   MAX_ITERACIONES,
   MENSAJE_FUERA_DE_ALCANCE,
+  MENSAJE_SEGURO,
   mensajeActual,
   bloqueHistorial,
   resumenParametros,
@@ -52,13 +53,24 @@ function modelo(respuestas: Anthropic.Message[]) {
   return { transmitir, llamadas };
 }
 
-function router(intencion: string | null, necesita_tools = true): Llm {
+type V = { aprobado: boolean; puntaje: number; problemas: string[] } | null;
+const APRUEBA: V = { aprobado: true, puntaje: 9, problemas: [] };
+const REPRUEBA: V = { aprobado: false, puntaje: 3, problemas: ["Inventa una dirección"] };
+
+/** Doble del LLM estructurado: router y evaluador (por etiqueta). Veredictos en orden. */
+function router(intencion: string | null, necesita_tools = true, veredictos: V[] = []): Llm {
+  let n = 0;
   return {
-    json: vi.fn(async () =>
-      intencion
+    json: vi.fn(async (p: { etiqueta: string }) => {
+      if (p.etiqueta === "evaluador") {
+        const v = n < veredictos.length ? veredictos[n] : APRUEBA;
+        n++;
+        return v ? { ok: true, datos: v } : { ok: false, fallo: "no_disponible" };
+      }
+      return intencion
         ? { ok: true, datos: { intencion, necesita_tools } }
-        : { ok: false, fallo: "no_disponible" },
-    ),
+        : { ok: false, fallo: "no_disponible" };
+    }),
   } as unknown as Llm;
 }
 
@@ -100,6 +112,7 @@ async function correr(opciones: {
   mensaje?: string;
   memoria?: ReturnType<typeof memoriaEnMemoria>;
   tools?: DepsTools;
+  veredictos?: V[];
 }) {
   const eventos: Evento[] = [];
   const registros: RegistroTurno[] = [];
@@ -118,10 +131,11 @@ async function correr(opciones: {
       llm: router(
         opciones.intencion === undefined ? "estacionamiento" : opciones.intencion,
         opciones.necesitaTools,
+        opciones.veredictos,
       ),
       memoria,
       tools,
-      prompts: async () => ({ sistema: "SISTEMA", router: "ROUTER" }),
+      prompts: async () => ({ sistema: "SISTEMA", router: "ROUTER", evaluador: "EVALUADOR" }),
       registrar: (r) => registros.push(r),
     },
     (e) => void eventos.push(e),
@@ -333,7 +347,7 @@ describe("turnoAgente", () => {
         llm: router("charla", false),
         memoria: memoriaEnMemoria(),
         tools: depsTools(),
-        prompts: async () => ({ sistema: "S", router: "R" }),
+        prompts: async () => ({ sistema: "S", router: "R", evaluador: "E" }),
         registrar: () => undefined,
       },
       (e) => void eventos.push(e),
@@ -351,12 +365,156 @@ describe("turnoAgente", () => {
         llm: router("charla"),
         memoria: memoriaEnMemoria(),
         tools: depsTools(),
-        prompts: async () => ({ sistema: "", router: "" }),
+        prompts: async () => ({ sistema: "", router: "", evaluador: "" }),
         registrar: () => undefined,
       },
       (e) => void eventos.push(e),
     );
     expect(eventos).toEqual([expect.objectContaining({ tipo: "error", codigo: "no_configurado" })]);
+  });
+});
+
+describe("evaluador (paso 4)", () => {
+  const conTool = () => [
+    mensaje([usoTool("buscar_estacionamientos", { lat: -33.42, lng: -70.61 })], "tool_use"),
+    mensaje([texto("Hay uno en Av. Inventada 123.")], "end_turn"),
+  ];
+
+  it("aprueba: emite evaluacion antes de fin, sin reemplazo, y guarda en memoria", async () => {
+    const r = await correr({ respuestas: conTool() });
+    const tipos = r.eventos.map((e) => e.tipo);
+    expect(tipos.slice(-2)).toEqual(["evaluacion", "fin"]);
+    expect(tipos).not.toContain("reemplazo");
+    expect(r.registros[0]).toMatchObject({ aprobado: true, puntaje: 9, resultado: "original" });
+    expect(await r.memoria.cargar("sesion-1")).toHaveLength(2);
+  });
+
+  it("reprueba y la regeneración aprueba: reemplazo con la regenerada, sin tools ni streaming", async () => {
+    const r = await correr({
+      respuestas: [...conTool(), mensaje([texto("No encontré estacionamientos.")], "end_turn")],
+      veredictos: [REPRUEBA, APRUEBA],
+    });
+    expect(r.eventos.filter((e) => e.tipo === "evaluacion")).toHaveLength(2);
+    expect(r.eventos.find((e) => e.tipo === "reemplazo")).toEqual({
+      tipo: "reemplazo",
+      texto: "No encontré estacionamientos.",
+      motivo: "regenerada",
+    });
+    // La regeneración no transmite tokens nuevos.
+    const tokens = r.eventos.flatMap((e) => (e.tipo === "token" ? [e.texto] : [])).join("");
+    expect(tokens).not.toContain("No encontré");
+    const regen = r.llamadas[2];
+    expect(regen?.tool_choice).toEqual({ type: "none" });
+    const ultimo = JSON.stringify(regen?.messages.at(-1));
+    expect(ultimo).toContain("Inventa una dirección");
+    expect(JSON.stringify(regen?.messages.at(-2))).toContain("Av. Inventada 123");
+    expect((await r.memoria.cargar("sesion-1")).at(-1)?.texto).toBe(
+      "No encontré estacionamientos.",
+    );
+    expect(r.registros[0]).toMatchObject({ resultado: "regenerada", aprobado: true });
+  });
+
+  it("si la regeneración también reprueba: respuesta segura y nada en memoria", async () => {
+    const r = await correr({
+      respuestas: [...conTool(), mensaje([texto("Otra invención.")], "end_turn")],
+      veredictos: [REPRUEBA, REPRUEBA],
+    });
+    expect(r.eventos.find((e) => e.tipo === "reemplazo")).toEqual({
+      tipo: "reemplazo",
+      texto: MENSAJE_SEGURO,
+      motivo: "segura",
+    });
+    expect(await r.memoria.cargar("sesion-1")).toEqual([]);
+    expect(r.registros[0]).toMatchObject({ resultado: "segura", aprobado: false });
+    expect(r.eventos.at(-1)?.tipo).toBe("fin");
+  });
+
+  it("si la regeneración falla en la API: respuesta segura", async () => {
+    const respuestas = conTool();
+    let n = 0;
+    const eventos: Evento[] = [];
+    await turnoAgente(
+      { sesionId: "s", usuarioId: null, mensaje: "hola" },
+      {
+        transmitir: async (_p, alTexto) => {
+          const m = respuestas[n++];
+          if (!m) throw new Error("caída");
+          for (const b of m.content) if (b.type === "text") alTexto(b.text);
+          return m;
+        },
+        llm: router("estacionamiento", true, [REPRUEBA]),
+        memoria: memoriaEnMemoria(),
+        tools: depsTools(),
+        prompts: async () => ({ sistema: "S", router: "R", evaluador: "E" }),
+        registrar: () => undefined,
+      },
+      (e) => void eventos.push(e),
+    );
+    expect(eventos.find((e) => e.tipo === "reemplazo")).toMatchObject({ texto: MENSAJE_SEGURO });
+  });
+
+  it("evaluador caído: la respuesta queda (aprobado null) pero no se guarda en memoria", async () => {
+    const r = await correr({ respuestas: conTool(), veredictos: [null] });
+    expect(r.eventos.find((e) => e.tipo === "evaluacion")).toEqual({
+      tipo: "evaluacion",
+      aprobado: null,
+      puntaje: null,
+      problemas: [],
+    });
+    expect(r.eventos.some((e) => e.tipo === "reemplazo")).toBe(false);
+    expect(await r.memoria.cargar("sesion-1")).toEqual([]);
+  });
+
+  it("el evaluador recibe los resultados de tools, la respuesta y si hubo propuesta, sin el token", async () => {
+    const llm = router("reporte", true);
+    const eventos: Evento[] = [];
+    const respuestas = [
+      mensaje(
+        [usoTool("reportar_estado", { estacionamiento_id: ID, estado: "ocupado" })],
+        "tool_use",
+      ),
+      mensaje([texto("Confírmalo en la pantalla.")], "end_turn"),
+    ];
+    let n = 0;
+    await turnoAgente(
+      { sesionId: "s", usuarioId: USUARIO, mensaje: "repórtalo" },
+      {
+        transmitir: async (_p, alTexto) => {
+          const m = respuestas[n++];
+          if (!m) throw new Error("sin respuesta");
+          for (const b of m.content) if (b.type === "text") alTexto(b.text);
+          return m;
+        },
+        llm,
+        memoria: memoriaEnMemoria(),
+        tools: depsTools(),
+        prompts: async () => ({ sistema: "S", router: "R", evaluador: "EVAL" }),
+        registrar: () => undefined,
+      },
+      (e) => void eventos.push(e),
+    );
+    const llamada = vi.mocked(llm.json).mock.calls.find((c) => c[0].etiqueta === "evaluador")?.[0];
+    expect(llamada?.sistema).toBe("EVAL");
+    const contenido = JSON.stringify(llamada?.mensajes);
+    expect(contenido).toContain('fuente=\\"tool:reportar_estado\\"');
+    expect(contenido).toContain("creada_pendiente_de_confirmar");
+    expect(contenido).toContain('fuente=\\"respuesta\\">Confírmalo en la pantalla.');
+    const token = (eventos.find((e) => e.tipo === "confirmacion") as { token: string }).token;
+    expect(contenido).not.toContain(token);
+  });
+
+  it("puntaje bajo con aprobado true cuenta como reprobado", async () => {
+    const r = await correr({
+      respuestas: [...conTool(), mensaje([texto("Corregida.")], "end_turn")],
+      veredictos: [{ aprobado: true, puntaje: 5, problemas: ["Vaga"] }, APRUEBA],
+    });
+    expect(r.eventos.find((e) => e.tipo === "reemplazo")).toMatchObject({ motivo: "regenerada" });
+  });
+
+  it("la respuesta fija de fuera_de_alcance no pasa por el evaluador", async () => {
+    const r = await correr({ intencion: "fuera_de_alcance", respuestas: [] });
+    expect(r.eventos.some((e) => e.tipo === "evaluacion")).toBe(false);
+    expect(r.registros[0]).toMatchObject({ resultado: "fija" });
   });
 });
 

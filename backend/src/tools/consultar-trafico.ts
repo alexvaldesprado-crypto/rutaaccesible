@@ -6,11 +6,38 @@ import type { Tool } from "./tipos.js";
 
 const punto = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
 
-/** spec.md §7 admite texto; sin geocodificador (pendiente declarado) el texto se rechaza con guía. */
-const inputSchema = z.object({
-  origen: z.union([punto, z.string().min(1).max(200)]),
-  destino: z.union([punto, z.string().min(1).max(200)]),
-});
+type Punto = z.infer<typeof punto>;
+
+/**
+ * El modelo a veces manda el punto como texto ('{"lat":-33.4,"lng":-70.6}' o "-33.4,-70.6"):
+ * eso es una coordenada, no un nombre de lugar, y se acepta.
+ */
+export function puntoDesdeTexto(texto: string): Punto | null {
+  const t = texto.trim();
+  if (t.startsWith("{")) {
+    try {
+      const r = punto.safeParse(JSON.parse(t));
+      return r.success ? r.data : null;
+    } catch {
+      return null;
+    }
+  }
+  const m = /^(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/.exec(t);
+  if (!m) return null;
+  const r = punto.safeParse({ lat: Number(m[1]), lng: Number(m[2]) });
+  return r.success ? r.data : null;
+}
+
+/** spec.md §7 admite texto; sin geocodificador (pendiente declarado) un nombre se rechaza con guía. */
+const lugarOTexto = z.union([
+  punto,
+  z
+    .string()
+    .min(1)
+    .max(200)
+    .transform((t) => puntoDesdeTexto(t) ?? t),
+]);
+const inputSchema = z.object({ origen: lugarOTexto, destino: lugarOTexto });
 
 const outputSchema = z.object({
   /** Sin datos de tráfico en el MVP (decisión del 19-dic-2026: OSRM en vez de Google Routes). */
