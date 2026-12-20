@@ -347,9 +347,9 @@ Runners: `eval/run_rag.ts`, `eval/run_agente.ts`; imprimen tabla y guardan `eval
 2. Supabase local + tests de RLS.
 3. Evals RAG y agente (secretos desde GitHub Actions secrets; solo en PR a `main`).
 4. CodeQL, `npm audit --audit-level=high`, gitleaks.
-5. `docker build backend/` (imagen reproducible).
+5. `docker build -f backend/Dockerfile .` (imagen reproducible; contexto = raíz del repo por el lockfile del monorepo y `prompts/`) + prueba de humo del contenedor.
 
-**Plan B Cloud Run (documentar en README):** `gcloud run deploy rutaaccesible-api --source backend --region southamerica-west1 --min-instances 0` con secretos desde Secret Manager por nombre.
+**Plan B Cloud Run (documentado en el README):** imagen de `backend/Dockerfile` en Artifact Registry y `gcloud run deploy rutaaccesible-api --image … --region southamerica-west1 --min-instances 0 --set-secrets …` con secretos desde Secret Manager por nombre. (`--source backend` no sirve: la imagen necesita la raíz del repo.)
 
 ---
 

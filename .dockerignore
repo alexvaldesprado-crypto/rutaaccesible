@@ -1,0 +1,14 @@
+# Contexto de backend/Dockerfile (se construye desde la raíz). Nunca entra un secreto.
+.env
+.env.*
+!.env.example
+.git
+.github
+**/node_modules
+**/dist
+frontend/.next
+frontend/out
+eval/resultados
+supabase/.temp
+supabase/.branches
+*.log

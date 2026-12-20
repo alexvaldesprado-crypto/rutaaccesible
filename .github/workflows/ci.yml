@@ -28,6 +28,30 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  docker:
+    name: Imagen Docker del backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir backend/Dockerfile (contexto = raíz del repo)
+        run: docker build -f backend/Dockerfile -t rutaaccesible-api --build-arg GIT_SHA=${{ github.sha }} .
+      - name: Prueba de humo (sin secretos; solo comprueba que el servidor arranca y responde)
+        run: |
+          docker run -d --name api -p 8080:8080 rutaaccesible-api
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /tmp/r.json -w '%{http_code}' http://localhost:8080/api/no-existe || true)
+            [ "$code" = "404" ] && break
+            sleep 1
+          done
+          cat /tmp/r.json; echo
+          test "$code" = "404"
+          grep -q '"no_encontrado"' /tmp/r.json
+          curl -s http://localhost:8080/api/health | grep -q '"version":"0.1.0+'
+          docker exec api sh -c 'test ! -e /app/.env && id -un' | grep -qx node
+      - if: failure()
+        run: docker logs api || true
+
   secretos:
     name: Gitleaks
     runs-on: ubuntu-latest
