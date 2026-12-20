@@ -4,11 +4,11 @@ Copia de las tablas que llenan `seed:osm`, `seed:lugares` y `seed:metro`. El wor
 
 | Archivo                | Tabla                                                                           | Filas |
 | ---------------------- | ------------------------------------------------------------------------------- | ----- |
-| `estacionamientos.csv` | `estacionamientos` (solo `fuente = 'osm'`: reservados y de uso público)         | 619   |
-| `lugares.csv`          | `lugares` (parques, restaurantes y cafés, atractivos, entretención, bencineras) | 3.024 |
+| `estacionamientos.csv` | `estacionamientos` (solo `fuente = 'osm'`: reservados y de uso público)         | 1.850 |
+| `lugares.csv`          | `lugares` (parques, restaurantes y cafés, atractivos, entretención, bencineras) | 6.472 |
 | `estaciones_metro.csv` | `estaciones_metro`                                                              | 126   |
 
-Copia del 20-dic-2026. Datos © OpenStreetMap contributors, licencia [ODbL](https://opendatacommons.org/licenses/odbl/). No incluye datos de usuarios ni reportes.
+Copia del 20-dic-2026, con las 28 comunas del Gran Santiago con Metro. Datos © OpenStreetMap contributors, licencia [ODbL](https://opendatacommons.org/licenses/odbl/). No incluye datos de usuarios ni reportes.
 
 **Cargar** en una base local recién creada (`supabase start` o `supabase db reset`):
 
