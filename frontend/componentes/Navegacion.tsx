@@ -9,6 +9,7 @@ const ENLACES = [
     texto: "Mapa",
     activo: (r: string) => r === "/" || r.startsWith("/estacionamiento"),
   },
+  { href: "/guia", texto: "Guía", activo: (r: string) => r.startsWith("/guia") },
   { href: "/asistente", texto: "Asistente", activo: (r: string) => r.startsWith("/asistente") },
 ];
 

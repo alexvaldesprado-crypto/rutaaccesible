@@ -105,7 +105,7 @@ Diseño mobile-first, WCAG 2.2 AA, alto contraste opcional, objetivos táctiles 
 - **Cargando / Error:** esqueleto; error con reintento.
 
 ### 4.3 Guía local [F3]
-Pestañas: Lugares (parques, restaurantes, atractivos; información turística general para cualquier visitante, sin filtro de accesibilidad: la accesibilidad aplica solo a los estacionamientos), Bencinas (precio por combustible, ordenado por distancia o precio), Tráfico (origen/destino → tiempo estimado sin tráfico + enlace a Waze), Avisos (eventos, cortes, nivel comunal CEAD con fuente y fecha).
+Pestañas: Lugares (parques, restaurantes, atractivos; información turística general para cualquier visitante, sin filtro de accesibilidad: la accesibilidad aplica solo a los estacionamientos), Bencinas (más cercanas primero, desde OSM; **sin precios**: enlace a Bencina en Línea de la CNE, decisión del 20-dic-2026 por no tener token de la API CNE), Tráfico (origen/destino → tiempo estimado sin tráfico + enlace a Waze), Avisos (**solo enlaces a fuentes oficiales**: Transporte Informa, restricción vehicular del MTT, CEAD y las 4 municipalidades; decisión del 20-dic-2026, sin datos copiados).
 - Cada pestaña con estados vacío / cargando / error propios. Avisos de seguridad con lenguaje de precaución, sin rankings de barrios.
 
 ### 4.4 Asistente
@@ -206,10 +206,10 @@ Base: `/api`. JSON salvo `/api/chat` (SSE). Errores: `{ ok:false, error:{ codigo
 | GET | `/api/estacionamientos?lat&lng&radio&comuna` | No | Plazas cercanas con estado estimado |
 | GET | `/api/estacionamientos/:id` | No | Detalle + últimos reportes agregados |
 | POST | `/api/reportes` | JWT | `{estacionamiento_id, estado, idempotency_key}` (desde la UI, tras su diálogo) |
-| GET | `/api/lugares?tipo&lat&lng` | No | `tipo`: parque, restaurante, atractivo, bencinera. OSM precargado en Supabase (`npm run seed:lugares`) |
-| GET | `/api/bencineras?lat&lng&combustible&orden` | No | Desde tabla `bencineras` |
-| GET | `/api/trafico?origen&destino` | No | OSRM público, sin tráfico (caché 3 min); respaldo: estimación local; enlace a Waze |
-| GET | `/api/avisos?comuna` | No | Avisos vigentes |
+| GET | `/api/lugares?tipo&lat&lng&radio` | No | `tipo`: parque, restaurante, atractivo (las bencineras van por `/api/bencineras`). OSM precargado en Supabase (`npm run seed:lugares`); radio 100–3.000 m, por defecto 1.500; máx. 10 [F3] |
+| GET | `/api/bencineras?lat&lng&radio&orden` | No | Bencineras de OSM (`lugares` tipo bencinera) por distancia; `orden` solo `distancia`. `{bencineras, precios:null, enlace_precios, fuente}`: sin precios hasta tener token CNE (la tabla `bencineras` queda vacía) [F3] |
+| GET | `/api/trafico?origen&destino` | No | `origen` y `destino` como «lat,lng» (se redondean a 3 decimales). OSRM público, sin tráfico (caché 3 min); respaldo: estimación local; enlace a Waze [F3] |
+| GET | `/api/avisos?comuna` | No | **No se implementa** (decisión del 20-dic-2026): la pestaña Avisos enlaza a fuentes oficiales; la tabla `avisos` queda vacía |
 | GET | `/api/metro` | No | `{estaciones:[{nombre, lineas, lat, lng}], total, fuente:"openstreetmap"}`: red completa del Metro (L1–L6 y L4A). Caché 1 h navegador / 1 día CDN. 20 req/min por IP [F3] |
 | POST | `/api/rag/ask` | No | `{pregunta}` → `{respuesta, citas:[{slug,titulo,fuente_url,fragmento}]}` |
 | POST | `/api/chat` | Opcional | `{sesion_id, mensaje, ubicacion?}` → SSE |
