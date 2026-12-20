@@ -1,9 +1,25 @@
 import Link from "next/link";
 import { NOMBRE_COMUNA } from "@/lib/alcance";
 import { distancia, haceCuanto, PRESENTACION } from "@/lib/formato";
-import type { PlazaCercana } from "@/lib/plazas";
+import { textoNorma, type PlazaCercana } from "@/lib/plazas";
 
-export function InsigniaEstado({ estado }: { estado: PlazaCercana["estado_estimado"] }) {
+export function InsigniaEstado({
+  estado,
+  publico = false,
+}: {
+  estado: PlazaCercana["estado_estimado"];
+  publico?: boolean;
+}) {
+  if (publico && estado === "sin_datos") {
+    return (
+      <span className="inline-flex items-center gap-2 font-semibold">
+        <span aria-hidden="true" className="marcador marcador-publico size-6! text-sm!">
+          <span>P</span>
+        </span>
+        Uso público, sin verificar
+      </span>
+    );
+  }
   const p = PRESENTACION[estado];
   return (
     <span className="inline-flex items-center gap-2 font-semibold">
@@ -29,7 +45,7 @@ export function ListaPlazas({ plazas, ahora }: { plazas: PlazaCercana[]; ahora?:
             className="flex min-h-toque flex-col gap-1 rounded-lg border border-superficie bg-fondo p-4 shadow-sm hover:bg-superficie"
           >
             <span className="flex flex-wrap items-center justify-between gap-2">
-              <InsigniaEstado estado={p.estado_estimado} />
+              <InsigniaEstado estado={p.estado_estimado} publico={p.categoria === "publico"} />
               <span className="text-texto-suave">{distancia(p.distancia_m)}</span>
             </span>
             <span className="text-lg">
@@ -37,7 +53,11 @@ export function ListaPlazas({ plazas, ahora }: { plazas: PlazaCercana[]; ahora?:
             </span>
             <span className="text-sm text-texto-suave">
               {NOMBRE_COMUNA[p.comuna]}
-              {p.capacidad ? ` · ${p.capacidad} ${p.capacidad === 1 ? "cupo" : "cupos"}` : ""}
+              {p.categoria === "publico"
+                ? ` · ${textoNorma(p)}`
+                : p.capacidad
+                  ? ` · ${p.capacidad} ${p.capacidad === 1 ? "cupo" : "cupos"}`
+                  : ""}
               {p.ultimo_reporte ? ` · último reporte ${haceCuanto(p.ultimo_reporte, ahora)}` : ""}
             </span>
           </Link>

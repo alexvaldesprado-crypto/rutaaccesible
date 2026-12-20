@@ -12,6 +12,8 @@ export const detallePlaza = z.object({
   capacidad: z.number().int().nullable(),
   fuente: z.string(),
   verificado: z.boolean().nullable(),
+  categoria: z.enum(["reservado", "publico"]).default("reservado"),
+  cupos_totales: z.number().int().nullable().default(null),
   lat: z.number(),
   lng: z.number(),
   estado_estimado: z.enum(ESTADOS),

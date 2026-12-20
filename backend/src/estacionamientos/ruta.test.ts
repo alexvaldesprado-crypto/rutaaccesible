@@ -14,6 +14,8 @@ const PLAZA: PlazaCercana = {
   capacidad: 2,
   fuente: "propio",
   verificado: true,
+  categoria: "reservado" as const,
+  cupos_totales: null,
   lat: -33.4177,
   lng: -70.6068,
   distancia_m: 36,
@@ -56,6 +58,7 @@ describe("GET /api/estacionamientos", () => {
       lat: -33.4175,
       lng: -70.6065,
       radio: 500,
+      publicos: "si",
     });
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
@@ -69,7 +72,17 @@ describe("GET /api/estacionamientos", () => {
       lng: -70.6065,
       radio: 3000,
       comuna: "las_condes",
+      publicos: "si",
     });
+  });
+
+  it("publicos=no pide solo los reservados", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const { app: a, estacionamientos } = app();
+    await a.request(`/api/estacionamientos?${CC}&publicos=no`);
+    expect(estacionamientos.buscar).toHaveBeenCalledWith(
+      expect.objectContaining({ publicos: "no" }),
+    );
   });
 
   it.each([

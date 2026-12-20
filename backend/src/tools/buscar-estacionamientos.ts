@@ -11,30 +11,41 @@ const inputSchema = z.object({
   comuna: z.enum(COMUNAS).optional(),
 });
 
+const comun = {
+  id: z.guid(),
+  direccion: z.string().nullable(),
+  comuna: z.enum(COMUNAS),
+  distancia_m: z.number().int(),
+  estado_estimado: estadoEstimado,
+  ultimo_reporte: z.string().nullable(),
+  lat: z.number(),
+  lng: z.number(),
+};
+
 const outputSchema = z.object({
-  estacionamientos: z.array(
+  /** Cupos reservados registrados (OSM, municipal o propios). */
+  estacionamientos: z.array(z.object({ ...comun, cupos_reservados: z.number().int().nullable() })),
+  /** De uso público: por norma deben tener cupos reservados; no verificados. */
+  publicos: z.array(
     z.object({
-      id: z.guid(),
-      direccion: z.string().nullable(),
-      comuna: z.enum(COMUNAS),
-      distancia_m: z.number().int(),
-      estado_estimado: estadoEstimado,
-      ultimo_reporte: z.string().nullable(),
-      lat: z.number(),
-      lng: z.number(),
+      ...comun,
+      cupos_exigidos_por_norma: z.number().int(),
+      cupos_totales: z.number().int().nullable(),
     }),
   ),
   total: z.number().int(),
+  total_publicos: z.number().int(),
   radio_m: z.number().int(),
 });
 
-/** Máximo que se pasa al modelo: suficiente para elegir y corto para el contexto. */
-const MAX_RESULTADOS = 8;
+/** Máximos que se pasan al modelo: suficiente para elegir y corto para el contexto. */
+const MAX_RESERVADOS = 8;
+const MAX_PUBLICOS = 5;
 
 export const buscarEstacionamientos: Tool<typeof inputSchema, typeof outputSchema> = {
   nombre: "buscar_estacionamientos",
   descripcion:
-    "Busca estacionamientos reservados para personas con discapacidad cerca de un punto, ordenados por distancia, con su estado estimado (libre, ocupado, mal_uso, inexistente o sin_datos) y la fecha del último reporte. Solo Santiago Centro, Providencia, Las Condes y Ñuñoa; radio máximo 3.000 m.",
+    "Busca estacionamientos cerca de un punto, ordenados por distancia. Devuelve dos listas: `estacionamientos` (cupos reservados para personas con discapacidad registrados, con estado estimado y último reporte) y `publicos` (estacionamientos de uso público como malls o clínicas, que por norma —Ley 20.422 y OGUC 2.4.2— deben tener `cupos_exigidos_por_norma` cupos reservados, pero NO están verificados). Solo Santiago Centro, Providencia, Las Condes y Ñuñoa; radio máximo 3.000 m.",
   inputSchema,
   outputSchema,
   async ejecutar({ lat, lng, radio_m, comuna }, { deps }) {
@@ -44,24 +55,35 @@ export const buscarEstacionamientos: Tool<typeof inputSchema, typeof outputSchem
         "Por ahora solo cubrimos Santiago Centro, Providencia, Las Condes y Ñuñoa.",
       );
     }
-    const plazas = await deps.estacionamientos.buscar({
+    const todos = await deps.estacionamientos.buscar({
       lat,
       lng,
       radio: radio_m,
       ...(comuna ? { comuna } : {}),
     });
+    const base = (p: (typeof todos)[number]) => ({
+      id: p.id,
+      direccion: p.direccion,
+      comuna: p.comuna,
+      distancia_m: p.distancia_m,
+      estado_estimado: p.estado_estimado,
+      ultimo_reporte: p.ultimo_reporte,
+      lat: p.lat,
+      lng: p.lng,
+    });
+    const reservados = todos.filter((p) => p.categoria !== "publico");
+    const publicos = todos.filter((p) => p.categoria === "publico");
     return exito({
-      estacionamientos: plazas.slice(0, MAX_RESULTADOS).map((p) => ({
-        id: p.id,
-        direccion: p.direccion,
-        comuna: p.comuna,
-        distancia_m: p.distancia_m,
-        estado_estimado: p.estado_estimado,
-        ultimo_reporte: p.ultimo_reporte,
-        lat: p.lat,
-        lng: p.lng,
+      estacionamientos: reservados
+        .slice(0, MAX_RESERVADOS)
+        .map((p) => ({ ...base(p), cupos_reservados: p.capacidad })),
+      publicos: publicos.slice(0, MAX_PUBLICOS).map((p) => ({
+        ...base(p),
+        cupos_exigidos_por_norma: p.capacidad ?? 1,
+        cupos_totales: p.cupos_totales,
       })),
-      total: plazas.length,
+      total: reservados.length,
+      total_publicos: publicos.length,
       radio_m,
     });
   },
