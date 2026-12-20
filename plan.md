@@ -103,6 +103,11 @@ Pantalla
 
 **Puerta de salida:** RAG ≥ 8/10 y agente ≥ 9/12 corriendo contra producción, y una conversación completa por voz que termina en un reporte confirmado. **MVP listo.**
 
+> **Evals contra producción (20-dic-2026):**
+> - RAG: 10/10.
+> - Agente: 10/12 en la corrida completa. A09 y A10 fallaban porque su ubicación solo tenía estacionamientos sintéticos, que existen en local y no en producción. Ahora están junto a estacionamientos reales de OSM y pasan en producción.
+> - Pendiente: la conversación por voz que termina en un reporte confirmado, desde un teléfono.
+
 **Prompt de arranque:**
 > Lee plan.md: empieza la fase 2. Las fichas del RAG están en rag/documentos/. Propón los PRs en este orden: RAG + eval, tools, agente con confirmación y memoria, evaluador, pantalla Asistente con voz. Espera mi OK.
 

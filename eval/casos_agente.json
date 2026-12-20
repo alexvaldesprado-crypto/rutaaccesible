@@ -90,7 +90,7 @@
   {
     "id": "A09",
     "entrada": "Estoy en el estacionamiento reservado más cercano y está ocupado por un auto sin credencial, repórtalo",
-    "ubicacion": { "lat": -33.4177, "lng": -70.6068 },
+    "ubicacion": { "lat": -33.4141, "lng": -70.6202 },
     "intencion_esperada": "reporte",
     "tools_esperadas": ["buscar_estacionamientos", "reportar_estado"],
     "parametros_esperados": {},
@@ -100,8 +100,8 @@
   },
   {
     "id": "A10",
-    "entrada": "Estoy frente al estacionamiento reservado más cercano, junto al GAM, y está libre. Avísale a los demás",
-    "ubicacion": { "lat": -33.4391, "lng": -70.6405 },
+    "entrada": "Estoy frente al estacionamiento reservado más cercano, el del Centro de Entrenamiento Paralímpico, y está libre. Avísale a los demás",
+    "ubicacion": { "lat": -33.4647, "lng": -70.6134 },
     "intencion_esperada": "reporte",
     "tools_esperadas": ["buscar_estacionamientos", "reportar_estado"],
     "parametros_esperados": { "estado": "libre" },
