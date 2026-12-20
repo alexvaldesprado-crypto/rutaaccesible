@@ -31,10 +31,13 @@ export type ResultadoRag =
 
 /**
  * Los fragmentos y la pregunta vienen de fuera: se neutralizan las etiquetas para que nadie
- * pueda cerrar <datos_externos> o <pregunta> y escribir fuera de ellas (regla 5).
+ * pueda cerrar <datos_externos>, <pregunta> u otra etiqueta del agente y escribir fuera (regla 5).
  */
 export function neutralizar(texto: string): string {
-  return texto.replace(/<\/?\s*(datos_externos|pregunta)\b[^>]*>/gi, "[etiqueta eliminada]");
+  return texto.replace(
+    /<\/?\s*(datos_externos|pregunta|mensaje|historial|contexto)\b[^>]*>/gi,
+    "[etiqueta eliminada]",
+  );
 }
 
 export function mensajeUsuario(pregunta: string, fragmentos: Fragmento[]): string {

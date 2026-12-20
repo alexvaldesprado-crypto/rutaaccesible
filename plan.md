@@ -88,12 +88,12 @@ RAG
 
 Agente
 - [x] `llm.ts` con modelos por variable de entorno y log JSON de tokens, latencia y costo estimado por turno.
-- [ ] Router (Haiku) con salida JSON validada.
-- [ ] 5 tools con esquemas Zod: `buscar_estacionamientos`, `buscar_lugares` (Places New con field mask; fallback OSM), `consultar_trafico` (Routes), `consultar_guia` (RAG), `reportar_estado`.
-- [ ] Confirmación: token de un solo uso en Redis (TTL 300 s), evento SSE `confirmacion`, `POST /api/agent/confirm`.
-- [ ] Memoria de sesión en Upstash Redis (20 turnos, TTL 24 h); solo turnos aprobados.
+- [x] Router (Haiku) con salida JSON validada. *PR f2-agente; si falla, el turno sigue con tools.*
+- [x] 5 tools con esquemas Zod: `buscar_estacionamientos`, `buscar_lugares` (Places New con field mask; fallback OSM), `consultar_trafico` (Routes), `consultar_guia` (RAG), `reportar_estado`. *PR #31; por decisión del autor, lugares desde OpenStreetMap precargado (sin Google) y tiempos con OSRM + estimación local (ADR-07).*
+- [x] Confirmación: token de un solo uso en Redis (TTL 300 s), evento SSE `confirmacion`, `POST /api/agent/confirm`. *PR f2-agente; el modelo nunca ve el token.*
+- [x] Memoria de sesión en Upstash Redis (20 turnos, TTL 24 h); solo turnos aprobados. *PR f2-agente: últimos 20 mensajes; el filtro "solo aprobados" se conecta con el evaluador.*
 - [ ] Evaluador (Haiku) con regeneración única y respuesta segura.
-- [ ] `POST /api/chat` con SSE (`token`, `tool`, `confirmacion`, `evaluacion`, `reemplazo`, `fin`, `error`).
+- [x] `POST /api/chat` con SSE (`token`, `tool`, `confirmacion`, `evaluacion`, `reemplazo`, `fin`, `error`). *PR f2-agente; `evaluacion` y `reemplazo` llegan con el evaluador.*
 - [ ] `eval/casos_agente.json` (12 casos, incluidos 2 de confirmación y 2 de inyección) y `npm run eval:agente` → meta ≥ 9/12.
 - [ ] Comparación Haiku vs Sonnet como modelo de respuesta (casos aprobados, latencia p50, costo por conversación) registrada en `docs/brief.md`.
 
