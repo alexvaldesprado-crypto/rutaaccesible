@@ -16,13 +16,14 @@ export interface RepositorioEstacionamientos {
 /** Implementación sobre las RPC de Supabase; valida con Zod todo lo que vuelve de la base. */
 export function repositorioSupabase(rpc: LlamarRpc): RepositorioEstacionamientos {
   return {
-    async buscar({ lat, lng, radio, comuna }) {
+    async buscar({ lat, lng, radio, comuna, publicos }) {
       const filas = z.array(filaRpcBusqueda).parse(
         await rpc("buscar_estacionamientos", {
           lat,
           lng,
           radio_m: radio,
           comuna: comuna ?? null,
+          solo_reservados: publicos === "no",
         }),
       );
       return filas.map((f) => ({
@@ -32,6 +33,8 @@ export function repositorioSupabase(rpc: LlamarRpc): RepositorioEstacionamientos
         capacidad: f.capacidad,
         fuente: f.fuente,
         verificado: f.verificado,
+        categoria: f.categoria,
+        cupos_totales: f.cupos_totales,
         lat: f.plaza_lat,
         lng: f.plaza_lng,
         distancia_m: f.distancia_m,

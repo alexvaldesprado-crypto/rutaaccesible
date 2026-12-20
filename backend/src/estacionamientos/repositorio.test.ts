@@ -8,6 +8,8 @@ const FILA = {
   capacidad: 1,
   fuente: "osm",
   verificado: false,
+  categoria: "publico",
+  cupos_totales: 450,
   plaza_lat: -33.4,
   plaza_lng: -70.6,
   distancia_m: 120,
@@ -24,8 +26,16 @@ describe("repositorioSupabase", () => {
       lng: -70.6,
       radio_m: 300,
       comuna: null,
+      solo_reservados: false,
     });
-    expect(p).toMatchObject({ comuna: "providencia", lat: -33.4, lng: -70.6, distancia_m: 120 });
+    expect(p).toMatchObject({
+      comuna: "providencia",
+      lat: -33.4,
+      lng: -70.6,
+      distancia_m: 120,
+      categoria: "publico",
+      cupos_totales: 450,
+    });
     expect(p).not.toHaveProperty("plaza_lat");
   });
 

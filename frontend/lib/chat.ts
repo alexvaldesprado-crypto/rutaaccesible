@@ -183,6 +183,7 @@ export function textoTool(nombre: string, parametros: Record<string, unknown>): 
     parque: "parques",
     restaurante: "restaurantes",
     atractivo: "atractivos",
+    entretencion: "lugares de entretención",
     bencinera: "bencineras",
   };
   switch (nombre) {

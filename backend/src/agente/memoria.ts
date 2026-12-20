@@ -14,12 +14,12 @@ export const mensajeMemoria = z.object({
   /** Tools que respaldaron esa respuesta: sin esto, el modelo cree que inventó datos de antes. */
   tools: z.array(z.string()).optional(),
   /**
-   * Estacionamientos que mostró esa respuesta (máx. 8): con el id, "repórtalo" o "el primero"
+   * Estacionamientos que mostró esa respuesta (máx. 13: 8 reservados + 5 de uso público): con el id, "repórtalo" o "el primero"
    * no necesitan repetir la búsqueda (una iteración de Sonnet menos).
    */
   estacionamientos: z
     .array(z.object({ id: z.guid(), direccion: z.string().nullable() }))
-    .max(8)
+    .max(13)
     .optional(),
   /** false si el evaluador no dio veredicto (caído o timeout): el historial lo marca así. */
   verificado: z.literal(false).optional(),

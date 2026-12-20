@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buscarPlazas, urlBusqueda } from "./plazas";
+import { buscarPlazas, textoNorma, urlBusqueda } from "./plazas";
 
 const PLAZA = {
   id: "11111111-0000-0000-0000-000000000001",
@@ -38,7 +38,29 @@ describe("buscarPlazas", () => {
       c,
       json(200, { estacionamientos: [PLAZA], total: 1, radio_m: 500 }),
     );
-    expect(r).toEqual({ ok: true, datos: { estacionamientos: [PLAZA], total: 1, radio_m: 500 } });
+    expect(r).toEqual({
+      ok: true,
+      datos: {
+        // Respuestas sin categoría (API anterior) se leen como reservados.
+        estacionamientos: [{ ...PLAZA, categoria: "reservado", cupos_totales: null }],
+        total: 1,
+        radio_m: 500,
+      },
+    });
+  });
+
+  it("publicos=no solo si se piden únicamente los reservados", () => {
+    expect(urlBusqueda({ ...c, publicos: false })).toContain("publicos=no");
+    expect(urlBusqueda(c)).not.toContain("publicos");
+  });
+
+  it("el texto de la norma nunca lo presenta como verificado", () => {
+    expect(textoNorma({ capacidad: 5, cupos_totales: 450 })).toBe(
+      "Uso público: por norma debería tener al menos 5 cupos reservados (de 450 en total); no verificado",
+    );
+    expect(textoNorma({ capacidad: 1, cupos_totales: null })).toContain(
+      "al menos 1 cupo reservado;",
+    );
   });
 
   it.each([
