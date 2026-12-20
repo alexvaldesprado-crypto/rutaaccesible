@@ -30,6 +30,7 @@ export function depsDePrueba(cambios: Partial<Dependencias> = {}): Dependencias 
     propuestas: propuestasEnMemoria(),
     limiteChatMinuto: sinLimite,
     limiteChatDia: sinLimite,
+    metro: { listar: async () => [], cercanas: async () => [] },
     ...cambios,
   };
 }

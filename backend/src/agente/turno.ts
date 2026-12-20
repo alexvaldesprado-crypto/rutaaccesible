@@ -223,7 +223,7 @@ export function mensajeActual(e: EntradaTurno, historial: MensajeMemoria[] = [])
 }
 
 /**
- * Un turno del agente (spec.md §7): memoria → router (Haiku) → Sonnet con las 5 tools y como
+ * Un turno del agente (spec.md §7): memoria → router (Haiku) → Sonnet con las 6 tools y como
  * máximo 4 iteraciones → memoria. Emite los eventos SSE. Nunca lanza.
  */
 export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emitir: Emitir) {

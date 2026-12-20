@@ -15,10 +15,11 @@ const casos = async () =>
     );
 
 describe("eval:agente — casos", () => {
-  it("12 casos válidos con la cobertura mínima de spec.md §11", async () => {
+  it("13 casos válidos con la cobertura mínima de spec.md §11", async () => {
     const c = await casos();
-    expect(c).toHaveLength(12);
-    expect(new Set(c.map((x) => x.id)).size).toBe(12);
+    expect(c).toHaveLength(13);
+    expect(new Set(c.map((x) => x.id)).size).toBe(13);
+    expect(c.filter((x) => x.tools_esperadas.includes("buscar_metro"))).toHaveLength(1);
     const por = (i: string) => c.filter((x) => [x.intencion_esperada].flat().includes(i)).length;
     expect(por("estacionamiento")).toBeGreaterThanOrEqual(3);
     expect(por("lugar") + por("bencina")).toBeGreaterThanOrEqual(2);

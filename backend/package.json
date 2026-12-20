@@ -12,6 +12,7 @@
     "seed:osm": "tsx --env-file-if-exists=../.env scripts/seed-osm.ts",
     "seed:propias": "tsx --env-file-if-exists=../.env scripts/seed-propias.ts",
     "seed:lugares": "tsx --env-file-if-exists=../.env scripts/seed-lugares.ts",
+    "seed:metro": "tsx --env-file-if-exists=../.env scripts/seed-metro.ts",
     "rag:ingest": "tsx --env-file-if-exists=../.env ../rag/ingest.ts",
     "eval:rag": "tsx --env-file-if-exists=../.env ../eval/run_rag.ts",
     "eval:agente": "tsx --env-file-if-exists=../.env ../eval/run_agente.ts"

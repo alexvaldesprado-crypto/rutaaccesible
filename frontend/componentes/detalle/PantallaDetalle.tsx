@@ -15,6 +15,13 @@ import {
   type FalloReporte,
 } from "@/lib/detalle";
 import { haceCuanto } from "@/lib/formato";
+import {
+  cargarMetro,
+  masCercanas,
+  textoLineas,
+  type EstacionMetro,
+  type ResultadoMetro,
+} from "@/lib/metro";
 import { obtenerToken } from "@/lib/sesion";
 import { DialogoConfirmacion } from "./DialogoConfirmacion";
 
@@ -23,6 +30,8 @@ export interface DependenciasDetalle {
   enviar: typeof enviarReporte;
   token: typeof obtenerToken;
   nuevaClave: () => string;
+  /** Red de Metro para mostrar la estación más cercana (opcional en los dobles de prueba). */
+  metro?: () => Promise<ResultadoMetro>;
 }
 
 const REALES: DependenciasDetalle = {
@@ -30,6 +39,7 @@ const REALES: DependenciasDetalle = {
   enviar: (p) => enviarReporte(p),
   token: obtenerToken,
   nuevaClave: () => crypto.randomUUID(),
+  metro: cargarMetro,
 };
 
 const BOTON: Record<EstadoReporte, string> = {
@@ -79,6 +89,16 @@ const boton = "min-h-toque rounded-md px-4 text-center font-semibold";
 export function PantallaDetalle({ id, deps = REALES }: { id: string; deps?: DependenciasDetalle }) {
   const [fase, setFase] = useState<Fase>({ tipo: "cargando" });
   const [reporte, setReporte] = useState<Reporte>({ tipo: "cerrado" });
+  const [red, setRed] = useState<EstacionMetro[]>([]);
+
+  // Dato complementario: si la red de Metro no carga, la línea simplemente no aparece.
+  useEffect(() => {
+    let vigente = true;
+    void deps.metro?.().then((r) => vigente && r.ok && setRed(r.estaciones));
+    return () => {
+      vigente = false;
+    };
+  }, [deps]);
 
   const aplicar = useCallback(
     (r: Awaited<ReturnType<typeof cargarDetalle>>) =>
@@ -158,6 +178,8 @@ export function PantallaDetalle({ id, deps = REALES }: { id: string; deps?: Depe
 
   const p = fase.datos;
   const nav = enlacesNavegacion(p.lat, p.lng);
+  // Solo si queda a una distancia caminable (≤ 1,5 km) del estacionamiento.
+  const metroCerca = masCercanas(red, p, 1, 1_500)[0];
   const direccion = p.direccion ?? "Estacionamiento sin dirección registrada";
   const vigentes = Object.entries(p.reportes_vigentes).filter(([, n]) => n > 0);
 
@@ -213,6 +235,12 @@ export function PantallaDetalle({ id, deps = REALES }: { id: string; deps?: Depe
             Ir con Waze
           </a>
         </div>
+        {metroCerca && (
+          <p>
+            Metro más cercano: <strong>{metroCerca.nombre}</strong> (
+            {textoLineas(metroCerca.lineas)}), a {metroCerca.distancia_m} m.
+          </p>
+        )}
       </section>
 
       <section aria-labelledby="titulo-reportar" className="flex flex-col gap-2">

@@ -132,4 +132,64 @@ describe("PantallaMapa", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await screen.findByText("1 estacionamiento a menos de 500 m.")).toBeTruthy();
   });
+
+  it("Metro: se activa con un botón, lista las 3 más cercanas y ofrece metro.cl", async () => {
+    const d = {
+      ...deps({}),
+      metro: vi.fn(async () => ({
+        ok: true as const,
+        estaciones: [
+          {
+            nombre: "Tobalaba",
+            lineas: ["L1" as const, "L4" as const],
+            lat: -33.41829,
+            lng: -70.60165,
+          },
+          {
+            nombre: "Los Leones",
+            lineas: ["L1" as const, "L6" as const],
+            lat: -33.42202,
+            lng: -70.60856,
+          },
+          { nombre: "Pedro de Valdivia", lineas: ["L1" as const], lat: -33.42548, lng: -70.6138 },
+          {
+            nombre: "Baquedano",
+            lineas: ["L1" as const, "L5" as const],
+            lat: -33.4372,
+            lng: -70.6345,
+          },
+        ],
+      })),
+    };
+    render(<PantallaMapa deps={d} />);
+    await screen.findByText("Av. Andrés Bello 2425");
+    expect(d.metro).not.toHaveBeenCalled(); // la capa parte apagada
+    const boton = screen.getByRole("button", { name: "Mostrar Metro" });
+    fireEvent.click(boton);
+    const seccion = await screen.findByRole("region", { name: "Metro cerca" });
+    await waitFor(() => expect(seccion.querySelectorAll("li")).toHaveLength(3));
+    expect(seccion.querySelector("li")?.textContent).toContain("Tobalaba: Línea 1 y Línea 4");
+    expect(seccion.textContent).not.toContain("Baquedano");
+    expect(screen.getByRole("link", { name: /metro\.cl/ }).getAttribute("href")).toBe(
+      "https://www.metro.cl",
+    );
+    expect(screen.getByRole("button", { name: "Ocultar Metro" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
+  it("Metro: si la red no carga, avisa y permite reintentar", async () => {
+    const d = {
+      ...deps({}),
+      metro: vi.fn(async () => ({ ok: false as const, fallo: "servidor" as const })),
+    };
+    render(<PantallaMapa deps={d} />);
+    await screen.findByText("Av. Andrés Bello 2425");
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar Metro" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "No pudimos cargar las estaciones",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    await waitFor(() => expect(d.metro).toHaveBeenCalledTimes(2));
+  });
 });

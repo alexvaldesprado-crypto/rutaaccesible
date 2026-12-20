@@ -66,6 +66,25 @@ function contexto(cambios: Partial<DepsTools> = {}, usuarioId: string | null = U
         lng: -70.62,
       },
     ]),
+    metro: {
+      cercanas: vi.fn(async () => [
+        {
+          nombre: "Los Leones",
+          lineas: ["L1" as const, "L6" as const],
+          distancia_m: 200,
+          lat: -33.4224,
+          lng: -70.6088,
+        },
+        // Fuera de las 4 comunas (Estación Central): no debe llegar al agente.
+        {
+          nombre: "Ecuador",
+          lineas: ["L1" as const],
+          distancia_m: 2900,
+          lat: -33.4537,
+          lng: -70.7 + -0.03,
+        },
+      ]),
+    },
     ruta: vi.fn(async () => ({ duracion_min: 12, distancia_km: 4.5, fuente: "osrm" as const })),
     guia: vi.fn(async () => ({ fragmentos: [fragmento], modo: "hibrido" as const, cache: false })),
     propuestas,
@@ -76,11 +95,42 @@ function contexto(cambios: Partial<DepsTools> = {}, usuarioId: string | null = U
 }
 const callar = () => undefined;
 
+describe("buscar_metro", () => {
+  it("devuelve las estaciones cercanas con sus líneas, solo dentro de las 4 comunas", async () => {
+    const { ctx, deps } = contexto();
+    const r = await ejecutarTool("buscar_metro", { lat: -33.42, lng: -70.61 }, ctx, callar);
+    expect(r).toEqual({
+      ok: true,
+      datos: {
+        estaciones: [
+          {
+            nombre: "Los Leones",
+            lineas: ["L1", "L6"],
+            distancia_m: 200,
+            lat: -33.4224,
+            lng: -70.6088,
+          },
+        ],
+        fuente: "openstreetmap",
+      },
+    });
+    expect(deps.metro.cercanas).toHaveBeenCalledWith({ lat: -33.42, lng: -70.61, radio_m: 1_500 });
+  });
+
+  it("fuera de las 4 comunas no busca", async () => {
+    const { ctx, deps } = contexto();
+    const r = await ejecutarTool("buscar_metro", { lat: -33.6, lng: -70.58 }, ctx, callar);
+    expect(r).toMatchObject({ ok: false, error: { codigo: "fuera_de_alcance" } });
+    expect(deps.metro.cercanas).not.toHaveBeenCalled();
+  });
+});
+
 describe("registro de tools", () => {
-  it("expone las 5 tools de spec.md §7 con el contrato del proyecto", () => {
+  it("expone las 6 tools de spec.md §7 con el contrato del proyecto", () => {
     expect(TOOLS.map((t) => t.nombre)).toEqual([
       "buscar_estacionamientos",
       "buscar_lugares",
+      "buscar_metro",
       "consultar_trafico",
       "consultar_guia",
       "reportar_estado",
@@ -294,6 +344,7 @@ describe("reportar_estado (escritura diferida, regla 4)", () => {
       "estacionamientos",
       "guia",
       "lugares",
+      "metro",
       "propuestas",
       "ruta",
     ]);
