@@ -25,3 +25,34 @@ export function obtenerUbicacion(
     );
   });
 }
+
+/** Posición en vivo: la exacta, que nunca sale del teléfono (se redondea al enviarla). */
+export type Posicion = { lat: number; lng: number; precision_m: number };
+export type Seguir = (alCambiar: (p: Posicion) => void) => () => void;
+
+/** Distancia mínima (m) que hay que moverse para volver a pedir datos al servidor. */
+export const UMBRAL_NUEVA_BUSQUEDA_M = 200;
+
+/**
+ * Sigue la ubicación con alta precisión mientras se llame a la función que devuelve para
+ * detenerla. Los errores intermitentes del GPS se ignoran: se conserva la última posición.
+ */
+export function seguirUbicacion(
+  alCambiar: (p: Posicion) => void,
+  geo: Geolocation | undefined = typeof navigator === "undefined"
+    ? undefined
+    : navigator.geolocation,
+): () => void {
+  if (!geo?.watchPosition) return () => undefined;
+  const id = geo.watchPosition(
+    ({ coords }) =>
+      alCambiar({
+        lat: coords.latitude,
+        lng: coords.longitude,
+        precision_m: Math.round(coords.accuracy),
+      }),
+    () => undefined,
+    { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
+  );
+  return () => geo.clearWatch(id);
+}
