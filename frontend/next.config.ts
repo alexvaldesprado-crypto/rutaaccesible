@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { reescriturasApi } from "./lib/rewrites";
+import { cabecerasSeguridad } from "./lib/seguridad";
 
 const config: NextConfig = {
   reactStrictMode: true,
@@ -13,6 +14,13 @@ const config: NextConfig = {
   },
   async headers() {
     return [
+      {
+        source: "/:path*",
+        headers: cabecerasSeguridad({
+          supabaseUrl: process.env["NEXT_PUBLIC_SUPABASE_URL"],
+          desarrollo: process.env.NODE_ENV !== "production",
+        }),
+      },
       {
         // El Service Worker nunca se cachea: así cada despliegue lo actualiza.
         source: "/sw.js",

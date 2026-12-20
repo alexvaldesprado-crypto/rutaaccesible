@@ -344,9 +344,9 @@ Runners: `eval/run_rag.ts`, `eval/run_agente.ts`; imprimen tabla y guardan `eval
 
 **Vercel.** Dos proyectos del mismo repo: `rutaaccesible-web` (root `frontend/`) y `rutaaccesible-api` (root `backend/`, Hono zero-config, región `gru1`, Fluid compute). `frontend/next.config` reescribe `/api/:path*` → `${BACKEND_URL}/api/:path*`. Upstash Redis instalado desde el Marketplace de Vercel. Cron en `backend/vercel.json` llamando a `/api/cron/ingesta/*` (ajustar frecuencia al límite del plan Hobby).
 
-**Headers de seguridad (frontend):** CSP estricta, HSTS, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` con `geolocation=(self), microphone=(self)`.
+**Headers de seguridad (frontend):** CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy` con `geolocation=(self), microphone=(self)` y el resto apagado (`frontend/lib/seguridad.ts`). La CSP solo permite el propio origen, OpenFreeMap y Supabase; bloquea marcos, plugins, `eval` en producción y formularios a terceros. **Decisión [F3]:** `script-src` admite `'unsafe-inline'` porque Next hidrata con scripts en línea; usar nonce obligaría a renderizar cada página por petición, sin caché de la CDN. **API:** `secureHeaders` de Hono (CSP `default-src 'none'`, HSTS, nosniff, `DENY`).
 
-**PWA:** `manifest.webmanifest` con íconos de `assets/`, Service Worker que cachea shell, estilos, PMTiles de las 4 comunas y la última respuesta de `/api/estacionamientos` en IndexedDB.
+**PWA:** `manifest.webmanifest` con íconos de `assets/`; Service Worker (`public/sw.js`, F3) que guarda las páginas (red primero; sin red, la versión guardada o la portada), los estáticos de Next (caché primero), íconos e imágenes; la última respuesta de `/api/estacionamientos` vive en IndexedDB. **No** cachea `/api/*` ni las teselas del mapa base (otro origen; las PMTiles locales quedan como pendiente).
 
 **CI (`.github/workflows/ci.yml`) en cada PR:**
 1. `npm ci`, lint, typecheck, `vitest` (frontend y backend).

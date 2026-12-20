@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-/** Registra el Service Worker mínimo (solo en producción, para no interferir con el desarrollo). */
+/** Registra el Service Worker (public/sw.js), solo en producción para no interferir con el desarrollo. */
 export function RegistrarServiceWorker() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
