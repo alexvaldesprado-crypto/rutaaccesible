@@ -1,5 +1,6 @@
 "use client";
 
+import { textoNorma } from "@/lib/plazas";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { InsigniaEstado } from "@/componentes/mapa/ListaPlazas";
@@ -190,8 +191,20 @@ export function PantallaDetalle({ id, deps = REALES }: { id: string; deps?: Depe
         <h1 className="text-2xl font-bold">{direccion}</h1>
         <p className="text-texto-suave">
           {NOMBRE_COMUNA[p.comuna]}
-          {p.capacidad ? ` · ${p.capacidad} ${p.capacidad === 1 ? "cupo" : "cupos"}` : ""}
+          {p.categoria !== "publico" && p.capacidad
+            ? ` · ${p.capacidad} ${p.capacidad === 1 ? "cupo" : "cupos"}`
+            : ""}
         </p>
+        {p.categoria === "publico" && (
+          <div className="mt-2 rounded-lg border-2 border-primario p-3">
+            <p className="font-semibold">{textoNorma(p)}.</p>
+            <p className="mt-1 text-sm">
+              Es un estacionamiento de uso público. La Ley 20.422 y la OGUC (art. 2.4.2) obligan a
+              reservar cupos para personas con discapacidad según su tamaño, pero nadie ha
+              confirmado aquí que existan. Si vas, repórtalo: tu reporte ayuda a verificarlo.
+            </p>
+          </div>
+        )}
         <p className="text-sm text-texto-suave">Fuente: {FUENTE[p.fuente] ?? p.fuente}</p>
       </header>
 

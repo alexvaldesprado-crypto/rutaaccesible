@@ -31,11 +31,17 @@ function elementoMarcador(p: PlazaCercana, onElegir: (id: string) => void): HTML
   const el = document.createElement("div");
   // El mapa es visual; la lista de abajo es la alternativa accesible con la misma información.
   el.setAttribute("aria-hidden", "true");
-  el.title = `${pr.etiqueta}: ${p.direccion ?? "estacionamiento sin dirección"}`;
+  // De uso público sin reportes: una "P" con borde, distinta de los reservados registrados.
+  const publicoSinDatos = p.categoria === "publico" && p.estado_estimado === "sin_datos";
+  el.title = publicoSinDatos
+    ? `Uso público, no verificado: ${p.direccion ?? "estacionamiento sin dirección"}`
+    : `${pr.etiqueta}: ${p.direccion ?? "estacionamiento sin dirección"}`;
   const forma = document.createElement("div");
-  forma.className = `marcador marcador-${pr.forma} marcador-${p.estado_estimado}`;
+  forma.className = publicoSinDatos
+    ? "marcador marcador-publico"
+    : `marcador marcador-${pr.forma} marcador-${p.estado_estimado}`;
   const s = document.createElement("span");
-  s.textContent = pr.simbolo;
+  s.textContent = publicoSinDatos ? "P" : pr.simbolo;
   forma.append(s);
   el.append(forma);
   el.addEventListener("click", () => onElegir(p.id));

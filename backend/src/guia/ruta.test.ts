@@ -32,6 +32,15 @@ describe("GET /api/lugares", () => {
     expect(pedidos).toEqual([{ tipo: "parque", lat: -33.418, lng: -70.606, radio_m: 1000 }]);
   });
 
+  it("acepta el tipo entretención", async () => {
+    const pedidos: unknown[] = [];
+    const res = await app({
+      lugares: async (c) => (pedidos.push(c), []),
+    }).request("/api/lugares?tipo=entretencion&lat=-33.418&lng=-70.606");
+    expect(res.status).toBe(200);
+    expect(pedidos).toEqual([expect.objectContaining({ tipo: "entretencion" })]);
+  });
+
   it("rechaza tipo bencinera (tiene su propia ruta) y puntos fuera de las 4 comunas", async () => {
     const a = app();
     expect((await a.request("/api/lugares?tipo=bencinera&lat=-33.418&lng=-70.606")).status).toBe(

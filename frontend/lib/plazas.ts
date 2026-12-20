@@ -11,6 +11,9 @@ export const plazaCercana = z.object({
   capacidad: z.number().int().nullable(),
   fuente: z.string(),
   verificado: z.boolean().nullable(),
+  /** "publico": de uso público; por norma debe tener `capacidad` cupos reservados (no verificado). */
+  categoria: z.enum(["reservado", "publico"]).default("reservado"),
+  cupos_totales: z.number().int().nullable().default(null),
   lat: z.number(),
   lng: z.number(),
   distancia_m: z.number().int(),
@@ -31,6 +34,8 @@ export interface Consulta {
   lng: number;
   radio: Radio;
   comuna?: Comuna | undefined;
+  /** false = solo reservados registrados. Por defecto se incluyen los de uso público. */
+  publicos?: boolean | undefined;
 }
 
 export type FalloBusqueda = "sin_red" | "fuera_de_alcance" | "demasiadas_solicitudes" | "servidor";
@@ -46,6 +51,7 @@ export function urlBusqueda(c: Consulta): string {
     radio: String(c.radio),
   });
   if (c.comuna) q.set("comuna", c.comuna);
+  if (c.publicos === false) q.set("publicos", "no");
   return `/api/estacionamientos?${q.toString()}`;
 }
 
@@ -69,4 +75,12 @@ export async function buscarPlazas(
   if (!res.ok) return { ok: false, fallo: "servidor" };
   const datos = respuestaBusqueda.safeParse(await res.json().catch(() => null));
   return datos.success ? { ok: true, datos: datos.data } : { ok: false, fallo: "servidor" };
+}
+
+/** Texto de un estacionamiento de uso público: lo que exige la norma, nunca como dato verificado. */
+export function textoNorma(p: { capacidad: number | null; cupos_totales: number | null }): string {
+  const n = p.capacidad ?? 1;
+  const cupos = `${n} ${n === 1 ? "cupo reservado" : "cupos reservados"}`;
+  const total = p.cupos_totales ? ` (de ${p.cupos_totales} en total)` : "";
+  return `Uso público: por norma debería tener al menos ${cupos}${total}; no verificado`;
 }

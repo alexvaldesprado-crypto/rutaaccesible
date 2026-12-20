@@ -21,7 +21,7 @@ const outputSchema = z.object({
 export const buscarLugares: Tool<typeof inputSchema, typeof outputSchema> = {
   nombre: "buscar_lugares",
   descripcion:
-    "Busca parques, restaurantes, atractivos o bencineras cerca de un punto (datos de OpenStreetMap precargados), ordenados por distancia. Es información turística general (no filtra por accesibilidad: eso aplica solo a los estacionamientos). No trae precios de bencina. Solo las 4 comunas; radio máximo 3.000 m.",
+    "Busca parques, restaurantes y cafés (tipo restaurante), atractivos (museos, miradores), entretención (bares, pubs, discotecas, cines, teatros, centros culturales) o bencineras cerca de un punto (datos de OpenStreetMap precargados), ordenados por distancia. Es información turística general (no filtra por accesibilidad: eso aplica solo a los estacionamientos). No trae precios de bencina. Solo las 4 comunas; radio máximo 3.000 m.",
   inputSchema,
   outputSchema,
   async ejecutar({ tipo, lat, lng, radio_m }, { deps }) {

@@ -17,6 +17,8 @@ const plaza: PlazaCercana = {
   capacidad: 2,
   fuente: "osm",
   verificado: null,
+  categoria: "reservado" as const,
+  cupos_totales: null,
   lat: -33.42,
   lng: -70.61,
   distancia_m: 120,
@@ -184,6 +186,29 @@ describe("buscar_estacionamientos", () => {
     expect(r).toMatchObject({ ok: true, datos: { total: 12, radio_m: 500 } });
     expect(r.ok && (r.datos as { estacionamientos: unknown[] }).estacionamientos).toHaveLength(8);
     expect(deps.estacionamientos.buscar).toHaveBeenCalledWith({ ...PROVIDENCIA, radio: 500 });
+  });
+
+  it("separa reservados y de uso público, con los cupos que exige la norma", async () => {
+    const { ctx, deps } = contexto();
+    const publico = {
+      ...plaza,
+      id: "00000000-0000-4000-8000-0000000000cc",
+      categoria: "publico" as const,
+      capacidad: 5,
+      cupos_totales: 450,
+      distancia_m: 50,
+    };
+    vi.mocked(deps.estacionamientos.buscar).mockResolvedValueOnce([publico, plaza]);
+    const r = await ejecutarTool("buscar_estacionamientos", PROVIDENCIA, ctx, callar);
+    expect(r).toMatchObject({
+      ok: true,
+      datos: {
+        total: 1,
+        total_publicos: 1,
+        estacionamientos: [{ id: ID, cupos_reservados: 2 }],
+        publicos: [{ cupos_exigidos_por_norma: 5, cupos_totales: 450 }],
+      },
+    });
   });
 
   it("fuera de las 4 comunas no consulta la base", async () => {

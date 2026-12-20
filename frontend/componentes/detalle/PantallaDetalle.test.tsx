@@ -11,6 +11,8 @@ const PLAZA: DetallePlaza = {
   capacidad: 2,
   fuente: "propio",
   verificado: true,
+  categoria: "reservado",
+  cupos_totales: null,
   lat: -33.4176,
   lng: -70.6062,
   estado_estimado: "sin_datos",
@@ -33,6 +35,32 @@ function deps(o: Partial<DependenciasDetalle> = {}) {
 afterEach(cleanup);
 
 describe("PantallaDetalle", () => {
+  it("uso público: muestra lo que exige la norma como no verificado y permite reportar", async () => {
+    const publico: DetallePlaza = {
+      ...PLAZA,
+      direccion: "Estacionamiento Mall",
+      fuente: "osm",
+      verificado: false,
+      categoria: "publico",
+      capacidad: 5,
+      cupos_totales: 450,
+    };
+    render(
+      <PantallaDetalle
+        id={ID}
+        deps={deps({ cargar: vi.fn(async () => ({ ok: true as const, datos: publico })) })}
+      />,
+    );
+    expect(
+      await screen.findByText(
+        "Uso público: por norma debería tener al menos 5 cupos reservados (de 450 en total); no verificado.",
+      ),
+    ).toBeTruthy();
+    expect(document.body.textContent).toContain("Ley 20.422");
+    expect(document.body.textContent).not.toContain("· 5 cupos");
+    expect(screen.getByRole("button", { name: /Libre/ })).toBeTruthy();
+  });
+
   it("muestra el estacionamiento, el estado vacío y los deep links", async () => {
     render(<PantallaDetalle id={ID} deps={deps()} />);
     expect(

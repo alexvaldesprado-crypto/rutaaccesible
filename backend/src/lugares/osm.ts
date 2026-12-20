@@ -1,12 +1,23 @@
 import { z } from "zod";
 import { COMUNAS_DPA, type Comuna } from "../ingesta/osm.js";
 
-export const TIPOS_LUGAR = ["parque", "restaurante", "atractivo", "bencinera"] as const;
+export const TIPOS_LUGAR = [
+  "parque",
+  "restaurante",
+  "atractivo",
+  "entretencion",
+  "bencinera",
+] as const;
 export type TipoLugar = (typeof TIPOS_LUGAR)[number];
 
 const TURISMO = /^(attraction|museum|gallery|viewpoint|zoo)$/;
+/** Restaurantes y cafés (decisión del 20-dic-2026: más datos en la guía). */
+const COMIDA = /^(restaurant|cafe)$/;
+/** Entretención: vida nocturna, cine, teatro y cultura (decisión del 20-dic-2026). */
+const ENTRETENCION =
+  /^(bar|pub|biergarten|nightclub|cinema|theatre|arts_centre|events_venue|concert_hall)$/;
 
-/** Una sola consulta por comuna con los 4 tipos (cortesía con Overpass). */
+/** Una sola consulta por comuna con los 5 tipos (cortesía con Overpass). */
 export function consultaLugares(comuna: Comuna): string {
   const dpa = COMUNAS_DPA[comuna];
   return [
@@ -14,7 +25,8 @@ export function consultaLugares(comuna: Comuna): string {
     `area["boundary"="administrative"]["dpachile:id"="${dpa}"]->.a;`,
     "(",
     'nwr["leisure"="park"]["name"](area.a);',
-    'nwr["amenity"="restaurant"]["name"](area.a);',
+    `nwr["amenity"~"${COMIDA.source}"]["name"](area.a);`,
+    `nwr["amenity"~"${ENTRETENCION.source}"]["name"](area.a);`,
     `nwr["tourism"~"${TURISMO.source}"]["name"](area.a);`,
     'nwr["amenity"="fuel"](area.a);',
     ");",
@@ -35,7 +47,9 @@ export const respuestaLugares = z.object({ elements: z.array(elemento) });
 
 export function tipoDe(tags: Record<string, string>): TipoLugar | null {
   if (tags["amenity"] === "fuel") return "bencinera";
-  if (tags["amenity"] === "restaurant") return "restaurante";
+  const amenity = tags["amenity"] ?? "";
+  if (COMIDA.test(amenity)) return "restaurante";
+  if (ENTRETENCION.test(amenity)) return "entretencion";
   if (tags["leisure"] === "park") return "parque";
   if (TURISMO.test(tags["tourism"] ?? "")) return "atractivo";
   return null;

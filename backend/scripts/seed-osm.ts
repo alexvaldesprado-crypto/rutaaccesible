@@ -1,4 +1,7 @@
-// Carga manual de plazas PcD desde OpenStreetMap (spec.md ADR-12: `npm run seed:osm`).
+// Carga manual de estacionamientos desde OpenStreetMap (spec.md ADR-12: `npm run seed:osm`).
+// - "reservado": cupos para personas con discapacidad registrados en OSM.
+// - "publico": estacionamientos de uso público; por norma (Ley 20.422, OGUC 2.4.2) deben tener
+//   cupos reservados, estimados con la tabla legal según su capacidad total. No verificados.
 // Uso: SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY en el entorno (o en ../.env), luego
 //   npm run seed:osm            → upsert idempotente por osm_id
 //   npm run seed:osm -- --dry   → solo descarga y cuenta, no escribe
@@ -6,57 +9,94 @@
 import { leerEnv } from "../src/config/env.js";
 import {
   aFilas,
+  aFilasPublicas,
   COMUNAS_DPA,
   consultaOverpass,
+  consultaPublicos,
   respuestaOverpass,
   type Comuna,
+  type ElementoOsm,
+  type FilaEstacionamiento,
 } from "../src/ingesta/osm.js";
 import { fetchConReintentos } from "../src/lib/http.js";
 
-const OVERPASS = "https://overpass-api.de/api/interpreter";
+const INSTANCIAS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+];
 const AGENTE = "RutaAccesible-seed/0.1";
 const soloContar = process.argv.includes("--dry");
+const VUELTAS = 3;
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function descargar(comuna: Comuna) {
-  const res = await fetchConReintentos(
-    OVERPASS,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": AGENTE },
-      body: new URLSearchParams({ data: consultaOverpass(comuna) }),
-    },
-    { intentos: 5, baseMs: 5_000, timeoutMs: 120_000 },
-  );
-  if (!res.ok) throw new Error(`Overpass respondió HTTP ${res.status} para ${comuna}`);
-  return aFilas(respuestaOverpass.parse(await res.json()).elements, comuna);
+/** Prueba las instancias en orden y da varias vueltas: las públicas fallan a ratos. */
+async function consultar(consulta: string, etiqueta: string): Promise<ElementoOsm[]> {
+  for (let vuelta = 1; vuelta <= VUELTAS; vuelta++) {
+    if (vuelta > 1) await espera(20_000);
+    for (const url of INSTANCIAS) {
+      try {
+        const res = await fetchConReintentos(
+          url,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": AGENTE },
+            body: new URLSearchParams({ data: consulta }),
+          },
+          { intentos: 2, baseMs: 5_000, timeoutMs: 180_000 },
+        );
+        const cuerpo = respuestaOverpass.safeParse(await res.json().catch(() => null));
+        if (res.ok && cuerpo.success) return cuerpo.data.elements;
+        console.error(
+          JSON.stringify({ evento: "seed_osm_reintento", etiqueta, vuelta, http: res.status }),
+        );
+      } catch {
+        console.error(
+          JSON.stringify({ evento: "seed_osm_reintento", etiqueta, vuelta, http: null }),
+        );
+      }
+    }
+  }
+  throw new Error(`Overpass no respondió para ${etiqueta}`);
 }
 
-async function upsert(filas: Awaited<ReturnType<typeof descargar>>) {
+async function upsert(filas: FilaEstacionamiento[]) {
   const url = leerEnv("SUPABASE_URL");
   const clave = leerEnv("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !clave) throw new Error("Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY");
-  const res = await fetchConReintentos(
-    `${url.replace(/\/$/, "")}/rest/v1/estacionamientos?on_conflict=osm_id`,
-    {
-      method: "POST",
-      headers: {
-        apikey: clave,
-        "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=minimal",
+  for (let i = 0; i < filas.length; i += 500) {
+    const res = await fetchConReintentos(
+      `${url.replace(/\/$/, "")}/rest/v1/estacionamientos?on_conflict=osm_id`,
+      {
+        method: "POST",
+        headers: {
+          apikey: clave,
+          "Content-Type": "application/json",
+          Prefer: "resolution=merge-duplicates,return=minimal",
+        },
+        body: JSON.stringify(filas.slice(i, i + 500)),
       },
-      body: JSON.stringify(filas),
-    },
-  );
-  if (!res.ok) throw new Error(`Supabase respondió HTTP ${res.status}: ${await res.text()}`);
+    );
+    if (!res.ok) throw new Error(`Supabase respondió HTTP ${res.status}: ${await res.text()}`);
+  }
 }
 
-const resumen: Record<string, number> = {};
-const todas = [];
+const resumen: Record<string, { reservados: number; publicos: number }> = {};
+const todas: FilaEstacionamiento[] = [];
 for (const comuna of Object.keys(COMUNAS_DPA) as Comuna[]) {
-  const filas = await descargar(comuna);
-  resumen[comuna] = filas.length;
-  todas.push(...filas);
-  await new Promise((r) => setTimeout(r, 2_000)); // cortesía con Overpass
+  const reservados = aFilas(
+    await consultar(consultaOverpass(comuna), `${comuna}/reservados`),
+    comuna,
+  );
+  await espera(2_000); // cortesía con Overpass
+  const ids = new Set(reservados.map((f) => f.osm_id));
+  const publicos = aFilasPublicas(
+    await consultar(consultaPublicos(comuna), `${comuna}/publicos`),
+    comuna,
+    ids,
+  );
+  resumen[comuna] = { reservados: reservados.length, publicos: publicos.length };
+  todas.push(...reservados, ...publicos);
+  await espera(2_000);
 }
 if (!soloContar && todas.length > 0) await upsert(todas);
 console.log(
