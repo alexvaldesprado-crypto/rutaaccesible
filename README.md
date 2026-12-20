@@ -117,6 +117,7 @@ npm run identidad -w frontend    # íconos de la PWA, favicon e imágenes WebP d
 npm run seed:osm                # antes de las evals en local: A09 y A10 usan estacionamientos reales de OSM
 npm run eval:agente             # 13 casos del agente, meta ≥ 10/13 (~US$0,15; -- --caso A09 para uno)
 MODELO_RESPUESTA=claude-haiku-5-5 npm run eval:agente   # misma eval con otro modelo de respuesta
+eval/datos/cargar.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"   # en vez de los seeds: copia de OSM
 ```
 
 ## Variables de entorno
@@ -169,6 +170,8 @@ gcloud run deploy rutaaccesible-api --image $REPO/api:$(git rev-parse --short HE
 ## Flujo de trabajo
 
 - `main` protegida: PR obligatorio, CI (**Lint, tipos y tests** + **Gitleaks**) en verde y rama al día, sin force push.
+- CI en cada PR: lint, tipos y tests; **Base de datos (RLS y RPC)**: `npm run test:db` sobre un Supabase local en el runner; imagen Docker; gitleaks.
+- **Evals en CI** (`.github/workflows/evals.yml`): corren solo cuando el PR tiene la etiqueta `evals` (~US$0,25 por corrida; para repetirlas, quitar y volver a poner la etiqueta). Usan un Supabase local con la copia de OSM de `eval/datos/` (no la base de producción) y los secretos `ANTHROPIC_API_KEY` y `VOYAGE_API_KEY`. Fallan si `eval:agente` < 10/13 o `eval:rag` < 8/10. Se ponen en los PR que tocan el agente, los prompts o el RAG.
 - Una rama y un PR por cambio, con prefijo de fase (`f0-…`, `f1-…`); commits en español con Conventional Commits.
 
 ## Qué hizo el agente y qué revisé

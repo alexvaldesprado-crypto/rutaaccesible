@@ -52,6 +52,21 @@ jobs:
       - if: failure()
         run: docker logs api || true
 
+  base:
+    name: Base de datos (RLS y RPC)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Supabase local (migraciones + seed.sql sintético)
+        run: npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - run: npm run test:db -w backend
+
   secretos:
     name: Gitleaks
     runs-on: ubuntu-latest
