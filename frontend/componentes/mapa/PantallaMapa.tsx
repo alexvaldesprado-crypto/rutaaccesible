@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CENTRO_COMUNA,
   COMUNAS,
+  dentroDelAlcance,
   NOMBRE_COMUNA,
   RADIO_INICIAL,
   RADIOS,
@@ -18,6 +19,7 @@ import {
   cargarMetro,
   COLOR_LINEA,
   masCercanas,
+  metrosEntre,
   textoLineas,
   type EstacionMetro,
   type ResultadoMetro,
@@ -28,7 +30,14 @@ import {
   type FalloBusqueda,
   type RespuestaBusqueda,
 } from "@/lib/plazas";
-import { obtenerUbicacion, type Ubicacion } from "@/lib/ubicacion";
+import {
+  obtenerUbicacion,
+  seguirUbicacion,
+  UMBRAL_NUEVA_BUSQUEDA_M,
+  type Seguir,
+  type Ubicacion,
+} from "@/lib/ubicacion";
+import { useSeguimiento } from "@/lib/useSeguimiento";
 import { EsqueletoLista, ListaPlazas } from "./ListaPlazas";
 import { Mapa } from "./Mapa";
 
@@ -44,7 +53,7 @@ type FaseMetro =
 
 type Fase =
   | { tipo: "ubicando" }
-  | { tipo: "sin_gps"; motivo: Exclude<Ubicacion, { ok: true }>["motivo"] }
+  | { tipo: "sin_gps"; motivo: MotivoSinGps }
   | { tipo: "cargando"; previa: RespuestaBusqueda | null }
   | { tipo: "listo"; datos: RespuestaBusqueda; guardadoEl: string | null }
   | { tipo: "error"; fallo: FalloBusqueda };
@@ -56,6 +65,8 @@ export interface DependenciasMapa {
   leer: typeof leerUltimo;
   /** Red de Metro (GET /api/metro); opcional para no romper dobles de prueba antiguos. */
   metro?: () => Promise<ResultadoMetro>;
+  /** Ubicación en vivo (watchPosition); opcional: sin ella, la ubicación se pide una vez. */
+  seguir?: Seguir;
 }
 
 const REALES: DependenciasMapa = {
@@ -64,12 +75,25 @@ const REALES: DependenciasMapa = {
   guardar: guardarUltimo,
   leer: leerUltimo,
   metro: cargarMetro,
+  seguir: seguirUbicacion,
 };
 
-const MOTIVO_SIN_GPS = {
+type MotivoSinGps = Exclude<Ubicacion, { ok: true }>["motivo"];
+
+const MOTIVO_SIN_GPS: Record<MotivoSinGps, string> = {
   denegada: "No tenemos permiso para usar tu ubicación.",
   no_disponible: "No pudimos obtener tu ubicación.",
   fuera_de_alcance: "Estás fuera de las 4 comunas que cubrimos por ahora.",
+};
+
+/** Qué puede hacer la persona según por qué no hubo ubicación. */
+const AYUDA_SIN_GPS: Record<MotivoSinGps, string> = {
+  denegada:
+    "Para permitirla en Chrome, toca el ícono junto a la dirección, luego Permisos → Ubicación → Permitir. En iPhone: Ajustes → Privacidad → Localización. Después toca «Usar mi ubicación».",
+  no_disponible:
+    "Revisa que la ubicación del teléfono esté activada; al aire libre el GPS responde más rápido.",
+  fuera_de_alcance:
+    "Cuando estés en Santiago Centro, Providencia, Las Condes o Ñuñoa, toca «Usar mi ubicación». Mientras, puedes buscar desde un lugar conocido de cada comuna.",
 };
 
 const TEXTO_FALLO: Record<FalloBusqueda, string> = {
@@ -89,9 +113,13 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
   const [fase, setFase] = useState<Fase>({ tipo: "ubicando" });
   const [origen, setOrigen] = useState<Origen | null>(null);
   const [usuario, setUsuario] = useState<Punto | null>(null);
+  const [precision, setPrecision] = useState<number | null>(null);
   const [radio, setRadio] = useState<Radio>(RADIO_INICIAL);
   const [comuna, setComuna] = useState<Comuna | "">("");
   const pedido = useRef(0);
+  // Reintento de ubicación pedido con el botón «Usar mi ubicación».
+  const [ubicando, setUbicando] = useState(false);
+  const [sinUbicacion, setSinUbicacion] = useState<MotivoSinGps | null>(null);
   const [metro, setMetro] = useState<FaseMetro>({ tipo: "apagado" });
   // Incluir estacionamientos de uso público (no verificados). La búsqueda lee la referencia.
   const [conPublicos, setConPublicos] = useState(true);
@@ -158,6 +186,52 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
     };
   }, [deps, buscar]);
 
+  // Ubicación en vivo: mueve el punto azul y recalcula distancias en el teléfono con la
+  // ubicación exacta; al servidor solo se vuelve a preguntar (redondeado) tras moverse 200 m.
+  useSeguimiento(deps.seguir, usuario !== null, (p) => {
+    const punto = { lat: p.lat, lng: p.lng };
+    setUsuario(punto);
+    setPrecision(p.precision_m);
+    if (
+      origen?.tipo === "usuario" &&
+      fase.tipo !== "cargando" &&
+      dentroDelAlcance(p.lat, p.lng) &&
+      metrosEntre(punto, origen.punto) > UMBRAL_NUEVA_BUSQUEDA_M
+    ) {
+      const o: Origen = { tipo: "usuario", punto };
+      setOrigen(o);
+      void buscar(o, radio, comuna);
+    }
+  });
+
+  /** Vuelve a pedir la ubicación (p. ej., tras dar el permiso) y busca desde ella. */
+  const usarMiUbicacion = async () => {
+    setUbicando(true);
+    setSinUbicacion(null);
+    const u = await deps.ubicar();
+    setUbicando(false);
+    if (!u.ok) {
+      if (origen) setSinUbicacion(u.motivo);
+      else setFase({ tipo: "sin_gps", motivo: u.motivo });
+      return;
+    }
+    const o: Origen = { tipo: "usuario", punto: { lat: u.lat, lng: u.lng } };
+    setUsuario(o.punto);
+    setOrigen(o);
+    void buscar(o, radio, comuna);
+  };
+  const botonUbicacion = (
+    <button
+      type="button"
+      onClick={() => void usarMiUbicacion()}
+      disabled={ubicando}
+      aria-busy={ubicando}
+      className="min-h-toque w-full rounded-md border-2 border-primario bg-fondo px-3 font-semibold text-primario disabled:opacity-60"
+    >
+      {ubicando ? "Buscando tu ubicación…" : "Usar mi ubicación"}
+    </button>
+  );
+
   const elegirZona = (valor: string) => {
     const o: Origen | null =
       valor === "usuario" && usuario
@@ -185,6 +259,15 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
   const onElegir = useCallback((id: string) => router.push(`/estacionamiento/${id}`), [router]);
 
   const datos = fase.tipo === "listo" ? fase.datos : fase.tipo === "cargando" ? fase.previa : null;
+  // Buscando desde la ubicación del usuario, la lista usa la distancia exacta y se reordena.
+  const enVivo = origen?.tipo === "usuario" && usuario !== null;
+  const lista = useMemo(() => {
+    const e = datos?.estacionamientos ?? [];
+    if (!enVivo || !usuario) return e;
+    return e
+      .map((p) => ({ ...p, distancia_m: Math.round(metrosEntre(usuario, p)) }))
+      .sort((a, b) => a.distancia_m - b.distancia_m);
+  }, [datos, enVivo, usuario]);
   const cargando = fase.tipo === "cargando" || fase.tipo === "ubicando";
   // Vacío: spec §4.1 pide "Ampliar a 1 km"; desde 1 km se ofrece el máximo.
   const ampliarA: Radio | null = radio < 1_000 ? 1_000 : radio < 3_000 ? 3_000 : null;
@@ -213,7 +296,9 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
           <h2 id="titulo-sin-gps" className="text-lg font-semibold">
             {MOTIVO_SIN_GPS[fase.motivo]}
           </h2>
-          <p className="mt-1">Elige una comuna para buscar estacionamientos:</p>
+          <p className="mt-1">{AYUDA_SIN_GPS[fase.motivo]}</p>
+          <div className="mt-3">{botonUbicacion}</div>
+          <p className="mt-3">O elige una comuna para buscar estacionamientos:</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {COMUNAS.map((c) => (
               <button
@@ -250,6 +335,12 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
               ))}
             </select>
           </label>
+          {origen.tipo === "comuna" && botonUbicacion}
+          {sinUbicacion && (
+            <p role="alert" className="rounded-md bg-superficie p-3">
+              <strong>{MOTIVO_SIN_GPS[sinUbicacion]}</strong> {AYUDA_SIN_GPS[sinUbicacion]}
+            </p>
+          )}
           <fieldset>
             <legend className="font-semibold">Radio</legend>
             <div className="mt-1 grid grid-cols-4 gap-2">
@@ -325,6 +416,7 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
           metro={metro.tipo === "listo" ? metro.estaciones : SIN_ESTACIONES}
           centro={origen?.punto ?? CENTRO_COMUNA.providencia}
           usuario={usuario}
+          precision={precision}
           plazas={datos?.estacionamientos ?? []}
           cargando={cargando}
           onElegir={onElegir}
@@ -352,7 +444,7 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
         </p>
 
         {cargando && !datos && <EsqueletoLista />}
-        {datos && datos.total > 0 && <ListaPlazas plazas={datos.estacionamientos} />}
+        {datos && datos.total > 0 && <ListaPlazas plazas={lista} />}
 
         {fase.tipo === "listo" && fase.datos.total === 0 && (
           <Image

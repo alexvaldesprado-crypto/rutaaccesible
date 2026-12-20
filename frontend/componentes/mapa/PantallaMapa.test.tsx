@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Guardado } from "@/lib/cache";
 import type { Consulta, PlazaCercana, ResultadoBusqueda } from "@/lib/plazas";
-import type { Ubicacion } from "@/lib/ubicacion";
+import type { Posicion, Ubicacion } from "@/lib/ubicacion";
 import { PantallaMapa, type DependenciasMapa } from "./PantallaMapa";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -57,7 +57,8 @@ describe("PantallaMapa", () => {
     const enlace = screen.getByRole("link", { name: /Av\. Andrés Bello 2425/ });
     expect(enlace.getAttribute("href")).toBe(`/estacionamiento/${PLAZA.id}`);
     expect(enlace.textContent).toContain("Ocupado reportado");
-    expect(enlace.textContent).toContain("a 120 m");
+    // Distancia exacta calculada en el teléfono (el servidor dio 120 m desde el punto redondeado).
+    expect(enlace.textContent).toContain("a 30 m");
     expect(d.buscar).toHaveBeenCalledWith(expect.objectContaining({ radio: 500 }));
     expect(d.guardar).toHaveBeenCalledOnce();
   });
@@ -92,6 +93,34 @@ describe("PantallaMapa", () => {
     await waitFor(() =>
       expect(d.buscar).toHaveBeenLastCalledWith(expect.objectContaining({ publicos: false })),
     );
+  });
+
+  it("en vivo: recalcula distancias al moverse y solo vuelve a buscar tras 200 m", async () => {
+    let emitir: (p: Posicion) => void = () => undefined;
+    const parar = vi.fn();
+    const d = {
+      ...deps({ resultados: [ok([PLAZA]), ok([PLAZA])] }),
+      seguir: vi.fn((cb: (p: Posicion) => void) => ((emitir = cb), parar)),
+    };
+    const { unmount } = render(<PantallaMapa deps={d} />);
+    await screen.findByText("1 estacionamiento a menos de 500 m.");
+    await waitFor(() => expect(d.seguir).toHaveBeenCalledOnce());
+    expect(d.buscar).toHaveBeenCalledTimes(1);
+
+    // Se mueve ~170 m: la lista cambia la distancia, sin otra consulta al servidor.
+    act(() => emitir({ lat: -33.416, lng: -70.6065, precision_m: 12 }));
+    const enlace = screen.getByRole("link", { name: /Av\. Andrés Bello 2425/ });
+    await waitFor(() => expect(enlace.textContent).toContain("a 180 m"));
+    expect(d.buscar).toHaveBeenCalledTimes(1);
+
+    // Se mueve ~330 m desde el punto de búsqueda: nueva consulta desde la nueva posición.
+    act(() => emitir({ lat: -33.4145, lng: -70.6065, precision_m: 10 }));
+    await waitFor(() => expect(d.buscar).toHaveBeenCalledTimes(2));
+    expect(d.buscar).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lat: -33.4145, lng: -70.6065 }),
+    );
+    unmount();
+    expect(parar).toHaveBeenCalled();
   });
 
   it("vacío: ofrece ampliar a 1 km y vuelve a buscar con ese radio", async () => {
@@ -133,6 +162,33 @@ describe("PantallaMapa", () => {
       expect.objectContaining({ lat: -33.4175, lng: -70.6065 }),
     );
     expect(screen.queryByRole("option", { name: "Mi ubicación" })).toBeNull();
+  });
+
+  it("sin permiso explica cómo darlo y «Usar mi ubicación» vuelve a pedirla", async () => {
+    const d = deps({ ubicacion: { ok: false, motivo: "denegada" } });
+    render(<PantallaMapa deps={d} />);
+    expect(await screen.findByText(/Permisos → Ubicación → Permitir/)).toBeTruthy();
+    d.ubicar.mockResolvedValueOnce({ ok: true, lat: -33.4175, lng: -70.6065 });
+    fireEvent.click(screen.getByRole("button", { name: "Usar mi ubicación" }));
+    await screen.findByText("1 estacionamiento a menos de 500 m.");
+    expect(d.ubicar).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("option", { name: "Mi ubicación" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Usar mi ubicación" })).toBeNull();
+  });
+
+  it("buscando desde una comuna, si la ubicación sigue fuera de alcance lo avisa sin borrar la lista", async () => {
+    const d = deps({ ubicacion: { ok: false, motivo: "fuera_de_alcance" } });
+    render(<PantallaMapa deps={d} />);
+    expect(
+      await screen.findByText("Estás fuera de las 4 comunas que cubrimos por ahora."),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Providencia" }));
+    await screen.findByText("1 estacionamiento a menos de 500 m.");
+    fireEvent.click(screen.getByRole("button", { name: "Usar mi ubicación" }));
+    const aviso = await screen.findByRole("alert");
+    expect(aviso.textContent).toContain("fuera de las 4 comunas");
+    expect(screen.getByText("1 estacionamiento a menos de 500 m.")).toBeTruthy();
+    expect(d.buscar).toHaveBeenCalledTimes(1);
   });
 
   it("sin red muestra el catálogo guardado con su fecha", async () => {
