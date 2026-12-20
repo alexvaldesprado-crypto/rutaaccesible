@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<title>RutaAccesible · Documento técnico</title>
+<!-- Documento técnico extendido (4–10 páginas). El informe de entrega (≤ 4 páginas) es informe.pdf.
+     Se genera con:
+     google-chrome --headless=new --no-pdf-header-footer --print-to-pdf=docs/documento_tecnico.pdf docs/documento_tecnico.html -->
+<style>
+  @page { size: A4; margin: 14mm 15mm 14mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans", "DejaVu Sans", Arial, sans-serif; font-size: 9.3pt; line-height: 1.42; color: #1d2430; margin: 0; }
+  h1 { font-size: 19pt; margin: 0; color: #0b5cad; }
+  h2 { font-size: 12pt; margin: 12px 0 5px; color: #0b5cad; border-bottom: 1.5px solid #7fd6c8; padding-bottom: 2px; break-after: avoid; }
+  h3 { font-size: 10pt; margin: 8px 0 3px; color: #0f766e; break-after: avoid; }
+  p { margin: 0 0 5px; }
+  ul, ol { margin: 0 0 5px; padding-left: 17px; }
+  li { margin: 0 0 2px; }
+  table { border-collapse: collapse; width: 100%; margin: 4px 0 7px; font-size: 8.4pt; break-inside: avoid; }
+  th, td { border: 0.6px solid #c9d3df; padding: 3px 5px; text-align: left; vertical-align: top; }
+  th { background: #eaf2fb; color: #0b3f78; font-weight: 700; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; background: #f1f4f8; padding: 0 2px; border-radius: 2px; }
+  .cabecera { border-bottom: 3px solid #0b5cad; padding-bottom: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .cabecera .meta { text-align: right; font-size: 8.3pt; color: #4a5566; }
+  .nota { font-size: 8.1pt; color: #4a5566; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .caja { border: 1px solid #c9d3df; border-left: 4px solid #0f766e; border-radius: 4px; padding: 5px 8px; background: #f8fafc; margin: 4px 0 8px; break-inside: avoid; }
+  .salto { break-before: page; }
+  svg { break-inside: avoid; }
+  svg text { font-family: "Noto Sans", "DejaVu Sans", Arial, sans-serif; }
+  .indice { columns: 2; font-size: 8.8pt; }
+</style>
+</head>
+<body>
+
+<div class="cabecera">
+  <div>
+    <h1>RutaAccesible · Documento técnico</h1>
+    <div>Funcionalidades, arquitectura, integraciones y operación</div>
+  </div>
+  <div class="meta">
+    Alex Valdés Prado · 20 de diciembre de 2026<br>
+    Versión en producción: <code>0.1.0+2055ab5</code> (más los PR #52–#54 en revisión)<br>
+    Complemento del informe de entrega (<code>informe.pdf</code>, 4 páginas)
+  </div>
+</div>
+
+<div class="caja"><b>Para qué es este documento.</b> El informe de la entrega está limitado a 4 páginas por la tarea. Este documento explica en detalle cómo funciona RutaAccesible por dentro: qué hace cada pantalla, cómo viaja un dato desde el teléfono hasta la base, qué hace el agente en cada turno, con qué servicios externos se integra y cómo se despliega, se prueba y se protege.</div>
+
+<p><b>Contenido:</b></p>
+<ol class="indice">
+  <li>Visión general</li>
+  <li>Funcionalidades por pantalla</li>
+  <li>Arquitectura general</li>
+  <li>Frontend (PWA)</li>
+  <li>Backend (API Hono)</li>
+  <li>Agente conversacional</li>
+  <li>RAG (guía normativa)</li>
+  <li>Modelo de datos</li>
+  <li>Integraciones externas</li>
+  <li>Datos: origen, carga y licencia</li>
+  <li>Seguridad y privacidad</li>
+  <li>Despliegue, CI/CD y pruebas</li>
+  <li>Costos y límites</li>
+  <li>Pendientes y evolución</li>
+</ol>
+
+<h2>1. Visión general</h2>
+<p><b>Problema.</b> En Santiago Centro, Providencia, Las Condes y Ñuñoa, los estacionamientos reservados para personas con discapacidad (Ley 20.422; OGUC art. 2.4.2) son escasos y difíciles de encontrar. Quien los necesita no sabe dónde están ni si estarán libres.</p>
+<p><b>Solución.</b> RutaAccesible es una PWA instalable con cuatro pantallas: <b>Mapa</b>, <b>Detalle</b>, <b>Guía</b> y <b>Asistente</b>.</p>
+<ul>
+  <li>Muestra los estacionamientos con un estado estimado que alimentan los reportes de la comunidad.</li>
+  <li>Lleva hasta ellos con Google Maps o Waze.</li>
+  <li>Ofrece una guía local y un asistente con voz que responde con datos verificables y citas.</li>
+</ul>
+<table>
+  <tr><th>Indicador (20-dic-2026)</th><th>Valor</th><th>Indicador</th><th>Valor</th></tr>
+  <tr><td>Estacionamientos</td><td>618 (15 reservados + 603 de uso público)</td><td>Eval del RAG (CI)</td><td>10/10 (meta ≥ 8)</td></tr>
+  <tr><td>Lugares de la guía</td><td>3.024</td><td>Eval del agente (CI)</td><td>11/13 (meta ≥ 10)</td></tr>
+  <tr><td>Estaciones de Metro</td><td>126 (L1–L6 y L4A)</td><td>Latencia p50 (primer token / turno)</td><td>1,1 s / 6,9 s</td></tr>
+  <tr><td>Fichas del RAG</td><td>18 fichas, 87 fragmentos</td><td>Costo LLM por conversación</td><td>≈ US$0,014</td></tr>
+  <tr><td>Pull requests</td><td>54 (uno por cambio)</td><td>Tests automáticos</td><td>276 backend · 112 frontend · 28 de base de datos</td></tr>
+</table>
+
+<h2>2. Funcionalidades por pantalla</h2>
+<h3>2.1 Mapa (inicio)</h3>
+<ul>
+  <li><b>Búsqueda:</b> desde la ubicación del teléfono o desde una comuna, en radios de 300 m, 500 m, 1 km o 3 km, filtrando por comuna.</li>
+  <li><b>Dos categorías de estacionamiento:</b>
+    <ul>
+      <li><b>Reservados registrados:</b> cupos PcD que figuran en OpenStreetMap.</li>
+      <li><b>De uso público:</b> malls, clínicas y edificios. Se marcan con una "P" y se presentan como «por norma debería tener al menos N cupos reservados; no verificado». N sale de la tabla de la Ley 20.422 / OGUC según los cupos totales: 1–20 → 1; 21–50 → 2; 51–200 → 3; 201–400 → 4; 401–500 → 5; más de 500 → 1 %. Si no se conocen los cupos totales, se asume el mínimo legal (1).</li>
+    </ul>
+  </li>
+  <li><b>Estado estimado</b> con forma, color y texto: libre probable (✓), ocupado reportado (✕), mal uso (!), posiblemente no existe (–) y sin datos. Un reporte vale 45 minutos; «no existe» exige 2 reportes vigentes.</li>
+  <li><b>Ubicación en vivo</b> (PR #54):
+    <ul>
+      <li>punto azul que se mueve, con un círculo de precisión y el botón «Seguirme»;</li>
+      <li>distancias exactas calculadas en el teléfono, con la lista reordenada;</li>
+      <li>nueva búsqueda al moverse más de 200 m;</li>
+      <li>el GPS se apaga al ocultar la pantalla.</li>
+    </ul>
+  </li>
+  <li><b>Capa de Metro</b> con la red completa y las estaciones cercanas al punto de búsqueda.</li>
+  <li><b>Estados de pantalla:</b> ubicando, sin GPS (permite elegir una comuna), cargando con esqueleto, vacío (ofrece ampliar el radio), error con reintento y sin red (muestra la última búsqueda guardada en IndexedDB).</li>
+</ul>
+<h3>2.2 Detalle del estacionamiento</h3>
+<ul>
+  <li><b>Información:</b> dirección, comuna, cupos o el aviso de la norma, fuente (OSM, municipal o verificada) y estado con el último reporte.</li>
+  <li><b>Cómo llegar:</b> estación de Metro a 1,5 km o menos, y enlaces profundos a Google Maps y Waze.</li>
+  <li><b>Reportar:</b> libre, ocupado, mal uso o no existe.
+    <ul>
+      <li>Pide confirmación y usa sesión anónima de Supabase (JWT).</li>
+      <li>Usa una clave de idempotencia, para que un reintento no duplique el reporte.</li>
+      <li>Permite 10 reportes por hora por usuario.</li>
+    </ul>
+  </li>
+</ul>
+<h3>2.3 Guía local (4 pestañas)</h3>
+<ul>
+  <li><b>Lugares:</b> parques (334), restaurantes y cafés (2.109), atractivos (152) y entretención (335: bares, pubs, discotecas, cines, teatros, centros culturales). Es información turística general: no se afirma accesibilidad.</li>
+  <li><b>Bencinas:</b> 94 bencineras por distancia, con enlace a Bencina en Línea (CNE) para ver los precios.</li>
+  <li><b>Tráfico:</b> de origen a destino, tiempo en auto sin tráfico (OSRM o una estimación local) y enlace a Waze para ver el tráfico real.</li>
+  <li><b>Avisos:</b> enlaces a fuentes oficiales (Transporte Informa, restricción vehicular del MTT, CEAD y las 4 municipalidades).</li>
+</ul>
+<h3>2.4 Asistente</h3>
+<ul>
+  <li><b>Conversación:</b> chat en streaming. Muestra la herramienta usada y las citas de la guía, y usa el vocabulario de la app: «estacionamiento» para el lugar reservado y «plaza» solo para el espacio público.</li>
+  <li><b>Voz:</b> dictado con Web Speech (termina tras 4 s de silencio, tope de 30 s) y lectura en voz alta.</li>
+  <li><b>Reportes:</b> el asistente puede proponer uno, pero solo se guarda si la persona toca «Confirmar» en la tarjeta.</li>
+  <li><b>Evaluador:</b> revisa cada respuesta; si reprueba, la UI la reemplaza por una versión regenerada.</li>
+</ul>
+
+<h2>3. Arquitectura general</h2>
+<svg viewBox="0 0 760 330" width="100%" role="img" aria-label="Diagrama de arquitectura">
+  <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5566"/></marker></defs>
+  <style>
+    .b{fill:#f8fafc;stroke:#0b5cad;stroke-width:1.3;rx:6}.g{fill:#eef9f7;stroke:#0f766e;stroke-width:1.3;rx:6}.e{fill:#fff7ea;stroke:#b7791f;stroke-width:1.2;rx:6}
+    .t{font-size:11px;font-weight:700;fill:#0b3f78}.s{font-size:9px;fill:#1d2430}
+    .l{stroke:#4a5566;stroke-width:1.1;fill:none;marker-end:url(#f)}.ld{stroke:#4a5566;stroke-width:1.1;fill:none;stroke-dasharray:4 3;marker-end:url(#f)}
+  </style>
+  <rect class="b" x="8" y="10" width="190" height="112"/>
+  <text class="t" x="18" y="28">Teléfono · PWA</text>
+  <text class="s" x="18" y="44">Next.js 16 + React 19 (Vercel)</text>
+  <text class="s" x="18" y="57">Mapa · Detalle · Guía · Asistente</text>
+  <text class="s" x="18" y="70">MapLibre + teselas OpenFreeMap</text>
+  <text class="s" x="18" y="83">Voz: Web Speech API</text>
+  <text class="s" x="18" y="96">Service Worker v2 + IndexedDB</text>
+  <text class="s" x="18" y="109">GPS en vivo (exacta solo aquí)</text>
+  <rect class="b" x="262" y="10" width="236" height="200"/>
+  <text class="t" x="272" y="28">API Hono · Vercel Functions (gru1)</text>
+  <text class="s" x="272" y="43">Zod en toda entrada y salida · rate limit · CSP/HSTS</text>
+  <text class="s" x="272" y="56">/api/estacionamientos · /reportes · /metro</text>
+  <text class="s" x="272" y="69">/api/lugares · /bencineras · /trafico</text>
+  <text class="s" x="272" y="82">/api/rag/ask · /api/chat (SSE) · /agent/confirm</text>
+  <rect class="g" x="272" y="92" width="216" height="110"/>
+  <text class="t" x="280" y="108" style="fill:#0f766e">Agente (máx. 4 iteraciones, 20 s)</text>
+  <text class="s" x="280" y="122">1. Router de intención · Haiku 5.5</text>
+  <text class="s" x="280" y="135">2. Respuesta con tools · Sonnet 5.5</text>
+  <text class="s" x="290" y="147">buscar_estacionamientos · buscar_lugares</text>
+  <text class="s" x="290" y="159">buscar_metro · consultar_trafico</text>
+  <text class="s" x="290" y="171">consultar_guia · reportar_estado (propuesta)</text>
+  <text class="s" x="280" y="184">3. Evaluador · Haiku 5.5 (1 regeneración)</text>
+  <text class="s" x="280" y="196">Datos externos en &lt;datos_externos&gt;</text>
+  <rect class="b" x="560" y="10" width="192" height="104"/>
+  <text class="t" x="570" y="28">Supabase (São Paulo)</text>
+  <text class="s" x="570" y="43">Postgres + PostGIS + pgvector</text>
+  <text class="s" x="570" y="56">estacionamientos · reportes · lugares</text>
+  <text class="s" x="570" y="69">estaciones_metro · fragmentos_rag</text>
+  <text class="s" x="570" y="82">RLS en todas las tablas; RPC solo</text>
+  <text class="s" x="570" y="95">service_role; Auth anónima (JWT)</text>
+  <rect class="b" x="560" y="124" width="170" height="58"/>
+  <text class="t" x="570" y="141">Upstash Redis</text>
+  <text class="s" x="570" y="156">Memoria de sesión · rate limit</text>
+  <text class="s" x="570" y="169">Propuestas (token, TTL 5 min)</text>
+  <rect class="e" x="262" y="240" width="112" height="76"/>
+  <text class="t" x="270" y="257" style="fill:#8a5a00">Anthropic</text>
+  <text class="s" x="270" y="271">Haiku 5.5 / Sonnet 5.5</text>
+  <text class="s" x="270" y="284">Prompt caching</text>
+  <text class="s" x="270" y="297">Tope de gasto</text>
+  <rect class="e" x="386" y="240" width="112" height="76"/>
+  <text class="t" x="394" y="257" style="fill:#8a5a00">Voyage AI</text>
+  <text class="s" x="394" y="271">voyage-4, 1.024 dim.</text>
+  <text class="s" x="394" y="284">document / query</text>
+  <rect class="e" x="510" y="240" width="112" height="76"/>
+  <text class="t" x="518" y="257" style="fill:#8a5a00">OSRM</text>
+  <text class="s" x="518" y="271">Ruta sin tráfico</text>
+  <text class="s" x="518" y="284">+ estimación local</text>
+  <rect class="e" x="634" y="240" width="118" height="76"/>
+  <text class="t" x="642" y="257" style="fill:#8a5a00">OpenStreetMap</text>
+  <text class="s" x="642" y="271">Overpass → seeds</text>
+  <text class="s" x="642" y="284">manuales (osm,</text>
+  <text class="s" x="642" y="297">lugares, metro)</text>
+  <rect class="e" x="8" y="160" width="190" height="66"/>
+  <text class="t" x="18" y="177" style="fill:#8a5a00">Enlaces externos</text>
+  <text class="s" x="18" y="191">Google Maps · Waze (deep links)</text>
+  <text class="s" x="18" y="204">Bencina en Línea · Transporte Informa</text>
+  <text class="s" x="18" y="217">MTT · CEAD · municipalidades</text>
+  <rect class="e" x="8" y="246" width="190" height="62"/>
+  <text class="t" x="18" y="263" style="fill:#8a5a00">GitHub Actions (CI)</text>
+  <text class="s" x="18" y="277">Lint, tipos, tests · RLS con Supabase local</text>
+  <text class="s" x="18" y="290">Docker · gitleaks · evals (etiqueta)</text>
+  <path class="l" d="M198,60 L262,60"/><text class="s" x="203" y="54">HTTPS /api</text>
+  <path class="l" d="M498,55 L560,55"/><path class="l" d="M498,150 L560,150"/>
+  <path class="l" d="M330,210 L318,240"/><path class="l" d="M420,210 L440,240"/><path class="l" d="M480,210 L560,240"/>
+  <path class="ld" d="M742,240 L742,114"/><path class="ld" d="M103,122 L103,160"/>
+</svg>
+<p class="nota">Las flechas continuas son llamadas en tiempo real; las discontinuas, la carga manual de datos de OSM y los enlaces que abre el teléfono.</p>
+<h3>Principios de diseño</h3>
+<ul>
+  <li><b>MVP primero, con simplificaciones reversibles</b> (ADR-12): auth anónima, seeds manuales y logs JSON. Cada una puede reemplazarse sin cambiar los contratos de la API ni el modelo de datos.</li>
+  <li><b>Un solo lenguaje:</b> TypeScript estricto en el frontend, el backend, los scripts y las evals, en un monorepo con npm workspaces.</li>
+  <li><b>Contratos validados con Zod</b> en toda entrada, en la salida de cada tool y en la salida estructurada del LLM.</li>
+  <li><b>Autorización en el código</b>, nunca confiada al modelo: RLS, JWT verificado y escritura solo tras confirmación humana.</li>
+  <li><b>Mismo origen:</b> el navegador solo habla con <code>rutaaccesible-web</code>; Next reescribe <code>/api/*</code> hacia la API. No hace falta CORS y la CSP puede ser estricta.</li>
+</ul>
+
+<h2>4. Frontend (PWA)</h2>
+<table>
+  <tr><th style="width:24%">Pieza</th><th>Detalle</th></tr>
+  <tr><td>Framework</td><td>Next.js 16 (App Router) y React 19, TypeScript estricto y Tailwind 4 con design tokens propios (<code>docs/vibe.md</code>). Rutas: <code>/</code> (Mapa), <code>/estacionamiento/[id]</code>, <code>/guia</code> y <code>/asistente</code>.</td></tr>
+  <tr><td>Mapa</td><td>MapLibre GL JS con el estilo público de OpenFreeMap (sin clave). Marcadores HTML accesibles, con forma y texto. El punto del usuario va en un marcador propio y la precisión del GPS en una capa GeoJSON.</td></tr>
+  <tr><td>Ubicación</td><td><code>lib/ubicacion.ts</code>: <code>obtenerUbicacion</code> (una vez) y <code>seguirUbicacion</code> (<code>watchPosition</code> de alta precisión). El hook <code>useSeguimiento</code> detiene el GPS con <code>visibilitychange</code>. <code>redondear()</code> deja 3 decimales antes de cualquier envío.</td></tr>
+  <tr><td>Datos sin red</td><td><b>Service Worker v2:</b> páginas visitadas, estáticos e imágenes. <b>IndexedDB:</b> la última búsqueda de estacionamientos. Las teselas del mapa no se guardan.</td></tr>
+  <tr><td>Asistente</td><td>Cliente SSE con <code>fetch</code> y <code>ReadableStream</code>: eventos <code>token</code>, <code>tool</code>, <code>confirmacion</code>, <code>evaluacion</code> y <code>fin</code>. La tarjeta de confirmación llama a <code>/api/agent/confirm</code>. La voz usa <code>SpeechRecognition</code> y <code>speechSynthesis</code>.</td></tr>
+  <tr><td>Accesibilidad</td><td>WCAG 2.2 AA: landmarks, <code>aria-busy</code> y <code>aria-pressed</code>, pestañas WAI-ARIA con flechas, foco visible, objetivos de 44 px o más, estado que no depende del color y textos en español de Chile.</td></tr>
+  <tr><td>Seguridad web</td><td>CSP (<code>lib/seguridad.ts</code>), HSTS con preload, Permissions-Policy (solo geolocalización y micrófono propios), <code>X-Frame-Options: DENY</code>, nosniff y Referrer-Policy.</td></tr>
+  <tr><td>Instalación</td><td>Manifest con <code>standalone</code>, <code>es-CL</code> e íconos de 192 px, 512 px y maskable, más <code>apple-touch-icon</code>. Chrome reporta 0 errores de instalabilidad.</td></tr>
+</table>
+
+<h2>5. Backend (API Hono)</h2>
+<p>Hono sobre Vercel Functions (Fluid compute, región <code>gru1</code>, São Paulo). El mismo código corre con <code>@hono/node-server</code> en <code>backend/Dockerfile</code>. Está organizado por dominio en <code>backend/src/</code>: <code>estacionamientos</code>, <code>reportes</code>, <code>guia</code>, <code>lugares</code>, <code>metro</code>, <code>rag</code>, <code>agente</code>, <code>tools</code>, <code>llm</code>, <code>auth</code>, <code>limite</code> y <code>health</code>. Las dependencias se inyectan en <code>crear-app.ts</code>, de modo que los tests usan dobles en memoria.</p>
+<table>
+  <tr><th>Endpoint</th><th>Auth</th><th>Qué hace</th><th>Límite</th></tr>
+  <tr><td><code>GET /api/health</code></td><td>—</td><td>Estado de db, redis y llm, con la versión y el commit</td><td>—</td></tr>
+  <tr><td><code>GET /api/estacionamientos</code></td><td>—</td><td><code>lat, lng, radio, comuna, publicos</code> → lista con estado estimado, categoría y cupos (RPC PostGIS)</td><td>20/min por IP</td></tr>
+  <tr><td><code>GET /api/estacionamientos/:id</code></td><td>—</td><td>Detalle y resumen de reportes vigentes, sin datos de usuarios</td><td>20/min por IP</td></tr>
+  <tr><td><code>POST /api/reportes</code></td><td>JWT</td><td><code>{estacionamiento_id, estado, idempotency_key}</code>; 201 si es nuevo, 200 si es un reintento</td><td>10/h por usuario</td></tr>
+  <tr><td><code>GET /api/metro</code></td><td>—</td><td>Red completa; caché de 1 día en la CDN</td><td>20/min por IP</td></tr>
+  <tr><td><code>GET /api/lugares</code> · <code>/bencineras</code> · <code>/trafico</code></td><td>—</td><td>Pestañas de la Guía (tipo, radio de hasta 3 km; OSRM con respaldo local)</td><td>20/min por IP</td></tr>
+  <tr><td><code>POST /api/rag/ask</code></td><td>—</td><td><code>{pregunta}</code> → <code>{respuesta, citas[]}</code></td><td>Límite del chat</td></tr>
+  <tr><td><code>POST /api/chat</code></td><td>JWT opcional</td><td>Turno del agente con respuesta SSE</td><td>10/min y 100/día</td></tr>
+  <tr><td><code>POST /api/agent/confirm</code></td><td>JWT</td><td><code>{sesion_id, token, decision}</code>: único punto donde una propuesta se vuelve reporte</td><td>10/h por usuario</td></tr>
+</table>
+<p><b>Convenciones:</b></p>
+<ul>
+  <li>Los errores son tipados (<code>{ok:false, error:{codigo, mensaje}}</code>) y nunca incluyen un stack trace.</li>
+  <li>Toda llamada externa tiene timeout y reintenta con backoff y jitter, solo en 429 y 5xx.</li>
+  <li>Los logs son JSON estructurados con tokens, latencia y costo estimado por turno, y las coordenadas van redondeadas.</li>
+</ul>
+
+<h2>6. Agente conversacional</h2>
+<h3>6.1 Flujo de un turno (<code>POST /api/chat</code>)</h3>
+<ol>
+  <li><b>Entrada.</b> Llegan <code>sesion_id</code>, el mensaje (hasta 1.000 caracteres) y la ubicación redondeada. El JWT es opcional; sin él no se pueden proponer reportes. Se aplican los límites de 10 por minuto y 100 por día.</li>
+  <li><b>Router</b> (Haiku 5.5, prompt <code>02_especificacion.md</code>). Clasifica la intención en estacionamiento, lugar, bencina, tráfico, guía, reporte, charla o fuera de alcance. Así se ajusta qué tools se ofrecen.</li>
+  <li><b>Respuesta</b> (Sonnet 5.5, prompt <code>01_system.md</code>).
+    <ul>
+      <li>Recibe el historial de la memoria y la etiqueta <code>&lt;contexto ubicacion_aproximada=… sesion=…/&gt;</code>.</li>
+      <li>Emite tokens por SSE y llama tools en un máximo de <b>4 iteraciones</b>.</li>
+      <li>Cada llamada al LLM tiene un timeout de 20 s y un <code>max_tokens</code> acotado (2.048).</li>
+      <li>Usa prompt caching sobre el system y las tools, y sobre la cola del turno.</li>
+    </ul>
+  </li>
+  <li><b>Tools.</b> Se ejecutan en el backend con entrada y salida validadas por Zod. El resultado vuelve al modelo dentro de <code>&lt;datos_externos fuente="…"&gt;</code>.</li>
+  <li><b>Evaluador</b> (Haiku 5.5, prompt <code>06_evaluacion.md</code>). Revisa respaldo, inyección, confirmación, alcance, estado estimado, vocabulario, forma y límites de los datos. Si reprueba, se regenera una vez y la UI reemplaza el texto (evento <code>evaluacion</code>).</li>
+  <li><b>Memoria</b> en Redis, con TTL de 24 h. Guarda el texto del turno, las tools usadas y los estacionamientos mostrados (id y dirección), para resolver referencias como «el primero». Un turno reprobado no entra.</li>
+</ol>
+<h3>6.2 Tools</h3>
+<table>
+  <tr><th>Tool</th><th>Entrada</th><th>Salida</th><th>Tipo</th></tr>
+  <tr><td><code>buscar_estacionamientos</code></td><td>lat, lng, radio_m ≤ 3.000, comuna?</td><td><code>estacionamientos</code> (reservados, máx. 8) y <code>publicos</code> (máx. 5, con <code>cupos_exigidos_por_norma</code>)</td><td>Lectura</td></tr>
+  <tr><td><code>buscar_lugares</code></td><td>tipo (parque, restaurante, atractivo, entretención, bencinera), lat, lng, radio_m</td><td>Lista por distancia (OSM)</td><td>Lectura</td></tr>
+  <tr><td><code>buscar_metro</code></td><td>lat, lng</td><td>Estaciones cercanas con líneas y distancia</td><td>Lectura</td></tr>
+  <tr><td><code>consultar_trafico</code></td><td>origen y destino (coordenadas)</td><td>Minutos sin tráfico, km, fuente (OSRM o estimación) y enlace a Waze</td><td>Lectura</td></tr>
+  <tr><td><code>consultar_guia</code></td><td>pregunta</td><td>Fragmentos del RAG con slug, título y URL</td><td>Lectura</td></tr>
+  <tr><td><code>reportar_estado</code></td><td>estacionamiento_id, estado</td><td><code>{requiere_confirmacion: true, token}</code></td><td>Escritura diferida</td></tr>
+</table>
+<div class="caja"><b>Escritura con confirmación humana.</b> <code>reportar_estado</code> <u>nunca</u> escribe en la base. Crea una propuesta en Redis con un token de un solo uso que vence en 5 minutos. La UI muestra una tarjeta con «Confirmar» o «Cancelar», y la escritura ocurre exclusivamente en <code>POST /api/agent/confirm</code>. Ese endpoint verifica el JWT, la sesión y el token y luego lo consume. Así, una instrucción escondida en un nombre de lugar o en una dirección no puede crear un reporte.</div>
+<h3>6.3 Prompts versionados (<code>prompts/</code>)</h3>
+<p>Son seis archivos con cabecera <code>version</code> y <code>fecha</code>, que se cargan desde el disco y nunca van inline:</p>
+<ul>
+  <li><code>01_system</code> (v0.7.0): identidad, reglas y uso de cada tool.</li>
+  <li><code>02_especificacion</code>: router.</li>
+  <li><code>03_contenido</code>: respuesta del RAG con citas.</li>
+  <li><code>04_interfaz</code>: microcopy de la interfaz.</li>
+  <li><code>05_codigo</code>: convenciones para el agente de código.</li>
+  <li><code>06_evaluacion</code> (v0.6.0): evaluador y juez.</li>
+</ul>
+<p>Todo cambio de prompt se mide con las evals antes del merge.</p>
+
+<h2>7. RAG (guía normativa)</h2>
+<ul>
+  <li><b>Corpus:</b> 18 fichas en Markdown (<code>rag/documentos/</code>) con fuentes públicas: Ley 20.422, OGUC 2.4.2, multas de tránsito (Ley 21.201), credencial RND, ordenanzas de las 4 comunas, guías (acompañante, transporte, ruta accesible) y lugares.</li>
+  <li><b>Ingesta</b> (<code>npm run rag:ingest</code>): divide por encabezados (87 fragmentos) y genera embeddings Voyage <code>voyage-4</code> de 1.024 dimensiones con <code>input_type: document</code>. Solo reindexa las fichas que cambiaron (hash) y deja la carga en <code>fragmentos_rag</code> (pgvector).</li>
+  <li><b>Búsqueda híbrida:</b> embebe la pregunta con <code>input_type: query</code> y busca por similitud vectorial y por texto completo en español. Los dos rankings se fusionan con <b>RRF</b>. Los embeddings de las preguntas se guardan en caché.</li>
+  <li><b>Respuesta:</b> Sonnet responde con citas (título y URL); el endpoint valida el JSON con Zod. Si Voyage falla, la búsqueda cae a texto completo.</li>
+</ul>
+
+<h2>8. Modelo de datos (Supabase)</h2>
+<table>
+  <tr><th>Tabla</th><th>Contenido</th><th>Acceso</th></tr>
+  <tr><td><code>estacionamientos</code></td><td>Ubicación (geography), dirección, <code>capacidad</code>, <code>categoria</code> (reservado / público), <code>cupos_totales</code>, fuente y verificado</td><td>Lectura pública; escritura solo con service_role</td></tr>
+  <tr><td><code>reportes</code></td><td>Estacionamiento, usuario anónimo, estado, fecha, vencimiento (45 min) e idempotencia</td><td>Insert solo con <code>auth.uid() = usuario_id</code>; anon no ve nada</td></tr>
+  <tr><td><code>lugares</code></td><td>OSM: tipo, nombre, comuna y ubicación</td><td>Lectura pública</td></tr>
+  <tr><td><code>estaciones_metro</code></td><td>Nombre, líneas y ubicación</td><td>Lectura pública</td></tr>
+  <tr><td><code>documentos_rag</code> · <code>fragmentos_rag</code></td><td>Fichas, hash, fragmentos, <code>vector(1024)</code> y <code>tsvector</code></td><td>Lectura pública</td></tr>
+  <tr><td><code>bencineras</code> · <code>avisos</code></td><td>Creadas para la ingesta CNE / CEAD (vacías: pendiente)</td><td>Lectura pública</td></tr>
+</table>
+<p><b>RPC</b> (<code>security definer</code>, solo <code>service_role</code>):</p>
+<ul>
+  <li><code>buscar_estacionamientos</code>: distancia PostGIS, estado estimado por reportes vigentes y filtro <code>solo_reservados</code>.</li>
+  <li><code>detalle_estacionamiento</code>.</li>
+  <li><code>buscar_lugares</code>.</li>
+  <li><code>buscar_fragmentos</code>: búsqueda híbrida.</li>
+</ul>
+<p>Hay 8 migraciones versionadas en <code>supabase/migrations/</code>. El <code>seed.sql</code> trae solo datos sintéticos.</p>
+
+<h2>9. Integraciones externas</h2>
+<table>
+  <tr><th style="width:14%">Servicio</th><th style="width:22%">Para qué</th><th>Cómo se integra</th><th style="width:20%">Variables / costo</th></tr>
+  <tr><td>Vercel</td><td>Hosting de la PWA y de la API</td><td>Dos proyectos (<code>rutaaccesible-web</code>, <code>rutaaccesible-api</code>), despliegue automático en cada merge a <code>main</code> y preview por PR. La web reescribe <code>/api/*</code> hacia la API.</td><td><code>BACKEND_URL</code> · plan Hobby</td></tr>
+  <tr><td>Supabase</td><td>Postgres, PostGIS, pgvector y Auth</td><td>El backend usa REST y RPC con la clave secreta (<code>sb_secret_…</code>), solo en el servidor. El frontend usa la clave pública para la sesión anónima. El JWT se verifica contra el JWKS (ES256).</td><td><code>SUPABASE_URL</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, <code>NEXT_PUBLIC_SUPABASE_*</code> · gratis</td></tr>
+  <tr><td>Upstash Redis</td><td>Memoria, rate limit y propuestas</td><td><code>@upstash/redis</code> y <code>@upstash/ratelimit</code> (ventana deslizante). Sin variables se usa un modo en memoria (tests y CI).</td><td><code>UPSTASH_REDIS_REST_*</code> · gratis (500 mil comandos al mes)</td></tr>
+  <tr><td>Anthropic</td><td>Router, respuesta, evaluador, RAG y juez de evals</td><td>SDK TypeScript con streaming, tool use y prompt caching; timeout de 20 s y reintentos. Los modelos se configuran por variable de entorno.</td><td><code>ANTHROPIC_API_KEY</code>, <code>MODELO_*</code> · ≈ US$0,014 por conversación, con tope de gasto mensual</td></tr>
+  <tr><td>Voyage AI</td><td>Embeddings del RAG</td><td>API REST; <code>document</code> al indexar y <code>query</code> al buscar, con caché y respaldo a texto completo.</td><td><code>VOYAGE_API_KEY</code> · capa gratuita</td></tr>
+  <tr><td>OpenStreetMap / Overpass</td><td>Estacionamientos, lugares y Metro</td><td>Scripts <code>seed:osm</code>, <code>seed:lugares</code> y <code>seed:metro</code> con consultas por código DPA de comuna, 2 instancias × 3 vueltas. Copia en <code>eval/datos/</code> para el CI.</td><td>Sin clave · licencia ODbL</td></tr>
+  <tr><td>OpenFreeMap</td><td>Mapa base</td><td>Estilo público <code>liberty</code>; el worker de MapLibre se sirve desde el propio dominio (CSP).</td><td>Sin clave · gratis</td></tr>
+  <tr><td>OSRM</td><td>Tiempo de viaje</td><td>API pública de ruteo en auto; si falla, una estimación local por distancia y velocidad.</td><td>Sin clave · gratis</td></tr>
+  <tr><td>Google Maps · Waze</td><td>Navegación y tráfico real</td><td>Solo enlaces profundos con coordenadas: no se usa su API ni se guarda contenido.</td><td>—</td></tr>
+  <tr><td>Fuentes oficiales</td><td>Precios de bencina y avisos</td><td>Enlaces a Bencina en Línea (CNE), Transporte Informa, MTT, CEAD y las municipalidades.</td><td>—</td></tr>
+  <tr><td>GitHub</td><td>Repo, PRs y CI</td><td><code>main</code> protegida; Actions con secretos <code>ANTHROPIC_API_KEY</code> y <code>VOYAGE_API_KEY</code>, usados solo para las evals.</td><td>Gratis</td></tr>
+</table>
+
+<h2>10. Datos: origen, carga y licencia</h2>
+<ul>
+  <li><b>Estacionamientos</b> (<code>seed:osm</code>):
+    <ul>
+      <li><b>Reservados:</b> <code>parking_space=disabled</code>, o parkings con <code>capacity:disabled</code>.</li>
+      <li><b>De uso público:</b> <code>amenity=parking</code> sin cupos registrados, excluyendo los de acceso privado, de residentes o de empleados y los de calle. Se cargan con <code>categoria='publico'</code> y <code>capacidad</code> igual al mínimo legal.</li>
+      <li><b>Por comuna:</b> Santiago 1 + 161, Providencia 3 + 132, Las Condes 3 + 196 y Ñuñoa 8 + 114.</li>
+    </ul>
+  </li>
+  <li><b>Lugares</b> (<code>seed:lugares</code>): parques, restaurantes y cafés, atractivos turísticos, entretención y bencineras. Se descartan los de acceso privado o sin nombre.</li>
+  <li><b>Metro</b> (<code>seed:metro</code>): estaciones de las líneas en operación. La L7 se agregará cuando abra.</li>
+  <li><b>Actualización:</b> manual. Los scripts hacen upsert por <code>osm_id</code>. La ingesta programada (Cron) es un pendiente declarado.</li>
+  <li><b>Licencia y otras fuentes:</b> © OpenStreetMap contributors (ODbL), con atribución en el mapa. No se usa Google Places, así que no hay contenido de terceros guardado.</li>
+</ul>
+
+<h2>11. Seguridad y privacidad</h2>
+<table>
+  <tr><th style="width:24%">Riesgo</th><th>Control</th></tr>
+  <tr><td>Fuga de secretos</td><td>Solo variables de entorno (Vercel y GitHub Secrets), <code>.env*</code> en <code>.gitignore</code> y <code>.env.example</code> vacío. gitleaks corre en cada PR y en todo el historial; 2 falsos positivos documentados en <code>.gitleaksignore</code>.</td></tr>
+  <tr><td>Acceso indebido a datos</td><td>RLS en todas las tablas, RPC solo para <code>service_role</code> (en el backend) y JWT verificado. En producción, una escritura anónima da 401 y anon no ve reportes. 28 tests de base de datos en CI.</td></tr>
+  <tr><td>Inyección de prompts</td><td>Datos externos dentro de <code>&lt;datos_externos&gt;</code>, con una regla del system prompt que los declara información y no órdenes. El evaluador busca inyecciones y hay 2 casos en las evals.</td></tr>
+  <tr><td>Acciones no autorizadas del agente</td><td>Escritura diferida con token de un uso (5 min) y confirmación humana en la UI. La autorización está en el código, no en el modelo.</td></tr>
+  <tr><td>Privacidad de la ubicación</td><td>La exacta solo vive en el teléfono. Al LLM, a los logs y a las URLs llega con 3 decimales (~100 m). No hay datos personales en URLs y los datos de prueba son sintéticos.</td></tr>
+  <tr><td>Abuso y costos</td><td>Rate limit por IP y por usuario, radio máximo de 3 km, solo 4 comunas, <code>max_tokens</code> acotado, 4 iteraciones y tope de gasto en Anthropic.</td></tr>
+  <tr><td>Web</td><td>CSP, HSTS de 2 años con preload, Permissions-Policy, <code>X-Frame-Options: DENY</code>, nosniff y Referrer-Policy. Errores sin stack trace.</td></tr>
+</table>
+
+<h2>12. Despliegue, CI/CD y pruebas</h2>
+<ul>
+  <li><b>Flujo de cambios:</b> una rama y un PR por cambio, con prefijo de fase (<code>f0-…</code> a <code>f4-…</code>), y commits en español con Conventional Commits. <code>main</code> está protegida.</li>
+  <li><b>Plantilla de cada PR:</b> «qué hizo el agente / qué reviso yo / cómo se probó». Tras el merge, Vercel despliega y se verifica en la URL de producción.</li>
+  <li><b>CI en cada PR</b> (<code>ci.yml</code>):
+    <ol>
+      <li>lint, tipos y tests (Vitest);</li>
+      <li><b>Base de datos (RLS y RPC)</b>: Supabase local en el runner y <code>test:db</code>;</li>
+      <li>construcción de la imagen Docker y prueba de humo;</li>
+      <li>gitleaks.</li>
+    </ol>
+  </li>
+  <li><b>Evals</b> (<code>evals.yml</code>):
+    <ul>
+      <li>corren solo al poner la etiqueta <code>evals</code>;</li>
+      <li>usan Supabase local y la copia de OSM, nunca la base de producción;</li>
+      <li>fallan bajo la meta: agente ≥ 10/13, RAG ≥ 8/10.</li>
+    </ul>
+  </li>
+  <li><b>Evals del agente:</b> 13 casos que cubren intención, tools, parámetros, confirmación de reportes, no escribir sin permiso y 2 inyecciones. Un juez (Haiku) evalúa cada respuesta contra su criterio. En RAG hay 10 preguntas con la respuesta y el documento esperados.</li>
+  <li><b>Plan B:</b> <code>backend/Dockerfile</code> en 3 etapas, con usuario no root y sin <code>.env</code>. Está documentado para Cloud Run con <code>--min-instances 0</code>.</li>
+  <li><b>Checklist de producción:</b> en <code>docs/checklist_produccion.md</code>; 7 de 9 puntos verificados y los otros 2 quedan para Alex.</li>
+</ul>
+
+<h2>13. Costos y límites</h2>
+<table>
+  <tr><th>Concepto</th><th>Valor</th></tr>
+  <tr><td>Conversación con el asistente (Sonnet + Haiku, con caching)</td><td>≈ US$0,014 (−65 % gracias al prompt caching)</td></tr>
+  <tr><td>Corrida de evals (agente + RAG)</td><td>≈ US$0,30</td></tr>
+  <tr><td>Infraestructura (Vercel, Supabase, Upstash, Voyage, OSM, OpenFreeMap, OSRM)</td><td>Capas gratuitas con el volumen del curso</td></tr>
+  <tr><td>Haiku vs Sonnet como modelo de respuesta (12 casos)</td><td>Haiku 8/12 a US$0,0014; Sonnet 11/12 a US$0,0118. Se eligió Sonnet por calidad.</td></tr>
+</table>
+
+<h2>14. Pendientes y evolución</h2>
+<ul>
+  <li><b>Fuera de alcance de la tarea:</b> app móvil nativa (día 8) y escalamiento en la nube (día 9).</li>
+  <li><b>Pendientes declarados:</b>
+    <ul>
+      <li>auth definitiva (Google o enlace mágico) y CAPTCHA invisible;</li>
+      <li>Langfuse (trazas) y Sentry (frontend);</li>
+      <li>ingesta programada (Vercel Cron) de OSM, CNE (precios de bencina, requiere token) y CEAD;</li>
+      <li>teselas del mapa sin conexión;</li>
+      <li>búsqueda por dirección (geocodificador).</li>
+    </ul>
+  </li>
+  <li><b>Siguientes pasos sugeridos:</b>
+    <ul>
+      <li>verificar en terreno los estacionamientos de uso público con los reportes de la comunidad;</li>
+      <li>precios de bencina con la API de la CNE;</li>
+      <li>avisos en tiempo real cuando existan fuentes con API;</li>
+      <li>medir el consumo de batería del seguimiento en vivo.</li>
+    </ul>
+  </li>
+  <li><b>Prueba con usuarios:</b> 3 personas prueban la app con <code>docs/prueba_usuarios.md</code>. Sus 5 hallazgos y correcciones se agregan al informe y al README.</li>
+</ul>
+
+</body>
+</html>
