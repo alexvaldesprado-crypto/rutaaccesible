@@ -68,10 +68,14 @@ Las 3 ilustraciones comparten un estilo plano, de trazo limpio y con la misma pa
 
 ### Origen de las imágenes
 
-> **PENDIENTE (Alex):** completar la herramienta, el modelo y el prompt de cada imagen.
+Las 3 imágenes las generó Alex con **Gemini** (Google) el **20-dic-2026, a las 12:40 h**, con un solo prompt que pidió las tres:
 
-| Imagen | Herramienta y modelo | Prompt | Fecha | Ajustes posteriores |
-| --- | --- | --- | --- | --- |
-| `ia-1-silla-ruedas.jpeg` | _pendiente_ | _pendiente_ | _pendiente_ | Ninguno; WebP de 800 px de ancho |
-| `ia-2-mapa-vacio.png` | _pendiente_ | _pendiente_ | _pendiente_ | Ninguno; WebP de 360 px con transparencia |
-| `ia-3-asistente-voz.jpeg` | _pendiente_ | _pendiente_ | _pendiente_ | Ninguno; WebP de 360 px |
+> para mvp academico necesito 3 imagenes, una persona en silla de ruedas llegando a un estacionamiento, dos una mapa simple con un pin y una lupa, tres una persona hablandole al celular
+
+| Imagen | Parte del prompt | Ajustes posteriores |
+| --- | --- | --- |
+| `ia-1-silla-ruedas.jpeg` | "una persona en silla de ruedas llegando a un estacionamiento" | Solo se renombró; WebP de 800 px de ancho para la app |
+| `ia-2-mapa-vacio.png` | "una mapa simple con un pin y una lupa" | Solo se renombró; WebP de 360 px con transparencia |
+| `ia-3-asistente-voz.jpeg` | "una persona hablandole al celular" | Solo se renombró; WebP de 360 px |
+
+El prompt no pedía estilo ni paleta: la coherencia visual entre las tres (ilustración plana, azules y verdes) la puso el modelo, y de ahí se tomaron los colores `acento` y `ruta`. Las imágenes no se editaron a mano.
