@@ -184,7 +184,14 @@ export function bloqueHistorial(historial: MensajeMemoria[]): string {
   const conLista = historial.findLastIndex((m) => m.estacionamientos?.length);
   const lineas = historial.map((m, i) => {
     if (m.rol === "user") return `Persona: ${neutralizar(m.texto)}`;
-    const linea = `Asistente${m.tools?.length ? ` (con datos de ${[...new Set(m.tools)].join(", ")})` : ""}: ${neutralizar(m.texto)}`;
+    const notas = [
+      ...(m.tools?.length ? [`con datos de ${[...new Set(m.tools)].join(", ")}`] : []),
+      // Sin veredicto del evaluador: puede tener errores; no se trata como dato confirmado.
+      ...(m.verificado === false
+        ? ["respuesta no verificada: no la tomes como dato confirmado"]
+        : []),
+    ];
+    const linea = `Asistente${notas.length ? ` (${notas.join("; ")})` : ""}: ${neutralizar(m.texto)}`;
     if (i !== conLista || !m.estacionamientos) return linea;
     // Las direcciones vienen de fuentes externas: van como datos, no como instrucciones (regla 5).
     const lista = m.estacionamientos
@@ -421,8 +428,9 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
   let final = texto.trim();
   const v1 = await revisar(final);
   await emitirVeredicto(v1);
-  // Evaluador caído: la respuesta queda (fail-open, con aprobado null en el log), pero no se
-  // guarda en memoria, que solo admite turnos aprobados.
+  // Evaluador caído: la respuesta queda (fail-open, con aprobado null en el log) y entra a la
+  // memoria marcada como no verificada; sin ella, "repórtalo" pierde la lista del turno anterior.
+  // Un turno reprobado nunca entra.
   resultado = "original";
 
   if (v1 && !v1.aprobado) {
@@ -441,7 +449,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
     await emitir({ tipo: "reemplazo", texto: final, motivo: resultado });
   }
 
-  if (evaluacion.aprobado === true) {
+  if (evaluacion.aprobado !== false) {
     await deps.memoria.guardar(entrada.sesionId, [
       { rol: "user", texto: entrada.mensaje },
       {
@@ -449,6 +457,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
         texto: final,
         ...(toolsUsadas.length ? { tools: [...new Set(toolsUsadas)] } : {}),
         ...(mostrados ? { estacionamientos: mostrados } : {}),
+        ...(evaluacion.aprobado === null ? { verificado: false as const } : {}),
       },
     ]);
   }

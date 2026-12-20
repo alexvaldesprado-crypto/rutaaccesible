@@ -228,7 +228,7 @@ Rate limit (Upstash): 20 req/min por IP en endpoints públicos; 10 mensajes/min 
 2. Router (Haiku, `prompts/01_system.md` + `02_especificacion.md`) → JSON `{intencion, necesita_tools:boolean}`; intenciones: `estacionamiento`, `lugar`, `bencina`, `trafico`, `guia`, `reporte`, `charla`, `fuera_de_alcance`.
 3. Agente (Sonnet) con las 5 tools, máximo 4 iteraciones, streaming al cliente.
 4. Evaluador (Haiku, `prompts/06_evaluacion.md`) sobre la respuesta final + resultados de tools → `{aprobado, puntaje 0-10, problemas[]}`. Si `aprobado=false`: una regeneración con los problemas como retroalimentación; si vuelve a fallar, respuesta segura ("No pude verificar esa información; revisa el mapa o la guía").
-5. Guardar en memoria solo el turno final aprobado. Traza completa a Langfuse.
+5. Guardar en memoria el turno final aprobado; si el evaluador no dio veredicto (caído o timeout), se guarda marcado como "no verificado" en el historial. Un turno reprobado no se guarda. Traza completa a Langfuse.
 
 **Tools**
 
