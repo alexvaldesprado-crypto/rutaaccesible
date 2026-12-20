@@ -1,4 +1,19 @@
 import { Hono } from "hono";
+import { leerEnv } from "./config/env.js";
+import { memoriaUpstash } from "./agente/memoria.js";
+import { transmitirConSdk } from "./agente/modelo.js";
+import {
+  propuestasEnMemoria,
+  propuestasUpstash,
+  type AlmacenPropuestas,
+} from "./agente/propuestas.js";
+import { rutaChat, type EjecutarTurno } from "./agente/ruta-chat.js";
+import { rutaConfirmar } from "./agente/ruta-confirmar.js";
+import { crearAgente } from "./agente/servicio.js";
+import { cacheJsonUpstash } from "./lib/cache-json.js";
+import { lugaresSupabase } from "./lugares/repositorio.js";
+import { buscarFragmentos } from "./rag/buscar.js";
+import { rutaOsrm } from "./tools/osrm.js";
 import { verificadorSupabase, type VerificarToken } from "./auth/jwt.js";
 import { restSupabase, rpcSupabase } from "./datos/supabase.js";
 import {
@@ -30,23 +45,51 @@ export interface Dependencias {
   limiteReportes: Limitador;
   /** POST /api/rag/ask: búsqueda híbrida + respuesta con citas. */
   preguntarGuia: PreguntarGuia;
+  /** POST /api/chat: un turno del agente con streaming. */
+  turnoChat: EjecutarTurno;
+  /** Propuestas de reporte del agente (Redis, token de un uso). */
+  propuestas: AlmacenPropuestas;
+  /** 10 mensajes/min y 100/día por sesión en /api/chat (spec.md §6). */
+  limiteChatMinuto: Limitador;
+  limiteChatDia: Limitador;
 }
 
 export function dependenciasReales(): Dependencias {
+  const rpc = rpcSupabase();
+  const estacionamientos = repositorioSupabase(rpc);
+  const llm = crearLlm({ parsear: parsearConSdk() });
+  const embeber = embeberConVoyage(undefined, { intentos: 2, baseMs: 300, timeoutMs: 5_000 });
+  const cacheEmb = cacheUpstash();
+  // Sin Upstash fuera de Vercel (npm run dev, un solo proceso) las propuestas viven en memoria;
+  // en Vercel sin Upstash fallan cerradas: nunca hay reporte sin token verificable.
+  const propuestas =
+    leerEnv("UPSTASH_REDIS_REST_URL") || leerEnv("VERCEL")
+      ? propuestasUpstash()
+      : propuestasEnMemoria();
   return {
     checks: checksReales(),
-    estacionamientos: repositorioSupabase(rpcSupabase()),
+    estacionamientos,
     limitePublico: limitadorUpstash("publico", 20, "1 m"),
     reportes: repositorioReportesSupabase(restSupabase()),
     verificarToken: verificadorSupabase(),
     limiteReportes: limitadorUpstash("reportes", 10, "1 h"),
-    preguntarGuia: crearServicioRag({
-      // En una petición no se espera minutos por Voyage: 2 intentos y luego solo texto.
-      embeber: embeberConVoyage(undefined, { intentos: 2, baseMs: 300, timeoutMs: 5_000 }),
-      rpc: rpcSupabase(),
-      cache: cacheUpstash(),
-      llm: crearLlm({ parsear: parsearConSdk() }),
+    // En una petición no se espera minutos por Voyage: 2 intentos y luego solo texto.
+    preguntarGuia: crearServicioRag({ embeber, rpc, cache: cacheEmb, llm }),
+    turnoChat: crearAgente({
+      transmitir: transmitirConSdk(),
+      llm,
+      memoria: memoriaUpstash(),
+      tools: {
+        estacionamientos,
+        lugares: lugaresSupabase(rpc),
+        ruta: rutaOsrm(cacheJsonUpstash("ruta")),
+        guia: (pregunta) => buscarFragmentos(pregunta, { embeber, rpc, cache: cacheEmb }),
+        propuestas,
+      },
     }),
+    propuestas,
+    limiteChatMinuto: limitadorUpstash("chat-min", 10, "1 m"),
+    limiteChatDia: limitadorUpstash("chat-dia", 100, "24 h"),
   };
 }
 
@@ -61,6 +104,26 @@ export function crearApp(deps: Dependencias = dependenciasReales()): Hono {
 
   app.use("/rag/*", limitePorIp(deps.limitePublico));
   app.route("/rag", rutaRag(deps.preguntarGuia));
+
+  app.use("/chat/*", limitePorIp(deps.limitePublico));
+  app.route(
+    "/chat",
+    rutaChat({
+      turno: deps.turnoChat,
+      verificar: deps.verificarToken,
+      limiteMinuto: deps.limiteChatMinuto,
+      limiteDia: deps.limiteChatDia,
+    }),
+  );
+  app.route(
+    "/agent/confirm",
+    rutaConfirmar({
+      propuestas: deps.propuestas,
+      reportes: deps.reportes,
+      verificar: deps.verificarToken,
+      limiteReportes: deps.limiteReportes,
+    }),
+  );
 
   app.route("/reportes", rutaReportes(deps.reportes, deps.verificarToken, deps.limiteReportes));
 

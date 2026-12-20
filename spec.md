@@ -224,7 +224,7 @@ Rate limit (Upstash): 20 req/min por IP en endpoints públicos; 10 mensajes/min 
 ## 7. Agente
 
 **Flujo de un turno**
-1. Cargar memoria: `LRANGE sesion:{id}:mensajes -20 -1` (TTL 24 h).
+1. Cargar memoria: `LRANGE sesion:{id}:mensajes -20 -1` (TTL 24 h). Cada mensaje guarda `{rol, texto, tools?}` (sin resultados de tools) y se pasa al modelo como bloque `<historial>` dentro del mensaje actual, con las tools que respaldaron cada respuesta.
 2. Router (Haiku, `prompts/01_system.md` + `02_especificacion.md`) → JSON `{intencion, necesita_tools:boolean}`; intenciones: `estacionamiento`, `lugar`, `bencina`, `trafico`, `guia`, `reporte`, `charla`, `fuera_de_alcance`.
 3. Agente (Sonnet) con las 5 tools, máximo 4 iteraciones, streaming al cliente.
 4. Evaluador (Haiku, `prompts/06_evaluacion.md`) sobre la respuesta final + resultados de tools → `{aprobado, puntaje 0-10, problemas[]}`. Si `aprobado=false`: una regeneración con los problemas como retroalimentación; si vuelve a fallar, respuesta segura ("No pude verificar esa información; revisa el mapa o la guía").

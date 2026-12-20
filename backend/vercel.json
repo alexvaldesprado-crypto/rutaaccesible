@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["gru1"],
-  "fluid": true
+  "fluid": true,
+  "functions": {
+    "src/index.ts": { "maxDuration": 60 }
+  }
 }

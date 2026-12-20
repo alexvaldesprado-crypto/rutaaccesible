@@ -1,5 +1,6 @@
 import type { Dependencias } from "../crear-app.js";
 import type { RepositorioEstacionamientos } from "../estacionamientos/repositorio.js";
+import { propuestasEnMemoria } from "../agente/propuestas.js";
 import { sinLimite } from "../limite/limitador.js";
 
 const repoVacio: RepositorioEstacionamientos = {
@@ -22,6 +23,13 @@ export function depsDePrueba(cambios: Partial<Dependencias> = {}): Dependencias 
       modo: "hibrido",
       cache: false,
     }),
+    turnoChat: async (_e, emitir) => {
+      await emitir({ tipo: "token", texto: "Hola." });
+      await emitir({ tipo: "fin", intencion: "charla", iteraciones: 0 });
+    },
+    propuestas: propuestasEnMemoria(),
+    limiteChatMinuto: sinLimite,
+    limiteChatDia: sinLimite,
     ...cambios,
   };
 }
