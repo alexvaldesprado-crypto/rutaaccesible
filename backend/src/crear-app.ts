@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
 import { leerEnv } from "./config/env.js";
 import { memoriaUpstash } from "./agente/memoria.js";
 import { transmitirConSdk } from "./agente/modelo.js";
@@ -108,6 +109,20 @@ export function dependenciasReales(): Dependencias {
 
 export function crearApp(deps: Dependencias = dependenciasReales()): Hono {
   const app = new Hono().basePath("/api");
+
+  // La API solo devuelve JSON (y SSE en /chat): CSP que no permite cargar nada, HSTS, nosniff y
+  // sin incrustarse en marcos. La web la llama por el mismo origen (rewrite de Next).
+  app.use(
+    "*",
+    secureHeaders({
+      contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      strictTransportSecurity: "max-age=63072000; includeSubDomains; preload",
+      referrerPolicy: "strict-origin-when-cross-origin",
+      xFrameOptions: "DENY",
+      crossOriginResourcePolicy: "same-site",
+      permissionsPolicy: { camera: [], microphone: [], geolocation: [] },
+    }),
+  );
 
   app.route("/health", rutaSalud(deps.checks));
 

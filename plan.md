@@ -126,7 +126,7 @@ Pantalla
 - [ ] Auth definitiva (Google o enlace mágico), conversión del usuario anónimo y CAPTCHA invisible.
 - [x] `backend/Dockerfile` (Node 26 + `@hono/node-server`) construido en CI; README con el plan B en Cloud Run. *PR f3-dockerfile: imagen multi-etapa, usuario `node`, healthcheck; CI la construye y hace prueba de humo. Probada en local contra Supabase; no desplegada en Cloud Run.*
 - [ ] Evals y tests de RLS en CI, bloqueando el merge.
-- [ ] Headers de seguridad (CSP, HSTS, Permissions-Policy) y Service Worker completo.
+- [x] Headers de seguridad (CSP, HSTS, Permissions-Policy) y Service Worker completo. *PR f3-seguridad: cabeceras en la web (`lib/seguridad.ts`) y en la API (`secureHeaders`); `sw.js` v2 con páginas, estáticos e imágenes. Probado en Chrome: 0 violaciones de CSP con el mapa cargado y páginas sin red. Sin teselas del mapa sin conexión.*
 
 **Puerta de salida:** los 5 hallazgos corregidos y visibles en producción; CI completo en verde.
 
