@@ -3,12 +3,13 @@ import { COMUNAS, redondear } from "./alcance";
 
 export type Punto = { lat: number; lng: number };
 
-export const TIPOS_GUIA = ["parque", "restaurante", "atractivo"] as const;
+export const TIPOS_GUIA = ["parque", "restaurante", "atractivo", "entretencion"] as const;
 export type TipoGuia = (typeof TIPOS_GUIA)[number];
 export const NOMBRE_TIPO: Record<TipoGuia, string> = {
   parque: "Parques",
-  restaurante: "Restaurantes",
+  restaurante: "Restaurantes y cafés",
   atractivo: "Atractivos",
+  entretencion: "Entretención",
 };
 
 const lugar = z.object({

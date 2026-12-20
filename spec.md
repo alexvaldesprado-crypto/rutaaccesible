@@ -212,7 +212,7 @@ Base: `/api`. JSON salvo `/api/chat` (SSE). Errores: `{ ok:false, error:{ codigo
 | GET | `/api/estacionamientos?lat&lng&radio&comuna&publicos` | No | Estacionamientos cercanos con estado estimado, `categoria` (`reservado` / `publico`) y `cupos_totales`; `publicos=no` deja solo los reservados [F3] |
 | GET | `/api/estacionamientos/:id` | No | Detalle + últimos reportes agregados |
 | POST | `/api/reportes` | JWT | `{estacionamiento_id, estado, idempotency_key}` (desde la UI, tras su diálogo) |
-| GET | `/api/lugares?tipo&lat&lng&radio` | No | `tipo`: parque, restaurante, atractivo (las bencineras van por `/api/bencineras`). OSM precargado en Supabase (`npm run seed:lugares`); radio 100–3.000 m, por defecto 1.500; máx. 10 [F3] |
+| GET | `/api/lugares?tipo&lat&lng&radio` | No | `tipo`: parque, restaurante (incluye cafés), atractivo, entretencion [F3: bares, pubs, discotecas, cines, teatros, centros culturales] (las bencineras van por `/api/bencineras`). OSM precargado en Supabase (`npm run seed:lugares`); radio 100–3.000 m, por defecto 1.500; máx. 10 [F3] |
 | GET | `/api/bencineras?lat&lng&radio&orden` | No | Bencineras de OSM (`lugares` tipo bencinera) por distancia; `orden` solo `distancia`. `{bencineras, precios:null, enlace_precios, fuente}`: sin precios hasta tener token CNE (la tabla `bencineras` queda vacía) [F3] |
 | GET | `/api/trafico?origen&destino` | No | `origen` y `destino` como «lat,lng» (se redondean a 3 decimales). OSRM público, sin tráfico (caché 3 min); respaldo: estimación local; enlace a Waze [F3] |
 | GET | `/api/avisos?comuna` | No | **No se implementa** (decisión del 20-dic-2026): la pestaña Avisos enlaza a fuentes oficiales; la tabla `avisos` queda vacía |
@@ -244,7 +244,7 @@ Rate limit (Upstash): 20 req/min por IP en endpoints públicos; 10 mensajes/min 
 | Tool | Entrada (Zod) | Salida | Tipo |
 |---|---|---|---|
 | `buscar_estacionamientos` | `{lat, lng, radio_m ≤ 3000, comuna?}` | `estacionamientos` (reservados registrados, máx. 8, con `cupos_reservados`) y `publicos` (uso público, máx. 5, con `cupos_exigidos_por_norma`, no verificados), cada uno `{id, direccion, distancia_m, estado_estimado, ultimo_reporte}` | Lectura |
-| `buscar_lugares` | `{tipo: parque\|restaurante\|atractivo\|bencinera, lat, lng, radio_m ≤ 3000}` | lista `{nombre, tipo, comuna, distancia_m, lat, lng}` | Lectura |
+| `buscar_lugares` | `{tipo: parque\|restaurante\|atractivo\|entretencion\|bencinera, lat, lng, radio_m ≤ 3000}` | lista `{nombre, tipo, comuna, distancia_m, lat, lng}` | Lectura |
 | `buscar_metro` [F3] | `{lat, lng, radio_m ≤ 3000}` | `{estaciones:[{nombre, lineas, distancia_m, lat, lng}] (máx. 5, solo dentro de las 4 comunas), fuente}` | Lectura |
 | `consultar_trafico` | `{origen, destino}` como coordenadas (texto → error `requiere_coordenadas`: sin geocodificador en el MVP) | `{duracion_min: null, duracion_sin_trafico_min, distancia_km, fuente: osrm\|estimacion, resumen, enlace_waze}` | Lectura |
 | `consultar_guia` | `{pregunta}` | `{fragmentos:[{slug, titulo, contenido, fuente_url}]}` | Lectura |

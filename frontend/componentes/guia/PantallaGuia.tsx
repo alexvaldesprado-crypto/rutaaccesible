@@ -288,7 +288,7 @@ function PanelLugares({ deps, punto }: { deps: DependenciasGuia; punto: Punto })
     <>
       <fieldset>
         <legend className="font-semibold">Tipo de lugar</legend>
-        <div className="mt-1 grid grid-cols-3 gap-2">
+        <div className="mt-1 grid grid-cols-2 gap-2">
           {TIPOS_GUIA.map((t) => (
             <label
               key={t}
