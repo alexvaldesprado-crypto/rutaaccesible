@@ -82,7 +82,8 @@ export async function responderConGuia(
     esquema: salidaLlmRag,
     maxTokens: 1_024,
   });
-  if (!r.ok) return r;
+  // "=== false" y no "!r.ok": el build de Vercel compila sin strictNullChecks y ahí "!" no estrecha la unión.
+  if (r.ok === false) return r;
   const sinRespuesta = r.datos.respuesta.trim() === SIN_RESPUESTA;
   return {
     ok: true,
