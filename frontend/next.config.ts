@@ -4,6 +4,11 @@ import { cabecerasSeguridad } from "./lib/seguridad";
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // Commit del despliegue, fijado en el build: la app lo compara con /version para avisar
+  // cuando hay una versión nueva (una pestaña o PWA abierta sigue con el JS anterior).
+  env: {
+    NEXT_PUBLIC_VERSION_WEB: (process.env["VERCEL_GIT_COMMIT_SHA"] ?? "local").slice(0, 7),
+  },
   poweredByHeader: false,
   async rewrites() {
     return reescriturasApi(process.env["BACKEND_URL"]);

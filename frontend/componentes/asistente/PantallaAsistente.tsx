@@ -22,7 +22,9 @@ import {
   type FalloConfirmacion,
 } from "@/lib/chat";
 import { obtenerToken } from "@/lib/sesion";
-import { obtenerUbicacion, type Ubicacion } from "@/lib/ubicacion";
+import { dentroDelAlcance } from "@/lib/alcance";
+import { obtenerUbicacion, seguirUbicacion, type Seguir, type Ubicacion } from "@/lib/ubicacion";
+import { useSeguimiento } from "@/lib/useSeguimiento";
 import { constructorDictado, dictar, hayLectura, leerEnVoz, type FalloDictado } from "@/lib/voz";
 
 export interface DependenciasAsistente {
@@ -31,6 +33,8 @@ export interface DependenciasAsistente {
   token: () => Promise<string | null>;
   sesionId: () => string;
   ubicar: () => Promise<Ubicacion>;
+  /** Ubicación en vivo: cada pregunta usa la última (redondeada al enviarla). */
+  seguir?: Seguir;
   dictado: () => ReturnType<typeof constructorDictado>;
   lectura: () => boolean;
   leer: (texto: string, alTerminar: () => void) => () => void;
@@ -42,6 +46,7 @@ const REALES: DependenciasAsistente = {
   token: obtenerToken,
   sesionId: () => idSesionChat(),
   ubicar: () => obtenerUbicacion(),
+  seguir: seguirUbicacion,
   dictado: () => constructorDictado(),
   lectura: () => hayLectura(),
   leer: (t, fin) => leerEnVoz(t, fin),
@@ -142,6 +147,10 @@ export function PantallaAsistente({ deps = REALES }: { deps?: DependenciasAsiste
       detenerLectura.current?.();
     };
   }, [deps]);
+
+  useSeguimiento(deps.seguir, ubicacion !== null, (p) => {
+    if (dentroDelAlcance(p.lat, p.lng)) setUbicacion({ lat: p.lat, lng: p.lng });
+  });
 
   useEffect(() => {
     final.current?.scrollIntoView?.({ block: "end" });

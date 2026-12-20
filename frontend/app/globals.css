@@ -125,4 +125,6 @@ html {
   background: var(--color-primario);
   border: 3px solid #fff;
   box-shadow: 0 0 0 6px rgb(11 92 173 / 0.25);
+  /* Siempre sobre los estacionamientos: la persona debe verse dónde está. */
+  z-index: 5;
 }
