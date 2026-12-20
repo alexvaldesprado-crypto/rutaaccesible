@@ -108,6 +108,16 @@ html {
 .marcador-sin_datos {
   background: var(--color-sin-datos);
 }
+/* Estacionamiento de uso público sin verificar: "P" azul sobre blanco, más pequeño. */
+.marcador-publico {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.375rem;
+  border: 2px solid var(--color-primario);
+  background: #fff;
+  color: var(--color-primario);
+  font-size: 0.85rem;
+}
 .marcador-usuario {
   width: 1.1rem;
   height: 1.1rem;

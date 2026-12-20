@@ -19,6 +19,8 @@ const PLAZA: PlazaCercana = {
   capacidad: 2,
   fuente: "propio",
   verificado: true,
+  categoria: "reservado",
+  cupos_totales: null,
   lat: -33.4176,
   lng: -70.6062,
   distancia_m: 120,
@@ -66,6 +68,30 @@ describe("PantallaMapa", () => {
     const texto = document.body.textContent ?? "";
     expect(texto).toContain("2 cupos");
     expect(texto.replace(/Plaza de Armas|Plaza Ñuñoa/g, "")).not.toMatch(/\bplazas?\b/i);
+  });
+
+  it("uso público: insignia propia y el filtro vuelve a buscar solo reservados", async () => {
+    const publico: PlazaCercana = {
+      ...PLAZA,
+      id: "11111111-0000-0000-0000-000000000002",
+      direccion: "Estacionamiento Mall",
+      categoria: "publico",
+      capacidad: 3,
+      cupos_totales: 120,
+      estado_estimado: "sin_datos",
+    };
+    const d = deps({ resultados: [ok([publico, PLAZA]), ok([PLAZA])] });
+    render(<PantallaMapa deps={d} />);
+    const enlace = await screen.findByRole("link", { name: /Estacionamiento Mall/ });
+    expect(enlace.textContent).toContain("Uso público, sin verificar");
+    expect(enlace.textContent).toContain("por norma debería tener al menos 3 cupos reservados");
+    expect(d.buscar).toHaveBeenLastCalledWith(expect.objectContaining({ publicos: true }));
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /Incluir estacionamientos de uso público/ }),
+    );
+    await waitFor(() =>
+      expect(d.buscar).toHaveBeenLastCalledWith(expect.objectContaining({ publicos: false })),
+    );
   });
 
   it("vacío: ofrece ampliar a 1 km y vuelve a buscar con ese radio", async () => {

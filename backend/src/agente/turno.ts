@@ -207,9 +207,13 @@ export function estacionamientosMostrados(
   r: Awaited<ReturnType<typeof ejecutarTool>>,
 ): MensajeMemoria["estacionamientos"] {
   if (r.ok === false) return undefined;
-  const d = r.datos as { estacionamientos?: { id: string; direccion: string | null }[] };
-  const lista = d.estacionamientos?.slice(0, 8).map((e) => ({ id: e.id, direccion: e.direccion }));
-  return lista?.length ? lista : undefined;
+  type Item = { id: string; direccion: string | null };
+  const d = r.datos as { estacionamientos?: Item[]; publicos?: Item[] };
+  // Reservados primero, luego los de uso público: ambos se pueden reportar con "repórtalo".
+  const lista = [...(d.estacionamientos ?? []), ...(d.publicos ?? [])]
+    .slice(0, 13)
+    .map((e) => ({ id: e.id, direccion: e.direccion }));
+  return lista.length ? lista : undefined;
 }
 
 export function mensajeActual(e: EntradaTurno, historial: MensajeMemoria[] = []): string {
