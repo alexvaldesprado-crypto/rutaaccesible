@@ -45,8 +45,10 @@ describe("PantallaGuia", () => {
     );
     expect(await screen.findByText("Parque Balmaceda")).toBeTruthy();
     expect(d.lugares).toHaveBeenCalledWith("parque", expect.objectContaining({ lat: -33.4175 }));
-    fireEvent.click(screen.getByLabelText("Restaurantes"));
+    fireEvent.click(screen.getByLabelText("Restaurantes y cafés"));
     await waitFor(() => expect(d.lugares).toHaveBeenCalledWith("restaurante", expect.anything()));
+    fireEvent.click(screen.getByLabelText("Entretención"));
+    await waitFor(() => expect(d.lugares).toHaveBeenCalledWith("entretencion", expect.anything()));
   });
 
   it("estado vacío y error con reintento", async () => {

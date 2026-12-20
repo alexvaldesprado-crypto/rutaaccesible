@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { aFilasLugar, consultaLugares, tipoDe } from "./osm.js";
 
 describe("lugares desde OSM (seed:lugares)", () => {
-  it("una consulta por comuna, con su código DPA y los 4 tipos", () => {
+  it("una consulta por comuna, con su código DPA y los 5 tipos", () => {
     const q = consultaLugares("providencia");
     expect(q).toContain('["dpachile:id"="13123"]');
     for (const f of [
       '"leisure"="park"',
-      '"amenity"="restaurant"',
+      '"amenity"~"^(restaurant|cafe)$"',
+      '"amenity"~"^(bar|pub|',
       '"tourism"~',
       '"amenity"="fuel"',
     ]) {
@@ -21,6 +22,10 @@ describe("lugares desde OSM (seed:lugares)", () => {
     expect(tipoDe({ leisure: "park" })).toBe("parque");
     expect(tipoDe({ tourism: "museum" })).toBe("atractivo");
     expect(tipoDe({ tourism: "hotel" })).toBeNull();
+    expect(tipoDe({ amenity: "cafe" })).toBe("restaurante");
+    for (const amenity of ["bar", "pub", "nightclub", "cinema", "theatre", "arts_centre"])
+      expect(tipoDe({ amenity })).toBe("entretencion");
+    expect(tipoDe({ amenity: "bank" })).toBeNull();
   });
 
   it("arma filas únicas con el centro de las vías y descarta privados y anónimos", () => {

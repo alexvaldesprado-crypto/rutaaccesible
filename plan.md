@@ -117,6 +117,7 @@ Pantalla
 
 ## Fase 3 — Completar la rúbrica
 
+- [x] **Entretención en la guía** (pedido por Alex el 20-dic-2026, por la falta de datos): nuevo tipo `entretencion` (bares, pubs, discotecas, cines, teatros, centros culturales) y cafés dentro de Restaurantes; en local: 335 de entretención y 2.109 restaurantes y cafés en las 4 comunas. Pestaña en la Guía y en `buscar_lugares`. *PR f3-entretencion; eval:agente 12/13.*
 - [x] **Metro** (pedido por Alex el 20-dic-2026): tabla `estaciones_metro` con la red completa desde OSM (`npm run seed:metro`, 126 estaciones de L1–L6 y L4A), `GET /api/metro`, capa "Mostrar Metro" en el mapa con lista accesible, estación más cercana en el detalle y tool `buscar_metro` del agente (solo 4 comunas). Sin datos de accesibilidad de las estaciones (enlace a metro.cl). *PR f3-metro; eval:agente 13/13 con el caso A13.*
 - [x] Pantalla **Guía local**: Lugares, Bencinas (CNE; si no hay acceso a la API, lista sin precio con enlace a Bencina en Línea), Tráfico y Avisos. *PR f3-guia: `/guia` con 4 pestañas; `GET /api/lugares`, `/api/bencineras` (OSM, sin precios) y `/api/trafico`. Avisos = enlaces a fuentes oficiales (decisión de Alex, 20-dic-2026).*
 - [ ] ~~`/api/avisos`, ingesta CNE y CEAD; Vercel Cron con `CRON_SECRET`.~~ Pendiente declarado: sin token CNE y avisos solo como enlaces (decisiones del 20-dic-2026). `/api/bencineras` hecho en f3-guia (OSM, sin precios).

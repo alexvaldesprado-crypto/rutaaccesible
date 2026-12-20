@@ -26,7 +26,12 @@ const coordenadas = {
 };
 const consultaLugares = z.object({
   tipo: z.enum(
-    TIPOS_LUGAR.filter((t) => t !== "bencinera") as ["parque", "restaurante", "atractivo"],
+    TIPOS_LUGAR.filter((t) => t !== "bencinera") as [
+      "parque",
+      "restaurante",
+      "atractivo",
+      "entretencion",
+    ],
   ),
   ...coordenadas,
 });
