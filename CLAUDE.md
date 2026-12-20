@@ -62,7 +62,7 @@ npm run eval:rag                 # meta ≥ 8/10
 npm run eval:agente              # meta ≥ 10/13
 npm run rag:ingest               # re-indexa rag/documentos
 supabase start && supabase db reset   # base local con seed
-docker build -t rutaaccesible-api backend/
+npm run docker:build             # = docker build -f backend/Dockerfile -t rutaaccesible-api .  (contexto: la raíz)
 ```
 
 Si un comando no existe aún, créalo en el `package.json` correspondiente con ese nombre.

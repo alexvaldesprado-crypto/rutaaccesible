@@ -127,7 +127,36 @@ Los nombres están en [`.env.example`](.env.example) (sin valores) y en `spec.md
 - La entrada de la API en Vercel es `backend/src/index.ts`: Vercel busca `app.ts`, `index.ts` y `server.ts` en ese orden y exige que la entrada importe `hono`.
 - Migraciones: `npx supabase db push --remote` contra el proyecto vinculado.
 - **Build de Vercel sin modo estricto:** Vercel compila el backend sin `tsconfig.base.json`, así que `!r.ok` no estrecha uniones; se usa `r.ok === false`. Antes de subir: `npx tsc -p backend/tsconfig.json --strict false --exactOptionalPropertyTypes false --ignoreDeprecations 6.0`.
-- **Plan B (Cloud Run):** el `backend/Dockerfile` (Node 26 + `@hono/node-server`) llega en la fase 3, junto con las instrucciones de despliegue.
+- **Plan B (contenedor):** ver la sección siguiente.
+
+## Plan B: el backend en un contenedor (Cloud Run)
+
+`backend/Dockerfile` empaqueta la misma API con `@hono/node-server` (Node 26), en tres etapas: compila TypeScript, instala solo dependencias de producción y arma una imagen final que corre como usuario `node`, con `HEALTHCHECK` sobre `/api/health`. CI la construye en cada PR y comprueba que arranca, responde y no trae ningún `.env`.
+
+Se construye **desde la raíz** del repo, porque necesita el `package-lock.json` del monorepo y la carpeta `prompts/`:
+
+```bash
+npm run docker:build             # = docker build -f backend/Dockerfile -t rutaaccesible-api .
+docker run --rm -p 8080:8080 --env-file .env rutaaccesible-api   # local: http://localhost:8080/api/health
+```
+
+Despliegue en Cloud Run (región Santiago, `--min-instances 0`). Los secretos van en Secret Manager y se pasan **por nombre**; no se escriben en comandos ni en la imagen:
+
+```bash
+PROYECTO=<id-del-proyecto-gcp>
+REPO=southamerica-west1-docker.pkg.dev/$PROYECTO/rutaaccesible
+docker build -f backend/Dockerfile -t $REPO/api:$(git rev-parse --short HEAD) --build-arg GIT_SHA=$(git rev-parse HEAD) .
+docker push $REPO/api:$(git rev-parse --short HEAD)
+gcloud run deploy rutaaccesible-api --image $REPO/api:$(git rev-parse --short HEAD) \
+  --region southamerica-west1 --min-instances 0 --max-instances 3 --allow-unauthenticated \
+  --set-secrets ANTHROPIC_API_KEY=anthropic-api-key:latest,VOYAGE_API_KEY=voyage-api-key:latest,SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest,UPSTASH_REDIS_REST_TOKEN=upstash-redis-rest-token:latest \
+  --set-env-vars SUPABASE_URL=<url-del-proyecto-supabase>,UPSTASH_REDIS_REST_URL=<url-rest-de-upstash>
+```
+
+- Cada secreto se crea una vez con `gcloud secrets create <nombre> --data-file=-`, leyendo desde la entrada estándar, para que no quede en el historial de la shell. La cuenta de servicio de Cloud Run necesita `roles/secretmanager.secretAccessor`.
+- **Upstash es obligatorio fuera de Vercel con más de una instancia.** Sin él, los tokens de confirmación de reportes viven en la memoria de cada instancia y una confirmación puede caer en otra.
+- Para que la web use este backend: `BACKEND_URL=<url de Cloud Run>` en el proyecto `rutaaccesible-web` y volver a desplegar.
+- No se desplegó en Cloud Run: la producción corre en Vercel (ADR-08). La imagen se probó en local contra Supabase (health, estacionamientos, Metro y un turno del asistente).
 
 ## Flujo de trabajo
 
