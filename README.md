@@ -189,7 +189,7 @@ En la fase 2 yo decidí usar OpenStreetMap precargado para los lugares en vez de
 - Lugares de la guía local: datos de OpenStreetMap precargados a mano (`npm run seed:lugares`); se actualizan con Cron en la fase 3. Las instancias públicas de Overpass fallan a ratos.
 - Abrir la app sin red: el catálogo guardado (IndexedDB) funciona si la red se corta con la app abierta; el Service Worker aún no cachea la app.
 - La ubicación se redondea a 3 decimales antes de enviarla (privacidad), con un error de hasta ~50 m en las distancias.
-- Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada por Alex en su teléfono; no se probó en otros navegadores. Firefox no tiene dictado: el botón se oculta.
+- Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada por Alex en su teléfono; no se probó en otros navegadores. Firefox no tiene dictado: el botón se oculta. El dictado escucha en modo continuo y termina tras 4 s de silencio (tope de 30 s); en algunos Android el modo continuo puede repetir palabras.
 - El evaluador corre después de transmitir la respuesta: si reprueba, la UI ya mostró el texto original y lo sustituye con `reemplazo`. Si el evaluador no responde, la respuesta queda (sin `reemplazo`) y entra a la memoria marcada como "no verificada"; un turno reprobado nunca entra.
 - Memoria del asistente: guarda el texto de cada turno, los nombres de las tools usadas y los estacionamientos mostrados (id y dirección), no el resto de los resultados.
 - El agente no busca lugares por nombre: `buscar_lugares` filtra por tipo y radio (máx. 3 km) desde la ubicación, así que un destino lejano nombrado ("Parque Araucano" desde Providencia) puede no aparecer.

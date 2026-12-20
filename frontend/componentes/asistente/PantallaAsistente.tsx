@@ -490,7 +490,7 @@ export function PantallaAsistente({ deps = REALES }: { deps?: DependenciasAsiste
         </div>
         {dictando && (
           <p role="status" className="text-sm">
-            Escuchando… habla ahora.
+            Escuchando… habla con calma. Terminamos tras 4 segundos de silencio, o toca Detener.
           </p>
         )}
         {avisoDictado && <p className="text-sm text-error">{avisoDictado}</p>}

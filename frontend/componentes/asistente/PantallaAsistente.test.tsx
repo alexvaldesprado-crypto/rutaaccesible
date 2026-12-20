@@ -211,7 +211,7 @@ describe("PantallaAsistente", () => {
     }
     render(<PantallaAsistente deps={deps([], { dictado: () => Reconocedor as never })} />);
     fireEvent.click(screen.getByRole("button", { name: "Dictar pregunta" }));
-    expect(screen.getByText("Escuchando… habla ahora.")).toBeTruthy();
+    expect(screen.getByText(/Escuchando… habla con calma/)).toBeTruthy();
     alTexto("estacionamientos en Ñuñoa", true);
     await waitFor(() =>
       expect((screen.getByLabelText("Tu pregunta") as HTMLTextAreaElement).value).toBe(

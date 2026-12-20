@@ -33,6 +33,20 @@ export function constructorDictado(
 
 export type FalloDictado = "permiso" | "sin_voz" | "otro";
 
+/**
+ * Tiempos del dictado. Con `continuous = false` el navegador corta en la primera pausa (~1–2 s),
+ * y a una persona que habla pausado no le alcanzaba: aquí escucha en modo continuo y corta
+ * nosotros tras un silencio más largo.
+ */
+export const TIEMPOS_DICTADO = {
+  /** Silencio tras la última palabra que termina el dictado (el doble de la pausa del navegador). */
+  silencioMs: 4_000,
+  /** Espera para empezar a hablar. */
+  inicioMs: 8_000,
+  /** Tope de un dictado. */
+  maximoMs: 30_000,
+};
+
 /** Empieza a dictar; entrega el texto parcial y el final. Devuelve una función para detener. */
 export function dictar(
   Constructor: ConstructorReconocedor,
@@ -41,12 +55,21 @@ export function dictar(
     alFallo: (f: FalloDictado) => void;
     alTerminar: () => void;
   },
+  tiempos = TIEMPOS_DICTADO,
+  reloj: { poner: typeof setTimeout; quitar: typeof clearTimeout } = {
+    poner: setTimeout,
+    quitar: clearTimeout,
+  },
 ): () => void {
   const r = new Constructor();
   r.lang = "es-CL";
   r.interimResults = true;
-  r.continuous = false;
+  r.continuous = true;
+  let silencio = reloj.poner(() => r.stop(), tiempos.inicioMs);
+  const tope = reloj.poner(() => r.stop(), tiempos.maximoMs);
   r.onresult = (e) => {
+    reloj.quitar(silencio);
+    silencio = reloj.poner(() => r.stop(), tiempos.silencioMs);
     let texto = "";
     let final = false;
     for (let i = 0; i < e.results.length; i++) {
@@ -65,7 +88,11 @@ export function dictar(
           ? "sin_voz"
           : "otro",
     );
-  r.onend = () => manejadores.alTerminar();
+  r.onend = () => {
+    reloj.quitar(silencio);
+    reloj.quitar(tope);
+    manejadores.alTerminar();
+  };
   r.start();
   return () => r.stop();
 }
