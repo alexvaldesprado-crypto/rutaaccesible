@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Navegacion } from "@/componentes/Navegacion";
+import { AvisoVersion } from "@/componentes/AvisoVersion";
 import { RegistrarServiceWorker } from "@/componentes/RegistrarServiceWorker";
 import "./globals.css";
 
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Navegacion />
         {children}
         <RegistrarServiceWorker />
+        <AvisoVersion />
       </body>
     </html>
   );
