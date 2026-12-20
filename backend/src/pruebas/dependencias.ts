@@ -25,7 +25,7 @@ export function depsDePrueba(cambios: Partial<Dependencias> = {}): Dependencias 
     }),
     turnoChat: async (_e, emitir) => {
       await emitir({ tipo: "token", texto: "Hola." });
-      await emitir({ tipo: "fin", intencion: "charla", iteraciones: 0 });
+      await emitir({ tipo: "fin", intencion: "charla", iteraciones: 0, citas: [] });
     },
     propuestas: propuestasEnMemoria(),
     limiteChatMinuto: sinLimite,

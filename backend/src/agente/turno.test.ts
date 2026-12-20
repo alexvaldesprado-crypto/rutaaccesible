@@ -157,7 +157,12 @@ describe("turnoAgente", () => {
         .map((e) => (e as { texto: string }).texto)
         .join(""),
     ).toBe("Hola, ¿en qué te ayudo?");
-    expect(r.eventos.at(-1)).toEqual({ tipo: "fin", intencion: "charla", iteraciones: 0 });
+    expect(r.eventos.at(-1)).toEqual({
+      tipo: "fin",
+      intencion: "charla",
+      iteraciones: 0,
+      citas: [],
+    });
     expect(r.llamadas[0]?.tools).toBeUndefined(); // charla: sin tools
     expect(await r.memoria.cargar("sesion-1")).toEqual([
       { rol: "user", texto: "¿Dónde estaciono cerca?" },
@@ -600,6 +605,56 @@ describe("ahorro de tokens", () => {
     expect(
       estacionamientosMostrados({ ok: true, datos: { estacionamientos: [] } }),
     ).toBeUndefined();
+  });
+});
+
+describe("citas en fin", () => {
+  it("lista las fichas consultadas por consultar_guia, sin repetir", async () => {
+    const frag = (slug: string) => ({
+      fragmento_id: "00000000-0000-4000-8000-0000000000f1",
+      slug,
+      titulo: `Ficha ${slug}`,
+      seccion: "s",
+      contenido: "c",
+      fuente_url: `https://ejemplo.cl/${slug}`,
+      puntaje: 1,
+      rango_semantico: 1,
+      rango_lexico: null,
+    });
+    const tools = depsTools();
+    tools.guia = async () => ({
+      fragmentos: [frag("ley"), frag("ley"), frag("multas")],
+      modo: "hibrido",
+      cache: false,
+    });
+    const r = await correr({
+      tools,
+      intencion: "guia",
+      respuestas: [
+        mensaje([usoTool("consultar_guia", { pregunta: "¿multa?" })], "tool_use"),
+        mensaje([texto("Es grave.")], "end_turn"),
+      ],
+    });
+    expect(r.eventos.at(-1)).toMatchObject({
+      tipo: "fin",
+      citas: [
+        { slug: "ley", titulo: "Ficha ley", fuente_url: "https://ejemplo.cl/ley" },
+        { slug: "multas", titulo: "Ficha multas", fuente_url: "https://ejemplo.cl/multas" },
+      ],
+    });
+  });
+
+  it("sin citas si terminó en la respuesta segura", async () => {
+    const r = await correr({
+      intencion: "guia",
+      veredictos: [REPRUEBA, REPRUEBA],
+      respuestas: [
+        mensaje([usoTool("consultar_guia", { pregunta: "¿multa?" })], "tool_use"),
+        mensaje([texto("Inventada.")], "end_turn"),
+        mensaje([texto("Otra.")], "end_turn"),
+      ],
+    });
+    expect(r.eventos.at(-1)).toMatchObject({ tipo: "fin", citas: [] });
   });
 });
 

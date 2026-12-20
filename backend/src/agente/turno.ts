@@ -41,9 +41,34 @@ export type Evento =
       problemas: string[];
     }
   | { tipo: "reemplazo"; texto: string; motivo: "regenerada" | "segura" }
-  | { tipo: "fin"; intencion: Intencion | null; iteraciones: number }
+  | {
+      tipo: "fin";
+      intencion: Intencion | null;
+      iteraciones: number;
+      /** Fichas de la guía consultadas en el turno (una por slug), para mostrarlas como enlaces. */
+      citas: Cita[];
+    }
   | { tipo: "error"; codigo: string; mensaje: string };
 export type Emitir = (e: Evento) => Promise<void> | void;
+
+export interface Cita {
+  slug: string;
+  titulo: string;
+  fuente_url: string;
+}
+
+/** Citas de un resultado de consultar_guia, sin repetir slugs ya vistos. */
+export function citasDe(r: Awaited<ReturnType<typeof ejecutarTool>>, vistas: Cita[]): Cita[] {
+  if (r.ok === false) return vistas;
+  const d = r.datos as { fragmentos?: { slug: string; titulo: string; fuente_url: string }[] };
+  const todas = [...vistas];
+  for (const f of d.fragmentos ?? []) {
+    if (!todas.some((c) => c.slug === f.slug)) {
+      todas.push({ slug: f.slug, titulo: f.titulo, fuente_url: f.fuente_url });
+    }
+  }
+  return todas;
+}
 
 export interface EntradaTurno {
   sesionId: string;
@@ -193,10 +218,18 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
     puntaje: null,
   };
   let resultado: RegistroTurno["resultado"] = null;
+  let citas: Cita[] = [];
 
   const terminar = async (fallo?: { codigo: string; mensaje: string }) => {
     if (fallo) await emitir({ tipo: "error", ...fallo });
-    else await emitir({ tipo: "fin", intencion, iteraciones });
+    // Sin citas si terminó en la respuesta segura: ya no afirma nada de esas fichas.
+    else
+      await emitir({
+        tipo: "fin",
+        intencion,
+        iteraciones,
+        citas: resultado === "segura" ? [] : citas,
+      });
     registrar({
       evento: "turno_agente",
       ok: !fallo,
@@ -319,6 +352,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
       datosTools.push(paraModelo);
       if (u.name === "buscar_estacionamientos")
         mostrados = estacionamientosMostrados(r) ?? mostrados;
+      if (u.name === "consultar_guia") citas = citasDe(r, citas);
       if (r.ok && u.name === "reportar_estado") {
         propuestaCreada = true;
         const p = r.datos as {
