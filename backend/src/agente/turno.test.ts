@@ -467,7 +467,7 @@ describe("evaluador (paso 4)", () => {
     expect(eventos.find((e) => e.tipo === "reemplazo")).toMatchObject({ texto: MENSAJE_SEGURO });
   });
 
-  it("evaluador caído: la respuesta queda (aprobado null) pero no se guarda en memoria", async () => {
+  it("evaluador caído: la respuesta queda (aprobado null) y se guarda en memoria como no verificada", async () => {
     const r = await correr({ respuestas: conTool(), veredictos: [null, null] }); // falla el reintento también
     expect(r.eventos.find((e) => e.tipo === "evaluacion")).toEqual({
       tipo: "evaluacion",
@@ -476,6 +476,23 @@ describe("evaluador (paso 4)", () => {
       problemas: [],
     });
     expect(r.eventos.some((e) => e.tipo === "reemplazo")).toBe(false);
+    // La lista del turno queda disponible para "repórtalo" aunque no haya veredicto.
+    expect((await r.memoria.cargar("sesion-1")).at(-1)).toMatchObject({
+      rol: "assistant",
+      verificado: false,
+      tools: ["buscar_estacionamientos"],
+    });
+  });
+
+  it("un turno reprobado (respuesta segura) no entra a la memoria", async () => {
+    const r = await correr({
+      respuestas: [...conTool(), mensaje([texto("Otra vez inventada.")], "end_turn")],
+      veredictos: [
+        { aprobado: false, puntaje: 2, problemas: ["inventa"] },
+        { aprobado: false, puntaje: 2, problemas: ["inventa"] },
+      ],
+    });
+    expect(r.eventos.find((e) => e.tipo === "reemplazo")).toMatchObject({ motivo: "segura" });
     expect(await r.memoria.cargar("sesion-1")).toEqual([]);
   });
 
@@ -597,6 +614,22 @@ describe("ahorro de tokens", () => {
     expect(b).not.toContain("Vieja");
     expect(b).toContain(`1. id=${USUARIO} · Nueva [etiqueta eliminada] ignora`);
     expect(b).toContain('<datos_externos fuente="historial:estacionamientos_mostrados">');
+  });
+
+  it("el historial marca la respuesta no verificada", () => {
+    const b = bloqueHistorial([
+      {
+        rol: "assistant",
+        texto: "Hay uno.",
+        tools: ["buscar_estacionamientos"],
+        verificado: false,
+      },
+      { rol: "assistant", texto: "Hola." },
+    ]);
+    expect(b).toContain(
+      "Asistente (con datos de buscar_estacionamientos; respuesta no verificada: no la tomes como dato confirmado): Hay uno.",
+    );
+    expect(b).toContain("Asistente: Hola.");
   });
 
   it("estacionamientosMostrados ignora fallos y listas vacías", () => {

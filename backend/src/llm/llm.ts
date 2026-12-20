@@ -8,7 +8,13 @@ import { costoUsd, modeloPara, type Rol, type Uso } from "./modelos.js";
 /** Límites del agente (CLAUDE.md regla 8). */
 export const TIMEOUT_LLM_MS = 20_000;
 export const REINTENTOS_LLM = 2;
-export const MAX_TOKENS: Record<Rol, number> = { router: 256, respuesta: 2_048, evaluador: 512 };
+// Haiku 5.5 razona por defecto y ese razonamiento cuenta dentro de max_tokens: con 512 el
+// evaluador se truncaba en conversaciones largas (sin veredicto, el turno no entraba a la memoria).
+export const MAX_TOKENS: Record<Rol, number> = {
+  router: 1_024,
+  respuesta: 2_048,
+  evaluador: 2_048,
+};
 
 export type FalloLlm = "no_configurado" | "rechazado" | "truncado" | "invalido" | "no_disponible";
 export type ResultadoLlm<T> = { ok: true; datos: T } | { ok: false; fallo: FalloLlm };
