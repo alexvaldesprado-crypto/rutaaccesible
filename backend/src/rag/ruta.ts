@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import { ErrorBase } from "../datos/supabase.js";
 import { fallo } from "../lib/resultado.js";
 import { MAX_PREGUNTA, respuestaRag } from "./responder.js";
 import type { PreguntarGuia } from "./servicio.js";
@@ -30,6 +31,8 @@ export function rutaRag(preguntar: PreguntarGuia): Hono {
         JSON.stringify({
           evento: "error_rag",
           tipo: err instanceof Error ? err.name : "desconocido",
+          // Código SQLSTATE o "no_configurado": nunca el mensaje ni la consulta.
+          ...(err instanceof ErrorBase ? { codigo: err.codigo, http: err.estadoHttp } : {}),
         }),
       );
       return c.json(fallo("servicio_no_disponible", NO_DISPONIBLE), 503);
