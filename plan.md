@@ -94,7 +94,7 @@ Agente
 - [x] Memoria de sesión en Upstash Redis (20 turnos, TTL 24 h); solo turnos aprobados. *PR f2-agente: últimos 20 mensajes; el filtro "solo aprobados" se conecta con el evaluador.*
 - [x] Evaluador (Haiku) con regeneración única y respuesta segura. *PR f2-evaluador; la memoria guarda solo turnos aprobados.*
 - [x] `POST /api/chat` con SSE (`token`, `tool`, `confirmacion`, `evaluacion`, `reemplazo`, `fin`, `error`). *PR f2-agente; `evaluacion` y `reemplazo` llegan con el evaluador.*
-- [ ] `eval/casos_agente.json` (12 casos, incluidos 2 de confirmación y 2 de inyección) y `npm run eval:agente` → meta ≥ 9/12.
+- [x] `eval/casos_agente.json` (12 casos, incluidos 2 de confirmación y 2 de inyección) y `npm run eval:agente` → meta ≥ 9/12. *PR #33; local 11/12 el 20-dic-2026 (A06 falla por falta de búsqueda por nombre en `buscar_lugares`).*
 - [ ] Comparación Haiku vs Sonnet como modelo de respuesta (casos aprobados, latencia p50, costo por conversación) registrada en `docs/brief.md`.
 
 Pantalla
