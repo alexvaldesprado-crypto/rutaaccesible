@@ -98,8 +98,8 @@ Agente
 - [ ] Comparación Haiku vs Sonnet como modelo de respuesta (casos aprobados, latencia p50, costo por conversación) registrada en `docs/brief.md`.
 
 Pantalla
-- [ ] Pantalla **Asistente**: streaming, tools usadas visibles, citas enlazadas, tarjeta de confirmación, estado "Revisando…".
-- [ ] Voz: dictado `SpeechRecognition` (es-CL) con detección de soporte y botón "Escuchar" (`speechSynthesis`).
+- [x] Pantalla **Asistente**: streaming, tools usadas visibles, citas enlazadas, tarjeta de confirmación, estado "Revisando…". *PR f2-asistente; `fin` trae las citas.*
+- [x] Voz: dictado `SpeechRecognition` (es-CL) con detección de soporte y botón "Escuchar" (`speechSynthesis`). *PR f2-asistente; falta probarla en un teléfono real.*
 
 **Puerta de salida:** RAG ≥ 8/10 y agente ≥ 9/12 corriendo contra producción, y una conversación completa por voz que termina en un reporte confirmado. **MVP listo.**
 

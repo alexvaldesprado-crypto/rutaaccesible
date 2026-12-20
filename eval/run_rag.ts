@@ -7,7 +7,9 @@
 // Por defecto corre en proceso con las variables de entorno (Supabase, Voyage, Anthropic).
 // Con --url <base> pregunta a una API desplegada, p. ej. --url https://rutaaccesible-api.vercel.app
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { z } from "zod";
+// Mismo esquema que el evaluador del agente: sin topes de largo, que la salida estructurada no
+// garantiza (un problema de 210 caracteres hacía fallar al juez como "invalido").
+import { veredicto } from "../backend/src/agente/evaluador.js";
 import { rpcSupabase } from "../backend/src/datos/supabase.js";
 import { crearLlm, parsearConSdk, type RegistroLlm } from "../backend/src/llm/llm.js";
 import { cargarPrompt } from "../backend/src/prompts/cargar.js";
@@ -67,12 +69,6 @@ export function leerCasos(texto: string): Caso[] {
     return { id, pregunta, respuesta_esperada, documento_esperado };
   });
 }
-
-const veredicto = z.object({
-  aprobado: z.boolean(),
-  puntaje: z.number().int().min(0).max(10),
-  problemas: z.array(z.string().max(200)),
-});
 
 export function esCorrecta(caso: Caso, aprobado: boolean, slugs: string[]): boolean {
   if (!aprobado) return false;

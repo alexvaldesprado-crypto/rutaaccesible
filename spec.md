@@ -215,7 +215,7 @@ Base: `/api`. JSON salvo `/api/chat` (SSE). Errores: `{ ok:false, error:{ codigo
 
 Fases: `/api/health` [F0]; `/api/estacionamientos*`, `/api/reportes` [F1]; `/api/rag/ask`, `/api/chat`, `/api/agent/confirm`, `/api/lugares`, `/api/trafico` [F2]; `/api/bencineras`, `/api/avisos`, `/api/cron/*` [F3].
 
-Eventos SSE de `/api/chat`: `token` (texto), `tool` (`{nombre, parametros_resumen}`), `confirmacion` (`{token, estacionamiento_id, direccion, estado}`), `evaluacion` (`{aprobado, puntaje, problemas}`), `reemplazo` (nueva respuesta si se regeneró), `fin`, `error`.
+Eventos SSE de `/api/chat`: `token` (texto), `tool` (`{nombre, parametros_resumen}`), `confirmacion` (`{token, estacionamiento_id, direccion, estado}`), `evaluacion` (`{aprobado, puntaje, problemas}`), `reemplazo` (nueva respuesta si se regeneró), `fin` (`{intencion, iteraciones, citas:[{slug, titulo, fuente_url}]}`: fichas de la guía consultadas en el turno), `error`.
 
 Rate limit (Upstash): 20 req/min por IP en endpoints públicos; 10 mensajes/min y 100/día por sesión en `/api/chat`; 10 reportes/hora por usuario.
 
