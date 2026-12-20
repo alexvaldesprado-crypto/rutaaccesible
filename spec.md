@@ -136,9 +136,15 @@ create table estacionamientos (
   capacidad int default 1,
   fuente text not null,            -- 'osm' | 'municipal' | 'propio'
   verificado boolean default false,
+  categoria text not null default 'reservado', -- 'reservado' | 'publico' [F3]
+  cupos_totales int,               -- capacidad total del recinto (solo informativa) [F3]
   actualizado_en timestamptz default now()
 );
 create index on estacionamientos using gist (ubicacion);
+-- [F3, 20-dic-2026] 'publico' = estacionamiento de uso público (OSM amenity=parking sin cupos
+-- reservados registrados). Por la Ley 20.422 y la OGUC 2.4.2 debe tener cupos reservados según
+-- su tamaño (1–20 → 1; 21–50 → 2; 51–200 → 3; 201–400 → 4; 401–500 → 5; > 500 → 1 %):
+-- `capacidad` guarda ese mínimo legal (1 si no se conoce el total). Siempre "no verificado".
 
 create table reportes (
   id uuid primary key default gen_random_uuid(),
@@ -184,7 +190,7 @@ create index on fragmentos_rag using gin (tsv);
 ```
 
 Funciones RPC:
-- `buscar_estacionamientos(lat, lng, radio_m, comuna?)` → plazas con distancia y `estado_estimado` (último reporte vigente o `'sin_datos'`; `inexistente` solo con ≥ 2 reportes vigentes).
+- `buscar_estacionamientos(lat, lng, radio_m, comuna?, solo_reservados?)` → plazas con distancia, `categoria`, `cupos_totales` y `estado_estimado` (último reporte vigente o `'sin_datos'`; `inexistente` solo con ≥ 2 reportes vigentes).
 - `buscar_fragmentos(query_embedding vector, query_text text, k int)` → búsqueda híbrida (RRF de coseno + `ts_rank`).
 - `listar_estaciones_metro()` y `buscar_estaciones_metro(lat, lng, radio_m, k)` [F3] → tabla `estaciones_metro` (`osm_id, nombre, lineas text[], ubicacion`), red completa de las líneas en operación desde OSM con `npm run seed:metro`. Solo `service_role`; la tabla tiene lectura pública.
 
@@ -203,7 +209,7 @@ Base: `/api`. JSON salvo `/api/chat` (SSE). Errores: `{ ok:false, error:{ codigo
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
 | GET | `/api/health` | No | `{status:"ok"\|"degradado", version, checks:{db, redis, llm}}`; 200 si db ok |
-| GET | `/api/estacionamientos?lat&lng&radio&comuna` | No | Plazas cercanas con estado estimado |
+| GET | `/api/estacionamientos?lat&lng&radio&comuna&publicos` | No | Estacionamientos cercanos con estado estimado, `categoria` (`reservado` / `publico`) y `cupos_totales`; `publicos=no` deja solo los reservados [F3] |
 | GET | `/api/estacionamientos/:id` | No | Detalle + últimos reportes agregados |
 | POST | `/api/reportes` | JWT | `{estacionamiento_id, estado, idempotency_key}` (desde la UI, tras su diálogo) |
 | GET | `/api/lugares?tipo&lat&lng&radio` | No | `tipo`: parque, restaurante (incluye cafés), atractivo, entretencion [F3: bares, pubs, discotecas, cines, teatros, centros culturales] (las bencineras van por `/api/bencineras`). OSM precargado en Supabase (`npm run seed:lugares`); radio 100–3.000 m, por defecto 1.500; máx. 10 [F3] |
@@ -237,7 +243,7 @@ Rate limit (Upstash): 20 req/min por IP en endpoints públicos; 10 mensajes/min 
 
 | Tool | Entrada (Zod) | Salida | Tipo |
 |---|---|---|---|
-| `buscar_estacionamientos` | `{lat, lng, radio_m ≤ 3000, comuna?}` | lista `{id, direccion, distancia_m, estado_estimado, ultimo_reporte}` | Lectura |
+| `buscar_estacionamientos` | `{lat, lng, radio_m ≤ 3000, comuna?}` | `estacionamientos` (reservados registrados, máx. 8, con `cupos_reservados`) y `publicos` (uso público, máx. 5, con `cupos_exigidos_por_norma`, no verificados), cada uno `{id, direccion, distancia_m, estado_estimado, ultimo_reporte}` | Lectura |
 | `buscar_lugares` | `{tipo: parque\|restaurante\|atractivo\|entretencion\|bencinera, lat, lng, radio_m ≤ 3000}` | lista `{nombre, tipo, comuna, distancia_m, lat, lng}` | Lectura |
 | `buscar_metro` [F3] | `{lat, lng, radio_m ≤ 3000}` | `{estaciones:[{nombre, lineas, distancia_m, lat, lng}] (máx. 5, solo dentro de las 4 comunas), fuente}` | Lectura |
 | `consultar_trafico` | `{origen, destino}` como coordenadas (texto → error `requiere_coordenadas`: sin geocodificador en el MVP) | `{duracion_min: null, duracion_sin_trafico_min, distancia_km, fuente: osrm\|estimacion, resumen, enlace_waze}` | Lectura |

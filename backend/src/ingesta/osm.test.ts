@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { aFila, aFilas, capacidadPcd, consultaOverpass, type ElementoOsm } from "./osm.js";
+import {
+  aFila,
+  aFilaPublica,
+  aFilas,
+  aFilasPublicas,
+  capacidadPcd,
+  consultaOverpass,
+  consultaPublicos,
+  type ElementoOsm,
+} from "./osm.js";
 
 const ahora = new Date("2026-12-19T12:00:00Z");
 const nodo = (tags: Record<string, string>, extra: Partial<ElementoOsm> = {}): ElementoOsm => ({
@@ -47,6 +56,8 @@ describe("aFila", () => {
       ubicacion: "SRID=4326;POINT(-70.6 -33.42)",
       direccion: "Av. Ejemplo 123",
       capacidad: 2,
+      categoria: "reservado",
+      cupos_totales: null,
       fuente: "osm",
       verificado: false,
       actualizado_en: "2026-12-19T12:00:00.000Z",
@@ -88,5 +99,57 @@ describe("aFilas", () => {
     );
     expect(filas).toHaveLength(1);
     expect(filas[0]?.capacidad).toBe(2);
+  });
+});
+
+describe("estacionamientos de uso público", () => {
+  const ahora = new Date("2026-12-20T12:00:00Z");
+  const recinto = (tags: Record<string, string>, id = 7): ElementoOsm => ({
+    type: "way",
+    id,
+    center: { lat: -33.417, lon: -70.6 },
+    tags: { amenity: "parking", ...tags },
+  });
+
+  it("la consulta excluye privados, de calle y los que ya tienen cupos reservados", () => {
+    const q = consultaPublicos("las_condes");
+    expect(q).toContain('"dpachile:id"="13114"');
+    expect(q).toContain('[!"capacity:disabled"]');
+    expect(q).toContain("private");
+    expect(q).toContain("street_side");
+  });
+
+  it("estima los cupos reservados con la tabla de la norma según el total", () => {
+    const fila = aFilaPublica(
+      recinto({ name: "Estacionamiento Mall", capacity: "450", access: "customers" }),
+      "las_condes",
+      ahora,
+    );
+    expect(fila).toMatchObject({
+      osm_id: "way/7",
+      categoria: "publico",
+      capacidad: 5,
+      cupos_totales: 450,
+      direccion: "Estacionamiento Mall",
+      verificado: false,
+    });
+  });
+
+  it("sin total conocido asume el mínimo legal: 1 cupo", () => {
+    expect(aFilaPublica(recinto({}), "santiago", ahora)).toMatchObject({
+      capacidad: 1,
+      cupos_totales: null,
+    });
+  });
+
+  it("descarta privados y no repite los que ya son reservados", () => {
+    expect(aFilaPublica(recinto({ access: "private" }), "santiago", ahora)).toBeNull();
+    const filas = aFilasPublicas(
+      [recinto({}, 1), recinto({}, 2), recinto({ access: "residents" }, 3)],
+      "santiago",
+      new Set(["way/1"]),
+      ahora,
+    );
+    expect(filas.map((f) => f.osm_id)).toEqual(["way/2"]);
   });
 });

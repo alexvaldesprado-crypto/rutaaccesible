@@ -93,6 +93,9 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
   const [comuna, setComuna] = useState<Comuna | "">("");
   const pedido = useRef(0);
   const [metro, setMetro] = useState<FaseMetro>({ tipo: "apagado" });
+  // Incluir estacionamientos de uso público (no verificados). La búsqueda lee la referencia.
+  const [conPublicos, setConPublicos] = useState(true);
+  const publicos = useRef(true);
 
   const cargarRed = async () => {
     setMetro({ tipo: "cargando" });
@@ -111,7 +114,12 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
         tipo: "cargando",
         previa: f.tipo === "listo" ? f.datos : f.tipo === "cargando" ? f.previa : null,
       }));
-      const consulta: Consulta = { ...o.punto, radio: r, comuna: c || undefined };
+      const consulta: Consulta = {
+        ...o.punto,
+        radio: r,
+        comuna: c || undefined,
+        publicos: publicos.current,
+      };
       const res = await deps.buscar(consulta);
       if (n !== pedido.current) return; // llegó una búsqueda más nueva
       if (res.ok) {
@@ -164,6 +172,11 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
   const cambiarRadio = (r: Radio) => {
     setRadio(r);
     if (origen) void buscar(origen, r, comuna);
+  };
+  const alternarPublicos = (v: boolean) => {
+    publicos.current = v;
+    setConPublicos(v);
+    if (origen) void buscar(origen, radio, comuna);
   };
   const cambiarComuna = (c: Comuna | "") => {
     setComuna(c);
@@ -272,6 +285,21 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="flex min-h-toque cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={conPublicos}
+              onChange={(e) => alternarPublicos(e.target.checked)}
+              className="mt-1 size-5 accent-primario"
+            />
+            <span>
+              <span className="font-semibold">Incluir estacionamientos de uso público</span>
+              <span className="block text-sm text-texto-suave">
+                Malls, clínicas y edificios: por norma deben tener cupos reservados, pero aún no
+                están verificados.
+              </span>
+            </span>
           </label>
         </form>
       )}
