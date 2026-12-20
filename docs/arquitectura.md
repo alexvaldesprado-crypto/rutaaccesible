@@ -33,7 +33,7 @@ Cada entregable de la tarea tiene un componente que lo cumple y una evidencia en
 | 1 | Brief, 4 pantallas, librería de prompts versionada con salida estructurada, modelo justificado | 6 prompts en `prompts/`, salidas JSON validadas con Zod; comparación Haiku vs Sonnet con datos de calidad, latencia y costo | `docs/brief.md`, `prompts/` |
 | 2 | RAG: ≥ 15 documentos, chunking, embeddings, endpoint con citas, 10 preguntas | Base de 18 fichas propias (normativa, ordenanzas, guías de accesibilidad, lugares); Voyage AI + pgvector; `POST /api/rag/ask` con citas; meta ≥ 8/10 | `rag/`, `eval/preguntas_rag.csv` |
 | 3 | Identidad y una modalidad distinta del texto | Nombre, logo, paleta y 3 imágenes IA; **voz**: dictado (Web Speech API) y lectura en voz alta de respuestas | `assets/`, `docs/identidad.md` |
-| 4 | Agente con ≥ 3 tools (una de escritura con confirmación), memoria en Redis, evaluador, 12 casos | 5 tools; `reportar_estado` con confirmación; memoria en Upstash Redis; evaluador Haiku; meta ≥ 9/12 | `backend/`, `eval/casos_agente.json` |
+| 4 | Agente con ≥ 3 tools (una de escritura con confirmación), memoria en Redis, evaluador, 12 casos | 6 tools (`buscar_metro` desde la fase 3); `reportar_estado` con confirmación; memoria en Upstash Redis; evaluador Haiku; 13 casos, meta ≥ 10/13 | `backend/`, `eval/casos_agente.json` |
 | 5 | Vibe brief, design tokens, 4 pantallas con estados vacío, cargando y error; prueba con 3 personas y 5 hallazgos | Pantallas Mapa, Detalle y reporte, Guía local y Asistente | `docs/vibe.md`, `docs/prueba_usuarios.md` |
 | 6 | main protegida, PR por cambio, CI con lint y tests, Dockerfile, backend desplegado, secretos fuera del repo, `/api/health` | GitHub Actions + despliegue en Vercel; Dockerfile reproducible del backend; secretos en variables de entorno de Vercel | `.github/workflows/`, `backend/Dockerfile`, URL `/api/health` |
 | 7 | Frontend React conectado, streaming, PWA, URL https | Next.js PWA en Vercel con streaming SSE del asistente | `frontend/`, URL pública |
@@ -365,7 +365,7 @@ Todo corre en servicios gestionados con capa gratuita; Vercel despliega en cada 
 
 1. Lint (ESLint), chequeo de tipos y tests unitarios (Vitest) en `frontend/` y `backend/`.
 2. Tests de políticas RLS contra Supabase local.
-3. Evals: RAG (≥ 8/10), agente (≥ 9/12) y esquemas de prompts.
+3. Evals: RAG (≥ 8/10), agente (≥ 10/13) y esquemas de prompts.
 4. Seguridad: CodeQL, `npm audit`, escaneo de secretos (gitleaks).
 5. Build de la imagen Docker del backend para probar que es reproducible.
 6. Vercel despliega Preview al abrir el PR y Production al hacer merge.
