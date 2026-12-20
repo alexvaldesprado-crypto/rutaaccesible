@@ -271,12 +271,18 @@ En la fase 3 decidí lo siguiente:
 | #49 `f3-entretencion`              | Entretención (335) y cafés en la guía local                                       |
 | #50 `f3-evals-ci`                  | Evals con etiqueta y tests de RLS en CI                                           |
 | #51 `f4-checklist`                 | Checklist de producción y falsos positivos de gitleaks                            |
+| #52 `f4-readme`                    | README con el estado de la fase 3                                                 |
+| #53 `f4-informe`                   | Informe de entrega (`informe.pdf`, 4 páginas)                                     |
+| #54 `f3-ubicacion-en-vivo`         | Ubicación en vivo: punto azul, «Seguirme» y distancias exactas en el teléfono     |
+| #55 `f4-documento-tecnico`         | Documento técnico (`docs/documento_tecnico.pdf`, 9 páginas)                       |
+| #56 `f3-aviso-version`             | Aviso «Hay una versión nueva · Actualizar»                                        |
+| #57 `f3-reintentar-ubicacion`      | Botón «Usar mi ubicación» en el Mapa con ayuda según el motivo                    |
 
 ## Pendientes declarados
 
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
 - Instalación de la PWA en un teléfono real (la app se probó en el navegador del teléfono, no instalada).
-- Sin GPS solo se puede elegir comuna; la búsqueda por dirección necesita un geocodificador (no incluido).
+- Sin GPS (o fuera de las 4 comunas) se elige una comuna o se reintenta con «Usar mi ubicación»; la búsqueda por dirección necesita un geocodificador (no incluido).
 - Tiempos de viaje sin tráfico real: OSRM público (sin garantía de disponibilidad) con estimación local de respaldo; el tráfico real se ve en Waze por deep link. `consultar_trafico` solo acepta coordenadas (sin geocodificador).
 - Lugares de la guía local, estacionamientos y Metro: datos de OpenStreetMap cargados a mano (`npm run seed:lugares`, `seed:osm`, `seed:metro`); no hay ingesta programada (Vercel Cron) para OSM, CNE ni CEAD. Las instancias públicas de Overpass fallan a ratos.
 - Auth definitiva (Google o enlace mágico) y CAPTCHA invisible: se mantiene la sesión anónima de Supabase del MVP. Los reportes siguen limitados a 10 por hora por usuario y solo se escriben tras la confirmación.
