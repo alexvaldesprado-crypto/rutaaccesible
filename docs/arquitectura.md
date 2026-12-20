@@ -156,9 +156,9 @@ Cada dominio tiene una fuente principal y una de respaldo; todo dato externo se 
 | Estacionamientos PcD | OpenStreetMap vía Overpass API (parking\_space=disabled, capacity:disabled) | Catastros municipales: dataset de [estacionamientos reservados de Providencia](https://data.amerigeoss.org/dataset/estacionamientos_reservados_providencia_2014) y solicitudes por Ley de Transparencia a las cuatro municipalidades | HTTPS + JSON | Diaria (ETL) |
 | Disponibilidad | Reportes ciudadanos en la app | Patrón histórico por franja horaria y día | HTTPS (consulta cada 60 s con la pantalla abierta) | Tiempo real; cada reporte expira en 45 min |
 | Estacionamientos de un lugar | [Google Places API (New)](https://mapsplatform.google.com/resources/blog/introducing-the-new-places-api-with-access-to-new-ev-accessibility-features-and-more/): campo de accesibilidad con estacionamiento para silla de ruedas | OSM | HTTPS + JSON | En línea, caché corta |
-| Parques, restaurantes, atractivos | Google Places API (New) | OSM (leisure=park, amenity=restaurant) | HTTPS + JSON | En línea; solo place\_id persistido |
+| Parques, restaurantes, atractivos, bencineras (ubicación) | OSM vía Overpass (leisure=park, amenity=restaurant, tourism, amenity=fuel), precargado en Supabase con `npm run seed:lugares` | Google Places API (New), si se agrega clave | HTTPS + JSON | Carga manual; fase 3 con Cron |
 | Bencineras y precios | CNE, [Bencina en Línea](https://www.chileatiende.gob.cl/fichas/9772-precio-de-combustibles-y-cilindros-de-gas-licuado) (API de Energía Abierta con token; confirmar acceso) | Google Places (ubicación sin precio) | HTTPS + JSON | Cada hora (ETL) |
-| Tráfico y tiempos de viaje | Google Routes API con tráfico | ETA sin tráfico + deep link a Waze | HTTPS + JSON | En línea, caché de 3 min |
+| Tiempos de viaje | OSRM (servidor público de demostración), sin tráfico | Estimación local (línea recta × 1,4 a 22 km/h); siempre con deep link a Waze para el tráfico real | HTTPS + JSON | En línea, caché de 3 min |
 | Delitos por comuna | [CEAD, Subsecretaría de Prevención del Delito](https://www.chileatiende.gob.cl/fichas/114579-centro-de-estudios-y-analisis-del-delito-cead) | [ENUSC comunal del INE](https://www.ine.gob.cl/estadisticas/estadisticas-experimentales/seguridad-ciudadana) | Descarga de archivos | Trimestral (ETL) |
 | Eventos y cortes | Calendario curado (Estadio Nacional, manifestaciones en Alameda, ferias) | Reportes ciudadanos moderados | Carga manual / formulario admin | Semanal |
 | Mapa base | Teselas vectoriales OSM en formato PMTiles en Cloud Storage | Proveedor de teselas comercial | HTTPS | Mensual |
@@ -194,7 +194,7 @@ En cada capa se eligió la opción con menos piezas que cumple los requisitos de
 | 04 | Frontend y backend | Next.js (React) PWA en `frontend/` + Hono en `backend/`, ambos TypeScript | Un solo Next.js; Python FastAPI |
 | 05 | Datos y memoria | Supabase (Postgres + PostGIS + pgvector) y Upstash Redis | Base vectorial dedicada; Redis propio |
 | 06 | Embeddings | Voyage AI `voyage-4` | OpenAI embeddings; modelo local |
-| 07 | Mapas | MapLibre + OSM; Google solo Places y Routes | Google Maps en toda la app |
+| 07 | Mapas | MapLibre + OSM en todo (lugares precargados de OSM, tiempos con OSRM) | Google Maps, Places o Routes |
 | 08 | Despliegue | Vercel (dos proyectos del mismo monorepo) + Dockerfile como plan B | Cloud Run como destino principal |
 | 09 | Multimodal | Voz con Web Speech API (dictado y lectura) | Whisper o TTS en servidor |
 | 10 | Disponibilidad | Catálogo + reportes con expiración + patrón horario | Sensores IoT |
@@ -250,6 +250,7 @@ En cada capa se eligió la opción con menos piezas que cumple los requisitos de
 ### ADR-07: mapas
 
 - **Decisión:** MapLibre GL JS con teselas OSM en PMTiles (servidas como archivo estático); Google Places y Routes solo para lugares y tráfico.
+- **Cambio del 19-dic-2026 (decisión del autor):** sin Google Maps Platform en el MVP. Los lugares salen de OpenStreetMap y se precargan en Supabase (`lugares` + RPC `buscar_lugares`), porque Overpass en vivo respondió 2 de 12 consultas en las pruebas y tardaba 12–14 s. Los tiempos de viaje salen de OSRM, sin tráfico, con estimación local de respaldo y deep link a Waze. Los lugares son información turística general: la accesibilidad aplica solo a los estacionamientos. Reversible: la interfaz de las tools no cambia si se agrega Google después.
 
 ### ADR-08: despliegue en Vercel
 
@@ -326,7 +327,7 @@ Si cae cualquier servicio externo, las pantallas siguen funcionando: el catálog
 | Claude API caída o lenta | Timeout 20 s, circuit breaker tras 5 errores | Se oculta el asistente; quedan mapa, guía y filtros |
 | Voyage AI caída | Error al vectorizar la pregunta | RAG solo con búsqueda de texto completo de Postgres |
 | Upstash Redis caída | Error de conexión | Conversación sin memoria; las confirmaciones pendientes se rechazan por seguridad |
-| Google Places o Routes caídas | 5xx o 429 | Lugares desde OSM; ETA sin tráfico + deep link a Waze |
+| OSRM caído | Timeout de 4 s o 5xx | Estimación local del tiempo de viaje + deep link a Waze |
 | Supabase caída | `/api/health` en rojo | Catálogo offline del teléfono; reportes en cola local |
 
 Patrones: timeouts en cada llamada, reintento con backoff y jitter solo en 429 y 5xx, clave de idempotencia en cada reporte, caché (tráfico 3 min, precios 1 h), límite de 4 iteraciones por pregunta y `maxDuration` de 60 s en la función del chat.
@@ -448,6 +449,13 @@ Las horas son una estimación para una persona con Claude Code; se ajustan al ce
 | Proyecto Supabase pausado el día de la corrección | Revisar `/api/health` antes y después de entregar |
 
 ## Registro de cambios
+
+Cambios del 19 de diciembre de 2026 (fase 2, `f2-tools`):
+
+| Cambio | Sección | Justificación |
+| --- | --- | --- |
+| Sin Google Places ni Routes: lugares de OSM precargados y tiempos con OSRM | ADR-07, Fuentes de datos, Resiliencia | Decisión del autor: sin servicio pagado nuevo (regla 9); Overpass en vivo no era confiable |
+| Los lugares no llevan filtro ni dato de accesibilidad | Fuentes de datos, spec §4 y §7 | Decisión del autor: son información turística general; la accesibilidad aplica a los estacionamientos |
 
 Versión 2, 18 de diciembre de 2026, respecto de la versión del 17 de diciembre:
 

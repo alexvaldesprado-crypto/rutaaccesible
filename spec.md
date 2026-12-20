@@ -64,7 +64,7 @@ Vercel: rutaaccesible-web (Next.js)  ──rewrite /api/*──►  Vercel: ruta
                                                              └─ Cron de ingesta (OSM, CNE, CEAD)
       ├── Supabase (Postgres + PostGIS + pgvector, Auth, RLS)
       ├── Upstash Redis (memoria de sesión, tokens de confirmación, rate limit)
-      └── Externos: Claude API, Voyage AI, Google Places (New) y Routes, Overpass OSM, CNE, CEAD
+      └── Externos: Claude API, Voyage AI, OSRM, Overpass OSM, CNE, CEAD
 ```
 
 El navegador habla con Supabase solo para Auth. Todo lo demás pasa por el backend.
@@ -104,7 +104,7 @@ Diseño mobile-first, WCAG 2.2 AA, alto contraste opcional, objetivos táctiles 
 - **Cargando / Error:** esqueleto; error con reintento.
 
 ### 4.3 Guía local [F3]
-Pestañas: Lugares (parques, restaurantes, atractivos; filtro "con acceso para silla de ruedas"), Bencinas (precio por combustible, ordenado por distancia o precio), Tráfico (origen/destino → tiempo con tráfico), Avisos (eventos, cortes, nivel comunal CEAD con fuente y fecha).
+Pestañas: Lugares (parques, restaurantes, atractivos; información turística general para cualquier visitante, sin filtro de accesibilidad: la accesibilidad aplica solo a los estacionamientos), Bencinas (precio por combustible, ordenado por distancia o precio), Tráfico (origen/destino → tiempo estimado sin tráfico + enlace a Waze), Avisos (eventos, cortes, nivel comunal CEAD con fuente y fecha).
 - Cada pestaña con estados vacío / cargando / error propios. Avisos de seguridad con lenguaje de precaución, sin rankings de barrios.
 
 ### 4.4 Asistente
@@ -204,9 +204,9 @@ Base: `/api`. JSON salvo `/api/chat` (SSE). Errores: `{ ok:false, error:{ codigo
 | GET | `/api/estacionamientos?lat&lng&radio&comuna` | No | Plazas cercanas con estado estimado |
 | GET | `/api/estacionamientos/:id` | No | Detalle + últimos reportes agregados |
 | POST | `/api/reportes` | JWT | `{estacionamiento_id, estado, idempotency_key}` (desde la UI, tras su diálogo) |
-| GET | `/api/lugares?tipo&lat&lng&accesible` | No | `tipo`: parque, restaurante, atractivo. Google Places (New) con field mask; fallback OSM |
+| GET | `/api/lugares?tipo&lat&lng` | No | `tipo`: parque, restaurante, atractivo, bencinera. OSM precargado en Supabase (`npm run seed:lugares`) |
 | GET | `/api/bencineras?lat&lng&combustible&orden` | No | Desde tabla `bencineras` |
-| GET | `/api/trafico?origen&destino` | No | Google Routes con tráfico; fallback sin tráfico |
+| GET | `/api/trafico?origen&destino` | No | OSRM público, sin tráfico (caché 3 min); respaldo: estimación local; enlace a Waze |
 | GET | `/api/avisos?comuna` | No | Avisos vigentes |
 | POST | `/api/rag/ask` | No | `{pregunta}` → `{respuesta, citas:[{slug,titulo,fuente_url,fragmento}]}` |
 | POST | `/api/chat` | Opcional | `{sesion_id, mensaje, ubicacion?}` → SSE |
@@ -235,8 +235,8 @@ Rate limit (Upstash): 20 req/min por IP en endpoints públicos; 10 mensajes/min 
 | Tool | Entrada (Zod) | Salida | Tipo |
 |---|---|---|---|
 | `buscar_estacionamientos` | `{lat, lng, radio_m ≤ 3000, comuna?}` | lista `{id, direccion, distancia_m, estado_estimado, ultimo_reporte}` | Lectura |
-| `buscar_lugares` | `{tipo: parque\|restaurante\|atractivo\|bencinera, lat, lng, solo_accesibles?}` | lista `{nombre, distancia_m, accesible, precio?}` | Lectura |
-| `consultar_trafico` | `{origen, destino}` (texto o coordenadas) | `{duracion_min, duracion_sin_trafico_min, resumen}` | Lectura |
+| `buscar_lugares` | `{tipo: parque\|restaurante\|atractivo\|bencinera, lat, lng, radio_m ≤ 3000}` | lista `{nombre, tipo, comuna, distancia_m, lat, lng}` | Lectura |
+| `consultar_trafico` | `{origen, destino}` como coordenadas (texto → error `requiere_coordenadas`: sin geocodificador en el MVP) | `{duracion_min: null, duracion_sin_trafico_min, distancia_km, fuente: osrm\|estimacion, resumen, enlace_waze}` | Lectura |
 | `consultar_guia` | `{pregunta}` | `{fragmentos:[{slug, titulo, contenido, fuente_url}]}` | Lectura |
 | `reportar_estado` | `{estacionamiento_id, estado}` | `{requiere_confirmacion:true, token}` | Escritura diferida |
 

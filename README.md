@@ -92,6 +92,15 @@ npm run lint && npm run typecheck && npm test
 
 Sin variables de entorno, `/api/health` responde 503 con los checks en `no_configurado`.
 
+Datos (con `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` del destino):
+
+```bash
+npm run seed:osm                # estacionamientos PcD desde OpenStreetMap
+npm run seed:lugares            # parques, restaurantes, atractivos y bencineras desde OpenStreetMap
+npm run seed:lugares -- --comuna nunoa   # reintenta una comuna (Overpass falla a ratos)
+npm run rag:ingest              # indexa las 18 fichas del RAG
+```
+
 ## Variables de entorno
 
 Los nombres están en [`.env.example`](.env.example) (sin valores) y en `spec.md` §9. Los valores viven solo en Vercel, GitHub Actions secrets o un `.env` local ignorado por git.
@@ -107,6 +116,7 @@ Los nombres están en [`.env.example`](.env.example) (sin valores) y en `spec.md
 - Cada workspace declara sus propias dependencias de build, porque Vercel instala solo la carpeta raíz del proyecto.
 - La entrada de la API en Vercel es `backend/src/index.ts`: Vercel busca `app.ts`, `index.ts` y `server.ts` en ese orden y exige que la entrada importe `hono`.
 - Migraciones: `npx supabase db push --remote` contra el proyecto vinculado.
+- **Build de Vercel sin modo estricto:** Vercel compila el backend sin `tsconfig.base.json`, así que `!r.ok` no estrecha uniones; se usa `r.ok === false`. Antes de subir: `npx tsc -p backend/tsconfig.json --strict false --exactOptionalPropertyTypes false --ignoreDeprecations 6.0`.
 - **Plan B (Cloud Run):** el `backend/Dockerfile` (Node 26 + `@hono/node-server`) llega en la fase 3, junto con las instrucciones de despliegue.
 
 ## Flujo de trabajo
@@ -148,6 +158,8 @@ Yo revisé y fusioné cada PR, hice la prueba de la fase 1 desde mi teléfono, d
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
 - Instalación de la PWA en un teléfono real (la app se probó en el navegador del teléfono, no instalada).
 - Sin GPS solo se puede elegir comuna; la búsqueda por dirección necesita un geocodificador (no incluido).
+- Tiempos de viaje sin tráfico real: OSRM público (sin garantía de disponibilidad) con estimación local de respaldo; el tráfico real se ve en Waze por deep link. `consultar_trafico` solo acepta coordenadas (sin geocodificador).
+- Lugares de la guía local: datos de OpenStreetMap precargados a mano (`npm run seed:lugares`); se actualizan con Cron en la fase 3. Las instancias públicas de Overpass fallan a ratos.
 - Abrir la app sin red: el catálogo guardado (IndexedDB) funciona si la red se corta con la app abierta; el Service Worker aún no cachea la app.
 - La ubicación se redondea a 3 decimales antes de enviarla (privacidad), con un error de hasta ~50 m en las distancias.
 - Constantes de alcance duplicadas entre `backend/src/dominio/alcance.ts`, `backend/src/ingesta/propias.ts` y `frontend/lib/alcance.ts`.
