@@ -40,7 +40,7 @@
   </div>
   <div class="meta">
     Alex Valdés Prado · 20 de diciembre de 2026<br>
-    Versión en producción: <code>0.1.0+2055ab5</code> (más los PR #52–#54 en revisión)<br>
+    Versión en producción: <code>0.1.0+cd50a81</code><br>
     Complemento del informe de entrega (<code>informe.pdf</code>, 4 páginas)
   </div>
 </div>
@@ -79,7 +79,7 @@
   <tr><td>Lugares de la guía</td><td>3.024</td><td>Eval del agente (CI)</td><td>11/13 (meta ≥ 10)</td></tr>
   <tr><td>Estaciones de Metro</td><td>126 (L1–L6 y L4A)</td><td>Latencia p50 (primer token / turno)</td><td>1,1 s / 6,9 s</td></tr>
   <tr><td>Fichas del RAG</td><td>18 fichas, 87 fragmentos</td><td>Costo LLM por conversación</td><td>≈ US$0,014</td></tr>
-  <tr><td>Pull requests</td><td>54 (uno por cambio)</td><td>Tests automáticos</td><td>276 backend · 112 frontend · 28 de base de datos</td></tr>
+  <tr><td>Pull requests</td><td>57 (uno por cambio)</td><td>Tests automáticos</td><td>276 backend · 120 frontend · 28 de base de datos</td></tr>
 </table>
 
 <h2>2. Funcionalidades por pantalla</h2>
@@ -102,7 +102,7 @@
     </ul>
   </li>
   <li><b>Capa de Metro</b> con la red completa y las estaciones cercanas al punto de búsqueda.</li>
-  <li><b>Estados de pantalla:</b> ubicando, sin GPS (permite elegir una comuna), cargando con esqueleto, vacío (ofrece ampliar el radio), error con reintento y sin red (muestra la última búsqueda guardada en IndexedDB).</li>
+  <li><b>Estados de pantalla:</b> ubicando, sin GPS (explica el motivo, ofrece «Usar mi ubicación» para reintentar y permite elegir una comuna), cargando con esqueleto, vacío (ofrece ampliar el radio), error con reintento y sin red (muestra la última búsqueda guardada en IndexedDB).</li>
 </ul>
 <h3>2.2 Detalle del estacionamiento</h3>
 <ul>
@@ -225,6 +225,7 @@
   <tr><td>Asistente</td><td>Cliente SSE con <code>fetch</code> y <code>ReadableStream</code>: eventos <code>token</code>, <code>tool</code>, <code>confirmacion</code>, <code>evaluacion</code> y <code>fin</code>. La tarjeta de confirmación llama a <code>/api/agent/confirm</code>. La voz usa <code>SpeechRecognition</code> y <code>speechSynthesis</code>.</td></tr>
   <tr><td>Accesibilidad</td><td>WCAG 2.2 AA: landmarks, <code>aria-busy</code> y <code>aria-pressed</code>, pestañas WAI-ARIA con flechas, foco visible, objetivos de 44 px o más, estado que no depende del color y textos en español de Chile.</td></tr>
   <tr><td>Seguridad web</td><td>CSP (<code>lib/seguridad.ts</code>), HSTS con preload, Permissions-Policy (solo geolocalización y micrófono propios), <code>X-Frame-Options: DENY</code>, nosniff y Referrer-Policy.</td></tr>
+  <tr><td>Actualizaciones</td><td>La app fija su commit en el build y lo compara con <code>GET /version</code> (sin caché) al abrirse y al volver a primer plano. Si cambió, muestra «Hay una versión nueva · Actualizar», porque una PWA abierta en segundo plano sigue con el JS anterior.</td></tr>
   <tr><td>Instalación</td><td>Manifest con <code>standalone</code>, <code>es-CL</code> e íconos de 192 px, 512 px y maskable, más <code>apple-touch-icon</code>. Chrome reporta 0 errores de instalabilidad.</td></tr>
 </table>
 
