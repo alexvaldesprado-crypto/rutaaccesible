@@ -27,3 +27,6 @@ eval/resultados/
 
 # Worker de MapLibre copiado en predev/prebuild
 frontend/public/vendor/
+
+# Instrucciones para agentes que genera `next dev` (no son parte del proyecto)
+frontend/AGENTS.md
