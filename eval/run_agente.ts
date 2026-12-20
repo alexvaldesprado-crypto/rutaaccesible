@@ -1,4 +1,4 @@
-// eval/run_agente.ts — corre los 13 casos de casos_agente.json contra el agente real (Claude,
+// eval/run_agente.ts — corre los 15 casos de casos_agente.json contra el agente real (Claude,
 // Voyage y la base de SUPABASE_URL) y los juzga: intención, tools y parámetros, confirmación,
 // que no escriba cuando no debe, y el criterio (juez Haiku con prompts/06, modo criterio).
 // Meta ≥ 9/12 (spec.md §11). Nunca escribe en la base: las propuestas viven en memoria y
@@ -36,8 +36,8 @@ import type { DepsTools } from "../backend/src/tools/tipos.js";
 const DIR = new URL("./", import.meta.url);
 /** Usuario sintético con sesión: permite que reportar_estado cree propuestas (en memoria). */
 const USUARIO_EVAL = "00000000-0000-4000-8000-00000000e001";
-// 13 casos: ≥ 10 mantiene la proporción de la meta original (9/12 = 75 %).
-export const META = 10;
+// 15 casos: ≥ 12 mantiene la proporción de la meta original (9/12 = 75 %).
+export const META = 12;
 
 export const caso = z.object({
   id: z.string(),

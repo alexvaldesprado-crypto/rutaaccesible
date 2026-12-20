@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { COMUNAS, RADIO_MAX_M, RADIO_POR_DEFECTO_M, dentroDelAlcance } from "../dominio/alcance.js";
+import {
+  COMUNAS,
+  RADIO_MAX_M,
+  RADIO_POR_DEFECTO_M,
+  dentroDelAlcance,
+  TEXTO_FUERA_DE_ALCANCE,
+} from "../dominio/alcance.js";
 import { estadoEstimado } from "../estacionamientos/esquemas.js";
 import { exito, fallo } from "../lib/resultado.js";
 import type { Tool } from "./tipos.js";
@@ -50,10 +56,7 @@ export const buscarEstacionamientos: Tool<typeof inputSchema, typeof outputSchem
   outputSchema,
   async ejecutar({ lat, lng, radio_m, comuna }, { deps }) {
     if (!dentroDelAlcance(lat, lng)) {
-      return fallo(
-        "fuera_de_alcance",
-        "Por ahora solo cubrimos Santiago Centro, Providencia, Las Condes y Ñuñoa.",
-      );
+      return fallo("fuera_de_alcance", TEXTO_FUERA_DE_ALCANCE);
     }
     const todos = await deps.estacionamientos.buscar({
       lat,

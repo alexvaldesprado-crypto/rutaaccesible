@@ -6,10 +6,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CENTRO_COMUNA,
   COMUNAS,
+  COMUNAS_POR_NOMBRE,
   dentroDelAlcance,
+  etiquetaZona,
+  NOMBRE_ALCANCE,
   NOMBRE_COMUNA,
   RADIO_INICIAL,
   RADIOS,
+  TEXTO_FUERA_DE_ALCANCE,
   type Comuna,
   type Radio,
 } from "@/lib/alcance";
@@ -83,7 +87,7 @@ type MotivoSinGps = Exclude<Ubicacion, { ok: true }>["motivo"];
 const MOTIVO_SIN_GPS: Record<MotivoSinGps, string> = {
   denegada: "No tenemos permiso para usar tu ubicación.",
   no_disponible: "No pudimos obtener tu ubicación.",
-  fuera_de_alcance: "Estás fuera de las 4 comunas que cubrimos por ahora.",
+  fuera_de_alcance: "Estás fuera de las comunas que cubrimos por ahora.",
 };
 
 /** Qué puede hacer la persona según por qué no hubo ubicación. */
@@ -92,13 +96,12 @@ const AYUDA_SIN_GPS: Record<MotivoSinGps, string> = {
     "Para permitirla en Chrome, toca el ícono junto a la dirección, luego Permisos → Ubicación → Permitir. En iPhone: Ajustes → Privacidad → Localización. Después toca «Usar mi ubicación».",
   no_disponible:
     "Revisa que la ubicación del teléfono esté activada; al aire libre el GPS responde más rápido.",
-  fuera_de_alcance:
-    "Cuando estés en Santiago Centro, Providencia, Las Condes o Ñuñoa, toca «Usar mi ubicación». Mientras, puedes buscar desde un lugar conocido de cada comuna.",
+  fuera_de_alcance: `Cubrimos ${NOMBRE_ALCANCE}. Cuando estés en una de ellas, toca «Usar mi ubicación». Mientras, puedes buscar desde un lugar conocido de cada comuna.`,
 };
 
 const TEXTO_FALLO: Record<FalloBusqueda, string> = {
   sin_red: "Sin conexión y sin un catálogo guardado. Revisa tu conexión e inténtalo de nuevo.",
-  fuera_de_alcance: "Por ahora solo cubrimos Santiago Centro, Providencia, Las Condes y Ñuñoa.",
+  fuera_de_alcance: TEXTO_FUERA_DE_ALCANCE,
   demasiadas_solicitudes:
     "Hiciste muchas consultas seguidas. Espera un minuto e inténtalo de nuevo.",
   servidor: "No pudimos cargar los estacionamientos. Inténtalo de nuevo en un momento.",
@@ -298,19 +301,23 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
           </h2>
           <p className="mt-1">{AYUDA_SIN_GPS[fase.motivo]}</p>
           <div className="mt-3">{botonUbicacion}</div>
-          <p className="mt-3">O elige una comuna para buscar estacionamientos:</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {COMUNAS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => elegirZona(c)}
-                className="min-h-toque rounded-md bg-primario px-3 font-semibold text-primario-texto"
-              >
-                {NOMBRE_COMUNA[c]}
-              </button>
-            ))}
-          </div>
+          <label className="mt-3 flex flex-col gap-1">
+            <span>O elige una comuna para buscar estacionamientos:</span>
+            <select
+              value=""
+              onChange={(e) => elegirZona(e.target.value)}
+              className="min-h-toque rounded-md border border-texto-suave bg-fondo px-3"
+            >
+              <option value="" disabled>
+                Elige una comuna
+              </option>
+              {COMUNAS_POR_NOMBRE.map((c) => (
+                <option key={c} value={c}>
+                  {etiquetaZona(c)}
+                </option>
+              ))}
+            </select>
+          </label>
         </section>
       )}
 
@@ -328,9 +335,9 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
               className="min-h-toque rounded-md border border-texto-suave bg-fondo px-3"
             >
               {usuario && <option value="usuario">Mi ubicación</option>}
-              {COMUNAS.map((c) => (
+              {COMUNAS_POR_NOMBRE.map((c) => (
                 <option key={c} value={c}>
-                  {CENTRO_COMUNA[c].lugar} ({NOMBRE_COMUNA[c]})
+                  {etiquetaZona(c)}
                 </option>
               ))}
             </select>
@@ -370,7 +377,7 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
               className="min-h-toque rounded-md border border-texto-suave bg-fondo px-3"
             >
               <option value="">Todas las comunas</option>
-              {COMUNAS.map((c) => (
+              {COMUNAS_POR_NOMBRE.map((c) => (
                 <option key={c} value={c}>
                   {NOMBRE_COMUNA[c]}
                 </option>

@@ -15,6 +15,8 @@ import {
 } from "../src/metro/osm.js";
 
 const INSTANCIAS = [
+  // Primero el espejo de mail.ru: el 20-dic-2026 overpass-api.de estaba saturado y kumi caído.
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
 ];

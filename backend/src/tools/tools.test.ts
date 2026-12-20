@@ -77,13 +77,13 @@ function contexto(cambios: Partial<DepsTools> = {}, usuarioId: string | null = U
           lat: -33.4224,
           lng: -70.6088,
         },
-        // Fuera de las 4 comunas (Estación Central): no debe llegar al agente.
+        // Fuera del alcance (Colina, ficticia): no debe llegar al agente.
         {
-          nombre: "Ecuador",
+          nombre: "Estación ficticia en Colina",
           lineas: ["L1" as const],
           distancia_m: 2900,
-          lat: -33.4537,
-          lng: -70.7 + -0.03,
+          lat: -33.2017,
+          lng: -70.6714,
         },
       ]),
     },
@@ -98,7 +98,7 @@ function contexto(cambios: Partial<DepsTools> = {}, usuarioId: string | null = U
 const callar = () => undefined;
 
 describe("buscar_metro", () => {
-  it("devuelve las estaciones cercanas con sus líneas, solo dentro de las 4 comunas", async () => {
+  it("devuelve las estaciones cercanas con sus líneas, solo dentro del alcance", async () => {
     const { ctx, deps } = contexto();
     const r = await ejecutarTool("buscar_metro", { lat: -33.42, lng: -70.61 }, ctx, callar);
     expect(r).toEqual({
@@ -119,9 +119,9 @@ describe("buscar_metro", () => {
     expect(deps.metro.cercanas).toHaveBeenCalledWith({ lat: -33.42, lng: -70.61, radio_m: 1_500 });
   });
 
-  it("fuera de las 4 comunas no busca", async () => {
+  it("fuera del alcance (Colina) no busca", async () => {
     const { ctx, deps } = contexto();
-    const r = await ejecutarTool("buscar_metro", { lat: -33.6, lng: -70.58 }, ctx, callar);
+    const r = await ejecutarTool("buscar_metro", { lat: -33.2017, lng: -70.6714 }, ctx, callar);
     expect(r).toMatchObject({ ok: false, error: { codigo: "fuera_de_alcance" } });
     expect(deps.metro.cercanas).not.toHaveBeenCalled();
   });
@@ -211,10 +211,10 @@ describe("buscar_estacionamientos", () => {
     });
   });
 
-  it("fuera de las 4 comunas no consulta la base", async () => {
+  it("fuera del alcance (Colina) no consulta la base", async () => {
     const { ctx, deps } = contexto();
-    const maipu = { lat: -33.51, lng: -70.76 };
-    expect(await ejecutarTool("buscar_estacionamientos", maipu, ctx, callar)).toMatchObject({
+    const colina = { lat: -33.2017, lng: -70.6714 };
+    expect(await ejecutarTool("buscar_estacionamientos", colina, ctx, callar)).toMatchObject({
       ok: false,
       error: { codigo: "fuera_de_alcance" },
     });
@@ -265,15 +265,15 @@ describe("consultar_trafico", () => {
     expect(r.ok && (r.datos as { resumen: string }).resumen).toContain("sin tráfico");
   });
 
-  it("acepta origen en otra comuna de la RM (Maipú), pero no un destino fuera de las 4", async () => {
+  it("acepta origen en otra comuna de la RM (Buin), pero no un destino fuera del alcance", async () => {
     const { ctx } = contexto();
-    const maipu = { lat: -33.51, lng: -70.76 };
+    const buin = { lat: -33.7322, lng: -70.7429 };
     expect(
-      (await ejecutarTool("consultar_trafico", { origen: maipu, destino: araucano }, ctx, callar))
+      (await ejecutarTool("consultar_trafico", { origen: buin, destino: araucano }, ctx, callar))
         .ok,
     ).toBe(true);
     expect(
-      await ejecutarTool("consultar_trafico", { origen: araucano, destino: maipu }, ctx, callar),
+      await ejecutarTool("consultar_trafico", { origen: araucano, destino: buin }, ctx, callar),
     ).toMatchObject({
       ok: false,
       error: { codigo: "fuera_de_alcance" },

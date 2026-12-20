@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RADIO_MAX_M, dentroDelAlcance } from "../dominio/alcance.js";
+import { RADIO_MAX_M, dentroDelAlcance, TEXTO_FUERA_DE_ALCANCE } from "../dominio/alcance.js";
 import { exito, fallo } from "../lib/resultado.js";
 import { estacionCercana } from "../metro/repositorio.js";
 import type { Tool } from "./tipos.js";
@@ -23,12 +23,9 @@ export const buscarMetro: Tool<typeof inputSchema, typeof outputSchema> = {
   outputSchema,
   async ejecutar({ lat, lng, radio_m }, { deps }) {
     if (!dentroDelAlcance(lat, lng)) {
-      return fallo(
-        "fuera_de_alcance",
-        "Por ahora solo cubrimos Santiago Centro, Providencia, Las Condes y Ñuñoa.",
-      );
+      return fallo("fuera_de_alcance", TEXTO_FUERA_DE_ALCANCE);
     }
-    // La red sale de las 4 comunas: el agente solo responde con estaciones dentro del alcance.
+    // La red sale del alcance: el agente solo responde con estaciones dentro de él.
     const estaciones = (await deps.metro.cercanas({ lat, lng, radio_m })).filter((e) =>
       dentroDelAlcance(e.lat, e.lng),
     );

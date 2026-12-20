@@ -5,6 +5,8 @@
 // Uso: SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY en el entorno (o en ../.env), luego
 //   npm run seed:osm            → upsert idempotente por osm_id
 //   npm run seed:osm -- --dry   → solo descarga y cuenta, no escribe
+//   npm run seed:osm -- --comuna maipu,la_florida → solo esas comunas
+// Escribe comuna por comuna: si Overpass falla a mitad, lo ya cargado queda.
 // Datos © OpenStreetMap contributors, licencia ODbL.
 import { leerEnv } from "../src/config/env.js";
 import {
@@ -21,6 +23,8 @@ import {
 import { fetchConReintentos } from "../src/lib/http.js";
 
 const INSTANCIAS = [
+  // Primero el espejo de mail.ru: el 20-dic-2026 overpass-api.de estaba saturado y kumi caído.
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
 ];
@@ -80,9 +84,21 @@ async function upsert(filas: FilaEstacionamiento[]) {
   }
 }
 
+/** `--comuna maipu,la_florida` limita la carga a esas comunas (por defecto, todas). */
+function comunasPedidas(): Comuna[] {
+  const i = process.argv.indexOf("--comuna");
+  const todas = Object.keys(COMUNAS_DPA) as Comuna[];
+  if (i < 0) return todas;
+  const pedidas = (process.argv[i + 1] ?? "").split(",").filter(Boolean);
+  const malas = pedidas.filter((c) => !todas.includes(c as Comuna));
+  if (pedidas.length === 0 || malas.length > 0)
+    throw new Error(`--comuna debe ser una lista de: ${todas.join(", ")}`);
+  return pedidas as Comuna[];
+}
+
 const resumen: Record<string, { reservados: number; publicos: number }> = {};
 const todas: FilaEstacionamiento[] = [];
-for (const comuna of Object.keys(COMUNAS_DPA) as Comuna[]) {
+for (const comuna of comunasPedidas()) {
   const reservados = aFilas(
     await consultar(consultaOverpass(comuna), `${comuna}/reservados`),
     comuna,
@@ -95,10 +111,12 @@ for (const comuna of Object.keys(COMUNAS_DPA) as Comuna[]) {
     ids,
   );
   resumen[comuna] = { reservados: reservados.length, publicos: publicos.length };
-  todas.push(...reservados, ...publicos);
+  const filas = [...reservados, ...publicos];
+  if (!soloContar && filas.length > 0) await upsert(filas);
+  todas.push(...filas);
+  console.error(JSON.stringify({ evento: "seed_osm_comuna", comuna, ...resumen[comuna] }));
   await espera(2_000);
 }
-if (!soloContar && todas.length > 0) await upsert(todas);
 console.log(
   JSON.stringify({
     evento: "seed_osm",

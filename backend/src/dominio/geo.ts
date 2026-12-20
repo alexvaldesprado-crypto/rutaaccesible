@@ -12,7 +12,7 @@ export function distanciaM(
   return Math.round(2 * R * Math.asin(Math.sqrt(h)));
 }
 
-/** Región Metropolitana aproximada: desde aquí se puede partir hacia las 4 comunas. */
+/** Región Metropolitana aproximada: desde aquí se puede partir hacia las comunas del alcance. */
 export const CAJA_ORIGEN = { latMin: -33.8, latMax: -33.2, lngMin: -71.0, lngMax: -70.4 };
 
 export function dentroDeOrigen(lat: number, lng: number): boolean {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { dentroDelAlcance } from "../dominio/alcance.js";
+import { dentroDelAlcance, NOMBRE_ALCANCE } from "../dominio/alcance.js";
 import { dentroDeOrigen } from "../dominio/geo.js";
 import { exito, fallo } from "../lib/resultado.js";
 import type { Tool } from "./tipos.js";
@@ -72,7 +72,7 @@ export const consultarTrafico: Tool<typeof inputSchema, typeof outputSchema> = {
     if (!dentroDelAlcance(destino.lat, destino.lng) || !dentroDeOrigen(origen.lat, origen.lng)) {
       return fallo(
         "fuera_de_alcance",
-        "El destino debe estar en Santiago Centro, Providencia, Las Condes o Ñuñoa, y el origen en la Región Metropolitana.",
+        `El destino debe estar en ${NOMBRE_ALCANCE}, y el origen en la Región Metropolitana.`,
       );
     }
     const r = await deps.ruta(origen, destino);

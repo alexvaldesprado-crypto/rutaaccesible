@@ -7,14 +7,14 @@ import { definicionesClaude, ejecutarTool } from "../tools/index.js";
 import type { DepsTools } from "../tools/tipos.js";
 import { evaluar, mensajeRegeneracion, type Veredicto } from "./evaluador.js";
 import type { Memoria, MensajeMemoria } from "./memoria.js";
+import { NOMBRE_ALCANCE } from "../dominio/alcance.js";
 import type { TransmitirMensaje } from "./modelo.js";
 import { enrutar, type Intencion } from "./router.js";
 
 /** Máximo de iteraciones de tools por turno (regla 8). La siguiente llamada ya no puede usar tools. */
 export const MAX_ITERACIONES = 4;
 
-export const MENSAJE_FUERA_DE_ALCANCE =
-  "Solo puedo ayudarte con estacionamientos reservados, lugares para visitar y la guía de RutaAccesible en Santiago Centro, Providencia, Las Condes y Ñuñoa. ¿Te ayudo con algo de eso?";
+export const MENSAJE_FUERA_DE_ALCANCE = `Solo puedo ayudarte con estacionamientos reservados, lugares para visitar y la guía de RutaAccesible en ${NOMBRE_ALCANCE}. ¿Te ayudo con algo de eso?`;
 /** Respuesta segura cuando la regeneración también reprueba (spec.md §7). */
 export const MENSAJE_SEGURO = "No pude verificar esa información; revisa el mapa o la guía.";
 const MENSAJE_NO_DISPONIBLE =

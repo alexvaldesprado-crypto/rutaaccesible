@@ -125,7 +125,7 @@ npm run eval:rag                # 10 preguntas del RAG, meta ≥ 8/10 (usa Claud
 npm run seed:metro              # estaciones del Metro desde OSM (también antes de las evals: A13)
 npm run identidad -w frontend    # íconos de la PWA, favicon e imágenes WebP desde assets/
 npm run seed:osm                # antes de las evals en local: A09 y A10 usan estacionamientos reales de OSM
-npm run eval:agente             # 13 casos del agente, meta ≥ 10/13 (~US$0,15; -- --caso A09 para uno)
+npm run eval:agente             # 15 casos del agente, meta ≥ 12/15 (~US$0,15; -- --caso A09 para uno)
 MODELO_RESPUESTA=claude-haiku-5-5 npm run eval:agente   # misma eval con otro modelo de respuesta
 eval/datos/cargar.sh "postgresql://postgres:postgres@127.0.0.1:54322/postgres"   # en vez de los seeds: copia de OSM
 ```

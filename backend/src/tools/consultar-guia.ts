@@ -20,7 +20,7 @@ const outputSchema = z.object({
 export const consultarGuia: Tool<typeof inputSchema, typeof outputSchema> = {
   nombre: "consultar_guia",
   descripcion:
-    "Busca en la guía de RutaAccesible (18 fichas: leyes, credencial de discapacidad, multas, ordenanzas de las 4 comunas, accesibilidad, lugares y uso de la app) los 5 fragmentos más relevantes para una pregunta. Úsala para cualquier afirmación normativa y cita el slug de la ficha.",
+    "Busca en la guía de RutaAccesible (18 fichas: leyes, credencial de discapacidad, multas, ordenanzas de Santiago Centro, Providencia, Las Condes y Ñuñoa, accesibilidad, lugares y uso de la app) los 5 fragmentos más relevantes para una pregunta. Úsala para cualquier afirmación normativa y cita el slug de la ficha.",
   inputSchema,
   outputSchema,
   async ejecutar({ pregunta }, { deps }) {

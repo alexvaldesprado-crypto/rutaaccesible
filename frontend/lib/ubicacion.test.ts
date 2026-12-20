@@ -11,7 +11,7 @@ function geo(r: { lat: number; lng: number } | { code: number }): Geolocation {
 }
 
 describe("obtenerUbicacion", () => {
-  it("devuelve la ubicación si está en las 4 comunas", async () => {
+  it("devuelve la ubicación si está dentro del alcance", async () => {
     expect(await obtenerUbicacion(geo({ lat: -33.4175, lng: -70.6065 }))).toEqual({
       ok: true,
       lat: -33.4175,

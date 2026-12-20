@@ -3,8 +3,10 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
 import {
   CENTRO_COMUNA,
-  COMUNAS,
+  COMUNAS_POR_NOMBRE,
   dentroDelAlcance,
+  etiquetaZona,
+  NOMBRE_ALCANCE,
   NOMBRE_COMUNA,
   type Comuna,
 } from "@/lib/alcance";
@@ -70,7 +72,7 @@ const MENSAJE_FALLO: Record<FalloGuia, string> = {
 const MOTIVO_UBICACION: Record<Exclude<Ubicacion, { ok: true }>["motivo"], string> = {
   denegada: "No tenemos permiso para usar tu ubicación. Elige una comuna.",
   no_disponible: "No pudimos obtener tu ubicación. Elige una comuna.",
-  fuera_de_alcance: "Estás fuera de las 4 comunas que cubrimos. Elige una comuna.",
+  fuera_de_alcance: "Estás fuera de las comunas que cubrimos. Elige una comuna.",
 };
 
 type Fase<T> =
@@ -158,8 +160,7 @@ export function PantallaGuia({ deps = REALES }: { deps?: DependenciasGuia }) {
       <header>
         <h1 className="text-2xl font-bold">Guía local</h1>
         <p className="text-texto-suave">
-          Lugares, bencinas, tiempos de viaje y avisos en Santiago Centro, Providencia, Las Condes y
-          Ñuñoa.
+          Lugares, bencinas, tiempos de viaje y avisos en {NOMBRE_ALCANCE}.
         </p>
       </header>
 
@@ -178,9 +179,9 @@ export function PantallaGuia({ deps = REALES }: { deps?: DependenciasGuia }) {
               className="min-h-toque rounded-md border border-texto-suave bg-fondo px-3"
             >
               {origen.tipo === "usuario" && <option value="usuario">Mi ubicación</option>}
-              {COMUNAS.map((c) => (
+              {COMUNAS_POR_NOMBRE.map((c) => (
                 <option key={c} value={c}>
-                  {CENTRO_COMUNA[c].lugar} ({NOMBRE_COMUNA[c]})
+                  {etiquetaZona(c)}
                 </option>
               ))}
             </select>
@@ -411,9 +412,9 @@ function PanelTrafico({ deps, origen }: { deps: DependenciasGuia; origen: Punto 
           onChange={(e) => setDestino(e.target.value as Comuna)}
           className="min-h-toque rounded-md border border-texto-suave bg-fondo px-3"
         >
-          {COMUNAS.map((c) => (
+          {COMUNAS_POR_NOMBRE.map((c) => (
             <option key={c} value={c}>
-              {CENTRO_COMUNA[c].lugar} ({NOMBRE_COMUNA[c]})
+              {etiquetaZona(c)}
             </option>
           ))}
         </select>

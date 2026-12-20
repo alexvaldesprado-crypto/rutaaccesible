@@ -59,7 +59,7 @@ npm run dev -w frontend          # http://localhost:3000
 npm run dev -w backend           # http://localhost:8787
 npm run lint && npm run typecheck && npm test
 npm run eval:rag                 # meta ≥ 8/10
-npm run eval:agente              # meta ≥ 10/13
+npm run eval:agente              # meta ≥ 12/15
 npm run rag:ingest               # re-indexa rag/documentos
 supabase start && supabase db reset   # base local con seed
 npm run docker:build             # = docker build -f backend/Dockerfile -t rutaaccesible-api .  (contexto: la raíz)
