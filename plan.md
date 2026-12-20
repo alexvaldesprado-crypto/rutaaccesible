@@ -127,7 +127,7 @@ Pantalla
 - [ ] Prueba con 3 personas → `docs/prueba_usuarios.md` con 5 hallazgos y un PR por cada corrección.
 - [ ] Auth definitiva (Google o enlace mágico), conversión del usuario anónimo y CAPTCHA invisible.
 - [x] `backend/Dockerfile` (Node 26 + `@hono/node-server`) construido en CI; README con el plan B en Cloud Run. *PR f3-dockerfile: imagen multi-etapa, usuario `node`, healthcheck; CI la construye y hace prueba de humo. Probada en local contra Supabase; no desplegada en Cloud Run.*
-- [ ] Evals y tests de RLS en CI, bloqueando el merge.
+- [x] Evals y tests de RLS en CI, bloqueando el merge. *PR f3-evals-ci: job **Base de datos (RLS y RPC)** en cada PR (Supabase local en el runner, `test:db`); workflow **Evals** solo con la etiqueta `evals` (decisión de Alex del 20-dic-2026, ~US$0,25 por corrida), con Supabase local y la copia de OSM de `eval/datos/`; falla bajo la meta.*
 - [x] Headers de seguridad (CSP, HSTS, Permissions-Policy) y Service Worker completo. *PR f3-seguridad: cabeceras en la web (`lib/seguridad.ts`) y en la API (`secureHeaders`); `sw.js` v2 con páginas, estáticos e imágenes. Probado en Chrome: 0 violaciones de CSP con el mapa cargado y páginas sin red. Sin teselas del mapa sin conexión.*
 
 **Puerta de salida:** los 5 hallazgos corregidos y visibles en producción; CI completo en verde.

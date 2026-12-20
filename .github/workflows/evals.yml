@@ -1,0 +1,68 @@
+# Evals del agente y del RAG (spec.md §11). Gastan la API de Anthropic (~US$0,25 por corrida),
+# por eso corren solo cuando alguien pone la etiqueta `evals` en el PR (decisión de Alex del
+# 20-dic-2026), no en cada push. Para repetirlas, quita y vuelve a poner la etiqueta.
+# Base: Supabase local en el runner con la copia de OSM de eval/datos/ (no usa la base de
+# producción ni su service_role). Secretos del repo: ANTHROPIC_API_KEY y VOYAGE_API_KEY.
+name: Evals
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    name: Evals (agente ≥ 10/13, RAG ≥ 8/10)
+    if: github.event.label.name == 'evals'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+      # Sin Redis: la memoria de sesión y el rate limit usan su modo en memoria.
+      UPSTASH_REDIS_REST_URL: ""
+      UPSTASH_REDIS_REST_TOKEN: ""
+    steps:
+      - name: Secretos presentes
+        run: |
+          test -n "$ANTHROPIC_API_KEY" || { echo "::error::Falta el secreto ANTHROPIC_API_KEY"; exit 1; }
+          test -n "$VOYAGE_API_KEY" || { echo "::error::Falta el secreto VOYAGE_API_KEY"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Supabase local
+        run: npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Variables de la base local
+        run: |
+          eval "$(npx supabase status -o env | grep -E '^(API_URL|SECRET_KEY|DB_URL)=')"
+          echo "::add-mask::$SECRET_KEY"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SECRET_KEY"
+            echo "DB_URL=$DB_URL"
+          } >> "$GITHUB_ENV"
+      - name: Datos de OpenStreetMap (copia en eval/datos)
+        run: eval/datos/cargar.sh "$DB_URL"
+      - name: Indexar el RAG (Voyage)
+        run: npm run rag:ingest
+      - name: eval:rag
+        run: npm run eval:rag
+      - name: eval:agente
+        if: ${{ !cancelled() }}
+        run: npm run eval:agente
+      - name: Resultados
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-evals
+          path: eval/resultados/
+          if-no-files-found: ignore
