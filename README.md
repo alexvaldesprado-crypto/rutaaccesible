@@ -30,14 +30,15 @@ Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
 
 ## API
 
-| Método | Ruta                                         | Descripción                                                                                                                                                          |
-| ------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/health`                                | Estado de db, redis y llm                                                                                                                                            |
-| GET    | `/api/estacionamientos?lat&lng&radio&comuna` | Plazas PcD cercanas con estado estimado (radio 1–3.000 m, por defecto 500; solo las 4 comunas). 20 req/min por IP                                                    |
-| GET    | `/api/estacionamientos/:id`                  | Detalle con resumen de reportes vigentes (sin datos de usuarios). 20 req/min por IP                                                                                  |
-| POST   | `/api/reportes`                              | `Authorization: Bearer <JWT de Supabase>`; cuerpo `{estacionamiento_id, estado, idempotency_key}`. 201 creado, 200 reintento con la misma clave. 10/hora por usuario |
+| Método | Ruta                                         | Descripción                                                                                                                                                                                                              |
+| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/health`                                | Estado de db, redis y llm                                                                                                                                                                                                |
+| GET    | `/api/estacionamientos?lat&lng&radio&comuna` | Plazas PcD cercanas con estado estimado (radio 1–3.000 m, por defecto 500; solo las 4 comunas). 20 req/min por IP                                                                                                        |
+| GET    | `/api/estacionamientos/:id`                  | Detalle con resumen de reportes vigentes (sin datos de usuarios). 20 req/min por IP                                                                                                                                      |
+| POST   | `/api/reportes`                              | `Authorization: Bearer <JWT de Supabase>`; cuerpo `{estacionamiento_id, estado, idempotency_key}`. 201 creado, 200 reintento con la misma clave. 10/hora por usuario                                                     |
+| POST   | `/api/rag/ask`                               | Cuerpo `{pregunta}` (3–500 caracteres) → `{respuesta, citas:[{slug, titulo, fuente_url, fragmento}]}`. Búsqueda híbrida en las 18 fichas + respuesta de Sonnet con citas; si Voyage falla, solo texto. 20 req/min por IP |
 
-Errores: `{ ok: false, error: { codigo, mensaje } }` con `parametros_invalidos` (400), `fuera_de_alcance` (400), `no_autenticado` (401), `no_encontrado` (404), `conflicto` (409, misma `idempotency_key` con otro contenido), `demasiadas_solicitudes` (429, con `Retry-After`) y `servicio_no_disponible` (503).
+Errores: `{ ok: false, error: { codigo, mensaje } }` con `parametros_invalidos` (400), `fuera_de_alcance` (400), `no_autenticado` (401), `no_encontrado` (404), `conflicto` (409, misma `idempotency_key` con otro contenido), `rechazado` (422, el modelo rechazó la pregunta por seguridad), `demasiadas_solicitudes` (429, con `Retry-After`) y `servicio_no_disponible` (503).
 
 ## Arquitectura
 
@@ -97,7 +98,7 @@ Los nombres están en [`.env.example`](.env.example) (sin valores) y en `spec.md
 
 | Proyecto Vercel     | Variables cargadas                                                                                                                                                                                                               |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rutaaccesible-api` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (pendiente: `ANTHROPIC_API_KEY`, fase 2)                                                                                       |
+| `rutaaccesible-api` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`                                                                                         |
 | `rutaaccesible-web` | `BACKEND_URL` (debe existir **al momento del build**: Next.js calcula los rewrites en el build); `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (clave _publishable_, pública por diseño; se incrustan en el build) |
 
 ## Despliegue
@@ -145,7 +146,6 @@ Yo revisé y fusioné cada PR, hice la prueba de la fase 1 desde mi teléfono, d
 ## Pendientes declarados
 
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
-- `ANTHROPIC_API_KEY` en Vercel (necesaria desde la fase 2).
 - Instalación de la PWA en un teléfono real (la app se probó en el navegador del teléfono, no instalada).
 - Sin GPS solo se puede elegir comuna; la búsqueda por dirección necesita un geocodificador (no incluido).
 - Abrir la app sin red: el catálogo guardado (IndexedDB) funciona si la red se corta con la app abierta; el Service Worker aún no cachea la app.

@@ -11,7 +11,8 @@
     "test:db": "eval \"$(cd .. && npx supabase status -o env 2>/dev/null | grep -E '^(DB_URL|API_URL|SECRET_KEY)=')\" && DATABASE_URL_TEST=\"$DB_URL\" SUPABASE_URL_TEST=\"$API_URL\" SUPABASE_KEY_TEST=\"$SECRET_KEY\" vitest run test-db",
     "seed:osm": "tsx --env-file-if-exists=../.env scripts/seed-osm.ts",
     "seed:propias": "tsx --env-file-if-exists=../.env scripts/seed-propias.ts",
-    "rag:ingest": "tsx --env-file-if-exists=../.env ../rag/ingest.ts"
+    "rag:ingest": "tsx --env-file-if-exists=../.env ../rag/ingest.ts",
+    "eval:rag": "tsx --env-file-if-exists=../.env ../eval/run_rag.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

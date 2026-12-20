@@ -78,4 +78,21 @@ npm run rag:ingest -- --forzar  # recalcula todos los embeddings
 - **Valida todo antes de escribir:** una ficha inválida (cabecera, slug distinto del archivo, `[VERIFICAR]`) detiene la ingesta sin tocar la base.
 - **Idempotente:** compara los fragmentos con los de la base y solo pide embeddings de lo que cambió; borra del índice las fichas eliminadas de `rag/documentos/`.
 - **Trozos:** uno por sección `##` (el resumen inicial cuenta como sección; `## Fuentes` no se indexa), cada uno con el título de la ficha y de la sección al comienzo. Una sección de más de ~2.000 caracteres se parte con 15 % de solapamiento.
-- **Voyage sin método de pago** limita a 3 peticiones y 10.000 tokens por minuto. La ingesta agrupa los textos en lotes de ≤ 8.000 tokens estimados y, ante un 429, espera 10, 20, 40… segundos. Las 18 fichas (87 fragmentos, ~14.000 tokens) entran en 2 lotes.
+- **Límites de Voyage:** la cuenta tiene método de pago (límites normales; 200 M de tokens gratis y luego US$0,12 por millón). Igual la ingesta agrupa los textos en lotes de ≤ 8.000 tokens estimados y, ante un 429, espera 10, 20, 40… segundos. Las 18 fichas (87 fragmentos, ~14.000 tokens) entran en 2 lotes.
+
+## Preguntar y evaluar
+
+`POST /api/rag/ask` con `{"pregunta": "…"}`:
+
+1. **Embedding de la pregunta** (`voyage-4`, `input_type: "query"`), guardado 24 h en Upstash con una clave hasheada (sin el texto en claro): una pregunta repetida no vuelve a llamar a Voyage.
+2. **`buscar_fragmentos`** (RRF de coseno + texto en español, top 5). Si Voyage no responde (2 intentos, 5 s), se busca **solo por texto**.
+3. **Sonnet** responde con `prompts/01_system.md` + `prompts/03_contenido.md`. Cada fragmento va dentro de `<datos_externos fuente="rag:SLUG">`, y se neutralizan las etiquetas que traiga el texto. Solo se aceptan citas de slugs presentes en los fragmentos.
+
+`npm run eval:rag` corre las 10 preguntas de `eval/preguntas_rag.csv` (9 con ficha esperada y 1 fuera de la guía). El juez es Haiku con `prompts/06_evaluacion.md` en modo equivalencia. Una pregunta es correcta si el juez aprueba y la ficha esperada está entre las citas (o no hay citas, si la pregunta está fuera de la guía). La meta es ≥ 8/10.
+
+```
+npm run eval:rag                                              # en proceso, con las variables del .env
+npm run eval:rag -- --url https://rutaaccesible-api.vercel.app   # contra la API desplegada
+```
+
+El resultado queda en `eval/resultados/rag-AAAA-MM-DD.json` (ignorado por git; se pega en el PR). Una corrida cuesta unos US$0,10.

@@ -16,7 +16,8 @@
     "test": "npm run test --workspaces --if-present",
     "seed:osm": "npm run seed:osm -w backend --",
     "seed:propias": "npm run seed:propias -w backend --",
-    "rag:ingest": "npm run rag:ingest -w backend --"
+    "rag:ingest": "npm run rag:ingest -w backend --",
+    "eval:rag": "npm run eval:rag -w backend --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

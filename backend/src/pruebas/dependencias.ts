@@ -16,6 +16,12 @@ export function depsDePrueba(cambios: Partial<Dependencias> = {}): Dependencias 
     reportes: { crear: async () => ({ tipo: "plaza_inexistente" }) },
     verificarToken: async () => null,
     limiteReportes: sinLimite,
+    preguntarGuia: async () => ({
+      ok: true,
+      datos: { respuesta: "Respuesta de prueba.", citas: [] },
+      modo: "hibrido",
+      cache: false,
+    }),
     ...cambios,
   };
 }
