@@ -52,7 +52,7 @@ describe("crearLlm().json", () => {
     });
     const params = parsear.mock.calls[0]?.[0];
     expect(params?.model).toBe("claude-haiku-5-5");
-    expect(params?.max_tokens).toBe(256);
+    expect(params?.max_tokens).toBe(1_024);
     expect(params?.output_config?.effort).toBe("low");
     expect(params).not.toHaveProperty("fallbacks");
     expect(registros[0]).toMatchObject({
