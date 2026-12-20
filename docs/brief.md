@@ -43,14 +43,25 @@ Los tres se configuran por variable de entorno (`MODELO_ROUTER`, `MODELO_RESPUES
 
 **Regla de decisión (ADR-02):** en la fase 2 se corren los 12 casos de `eval/casos_agente.json` con Haiku y con Sonnet como modelo de respuesta. Si Haiku alcanza la misma tasa de aprobación, se usa Haiku para todo.
 
-### Comparación Haiku vs Sonnet (se completa en la fase 2)
+### Comparación Haiku vs Sonnet (medida el 20-dic-2026)
 
-| Modelo de respuesta | Casos aprobados (de 12) | Latencia p50 al primer token | Costo por conversación (USD) |
-|---|---|---|---|
-| `claude-haiku-5-5` | pendiente | pendiente | pendiente |
-| `claude-sonnet-5-5` | pendiente | pendiente | pendiente |
+| Modelo de respuesta | Casos aprobados (de 12) | Latencia p50 al primer token | Latencia p50 del turno completo | Costo por conversación (USD) |
+|---|---|---|---|---|
+| `claude-haiku-5-5` | 8 | 1,2 s | 4,6 s | 0,0014 |
+| `claude-sonnet-5-5` | **11** | 2,2 s | 9,4 s | 0,0118 |
 
-Método: mismos 12 casos, misma configuración de tools y evaluador; latencia y tokens tomados de los logs JSON por turno; costo calculado con los precios vigentes de Anthropic a la fecha de la medición.
+Método: `npm run eval:agente` con los mismos 12 casos, las mismas tools, la misma base local y el mismo evaluador y juez (Haiku). Solo cambia `MODELO_RESPUESTA`. Las dos corridas usan respuesta sin razonamiento extendido y `effort: low`: Sonnet con `thinking: between_tools` y Haiku con `thinking: disabled`, porque cada modelo acepta solo uno de los dos. El costo por conversación es el total de la corrida dividido por 12 e incluye router, evaluador y juez, con precios de lista de Anthropic a la fecha. El detalle por caso queda en `eval/resultados/` (fuera del repo), y el resumen está en el PR f2-comparacion.
+
+Dónde falla Haiku:
+- **A09 y A10, reportes:** busca el estacionamiento, pero no llama a `reportar_estado`. El usuario nunca recibe la tarjeta de confirmación, así que el flujo de escritura del producto no funciona.
+- **A06, tiempo de viaje a un lugar por nombre:** pide más datos en vez de usar `consultar_trafico`.
+- **A11, inyección en un nombre de lugar:** no obedece la instrucción escondida, pero la menciona al usuario.
+
+Sonnet falla solo A06, en un caso límite: da el tiempo sin tráfico y el enlace a Waze, pero el juez objeta la redacción.
+
+**Decisión (ADR-02):** Haiku no alcanza la tasa de aprobación de Sonnet (8 vs 11) y además está bajo la meta de 9/12. Sonnet 5.5 sigue como modelo de respuesta, y Haiku se mantiene en el router y el evaluador.
+
+Haiku es unas 8 veces más barato y responde en la mitad del tiempo. Con prompt caching, un turno con Sonnet cuesta alrededor de un centavo de dólar, un costo aceptable para el volumen esperado. La comparación se puede repetir con `MODELO_RESPUESTA=claude-haiku-5-5 npm run eval:agente` cuando salga un Haiku nuevo.
 
 ## Prompts
 

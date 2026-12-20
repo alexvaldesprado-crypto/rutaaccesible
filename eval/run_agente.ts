@@ -23,6 +23,7 @@ import { rpcSupabase } from "../backend/src/datos/supabase.js";
 import { repositorioSupabase } from "../backend/src/estacionamientos/repositorio.js";
 import { sinCacheJson } from "../backend/src/lib/cache-json.js";
 import { crearLlm, parsearConSdk, type RegistroLlm } from "../backend/src/llm/llm.js";
+import { modeloPara } from "../backend/src/llm/modelos.js";
 import { lugaresSupabase } from "../backend/src/lugares/repositorio.js";
 import { cargarPrompt } from "../backend/src/prompts/cargar.js";
 import { buscarFragmentos } from "../backend/src/rag/buscar.js";
@@ -148,6 +149,7 @@ async function main() {
     const eventos: Evento[] = [];
     let turno: RegistroTurno | null = null;
     const inicio = Date.now();
+    let primerToken: number | null = null;
     await turnoAgente(
       {
         sesionId: `eval-${c.id}`,
@@ -163,7 +165,10 @@ async function main() {
         prompts: async () => prompts,
         registrar: (r) => void (turno = r),
       },
-      (e) => void eventos.push(e),
+      (e) => {
+        if (e.tipo === "token" && primerToken === null) primerToken = Date.now() - inicio;
+        eventos.push(e);
+      },
     );
     const latencia_ms = Date.now() - inicio;
 
@@ -227,6 +232,7 @@ async function main() {
       juez: v.ok ? v.datos : { fallo: v.fallo },
       respuesta: observado.respuesta,
       latencia_ms,
+      primer_token_ms: primerToken as number | null,
       costo_sonnet_usd: t?.costo_usd ?? null,
     });
     console.error(`${c.id} ${fallas.length === 0 ? "✔" : "✘"} ${fallas.join(" | ")}`);
@@ -249,24 +255,33 @@ async function main() {
     })),
   );
   const fecha = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Santiago" }).format();
-  const latencias = resultados.map((r) => r.latencia_ms).sort((a, b) => a - b);
+  const p50 = (xs: (number | null)[]) => {
+    const v = xs.filter((x): x is number => x !== null).sort((a, b) => a - b);
+    return v[Math.floor(v.length / 2)] ?? null;
+  };
+  const modelo = modeloPara("respuesta");
   const resumen = {
     fecha,
     destino: process.env.SUPABASE_URL?.includes("127.0.0.1") ? "local" : "supabase remoto",
     correctos,
     total: resultados.length,
     meta: META,
-    latencia_p50_ms: latencias[Math.floor(latencias.length / 2)] ?? null,
+    modelo_respuesta: modelo,
+    latencia_p50_ms: p50(resultados.map((r) => r.latencia_ms)),
+    primer_token_p50_ms: p50(resultados.map((r) => r.primer_token_ms)),
     costo_usd: Number(costo.toFixed(4)),
+    costo_por_conversacion_usd: Number((costo / Math.max(resultados.length, 1)).toFixed(4)),
     resultados,
   };
   await mkdir(new URL("resultados/", DIR), { recursive: true });
-  const archivo = new URL(`resultados/agente-${fecha}.json`, DIR);
+  // Con otro modelo de respuesta (MODELO_RESPUESTA) el archivo lleva su nombre: no pisa al de Sonnet.
+  const sufijo = modelo === "claude-sonnet-5-5" ? "" : `-${modelo}`;
+  const archivo = new URL(`resultados/agente-${fecha}${sufijo}.json`, DIR);
   await writeFile(archivo, `${JSON.stringify(resumen, null, 2)}\n`);
   console.log(
-    `\n${correctos}/${resultados.length} correctos (meta ≥ ${META}) · p50 ${resumen.latencia_p50_ms} ms · costo LLM ≈ US$${resumen.costo_usd}`,
+    `\n${modelo}: ${correctos}/${resultados.length} correctos (meta ≥ ${META}) · p50 ${resumen.latencia_p50_ms} ms · primer token p50 ${resumen.primer_token_p50_ms} ms · costo LLM ≈ US$${resumen.costo_usd}`,
   );
-  console.log(`Guardado en eval/resultados/agente-${fecha}.json`);
+  console.log(`Guardado en eval/resultados/agente-${fecha}${sufijo}.json`);
   if (!solo && correctos < META) process.exitCode = 1;
 }
 
