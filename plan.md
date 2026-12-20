@@ -4,7 +4,7 @@ Estrategia: **MVP primero**. Cinco fases verticales; cada una termina desplegada
 
 Marca cada tarea con `[x]` al terminarla y verificarla en producción. Claude Code debe leer este archivo al inicio de cada sesión para saber qué fase está activa.
 
-**Fase activa:** 2 (fase 1 cerrada el 19-dic-2026: puerta de salida pasada desde un teléfono real; fase 0 cerrada el 18-dic-2026)
+**Fase activa:** 3 (fase 2 cerrada el 20-dic-2026: MVP listo, puerta pasada por voz desde un teléfono real; fase 1 cerrada el 19-dic-2026; fase 0 cerrada el 18-dic-2026)
 
 | Fase | Resultado | Puerta de salida | Esfuerzo estimado |
 |---|---|---|---|
@@ -99,9 +99,16 @@ Agente
 
 Pantalla
 - [x] Pantalla **Asistente**: streaming, tools usadas visibles, citas enlazadas, tarjeta de confirmación, estado "Revisando…". *PR f2-asistente; `fin` trae las citas.*
-- [x] Voz: dictado `SpeechRecognition` (es-CL) con detección de soporte y botón "Escuchar" (`speechSynthesis`). *PR f2-asistente; falta probarla en un teléfono real.*
+- [x] Voz: dictado `SpeechRecognition` (es-CL) con detección de soporte y botón "Escuchar" (`speechSynthesis`). *PR f2-asistente; probada por Alex en su teléfono el 20-dic-2026 (dictado y reporte confirmado).*
 
 **Puerta de salida:** RAG ≥ 8/10 y agente ≥ 9/12 corriendo contra producción, y una conversación completa por voz que termina en un reporte confirmado. **MVP listo.**
+
+> **Evals contra producción (20-dic-2026):**
+> - RAG: 10/10.
+> - Agente: 10/12 en la corrida completa. A09 y A10 fallaban porque su ubicación solo tenía estacionamientos sintéticos, que existen en local y no en producción. Ahora están junto a estacionamientos reales de OSM y pasan en producción.
+> - Conversación por voz: el primer intento falló porque el evaluador se truncaba y el turno no entraba a la memoria (corregido en el PR #39).
+>
+> **✅ Pasada el 20-dic-2026.** Alex, desde su teléfono y por voz: "¿Hay estacionamientos reservados en Ñuñoa?" → "Reporta el Parking Accesible CEP como libre" → tarjeta → Confirmar. Verificado en producción: `reporte_confirmado_agente` a las 14:31:38 UTC y el estacionamiento con `estado_estimado: libre`. **MVP listo.**
 
 **Prompt de arranque:**
 > Lee plan.md: empieza la fase 2. Las fichas del RAG están en rag/documentos/. Propón los PRs en este orden: RAG + eval, tools, agente con confirmación y memoria, evaluador, pantalla Asistente con voz. Espera mi OK.

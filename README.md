@@ -20,11 +20,13 @@ Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
 
 **Fase 1 (Encontrar plaza) cerrada el 19-dic-2026.** En producción: mapa con estacionamientos PcD de OSM, filtros, lista accesible, catálogo guardado sin red, detalle con navegación a Google Maps / Waze y reporte con confirmación y sesión anónima. Puerta de salida probada desde un teléfono real (en Maipú, eligiendo Ñuñoa). El avance por fases está en [`plan.md`](plan.md).
 
+**Fase 2 (Preguntar al asistente) cerrada el 20-dic-2026: MVP listo.** En producción: pantalla Asistente con respuesta en streaming, tools visibles, citas de la guía, evaluador que reemplaza respuestas dudosas, reportes con tarjeta de confirmación y voz (dictado y lectura). Evals contra la base de producción: RAG 10/10 (meta ≥ 8) y agente 10/12 (meta ≥ 9). Los dos casos fallidos eran de reporte y estaban ubicados junto a datos que solo existen en local; reubicados junto a estacionamientos reales, pasan en producción. Comparación Haiku vs Sonnet en [`docs/brief.md`](docs/brief.md): se mantiene Sonnet. Puerta de salida probada por voz desde un teléfono real: dictado → búsqueda en Ñuñoa → reporte confirmado y verificado en producción. El primer intento falló porque el evaluador se truncaba (corregido en #39).
+
 | Fase                     | Resultado                              | Estado    |
 | ------------------------ | -------------------------------------- | --------- |
 | 0 Fundaciones            | App vacía en producción                | ✅        |
 | 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅        |
-| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | En curso  |
+| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | ✅        |
 | 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | Pendiente |
 | 4 Cierre                 | Entrega                                | Pendiente |
 
@@ -102,6 +104,7 @@ npm run seed:lugares            # parques, restaurantes, atractivos y bencineras
 npm run seed:lugares -- --comuna nunoa   # reintenta una comuna (Overpass falla a ratos)
 npm run rag:ingest              # indexa las 18 fichas del RAG
 npm run eval:rag                # 10 preguntas del RAG, meta ≥ 8/10 (usa Claude: cuesta)
+npm run seed:osm                # antes de las evals en local: A09 y A10 usan estacionamientos reales de OSM
 npm run eval:agente             # 12 casos del agente, meta ≥ 9/12 (~US$0,15; -- --caso A09 para uno)
 MODELO_RESPUESTA=claude-haiku-5-5 npm run eval:agente   # misma eval con otro modelo de respuesta
 ```
@@ -135,28 +138,47 @@ Claude Code (Opus 5.5) propuso el plan de PRs de la fase 0 y, con mi OK, escribi
 
 En la fase 1, también con mi OK por PR: RPC de búsqueda con estado estimado, ingesta OSM y CSV de plazas propias, endpoints de lectura y de reportes (JWT verificado contra el JWKS de Supabase, idempotencia, rate limit en Upstash), pantallas Mapa y Detalle; verificó cada merge en producción con curl y Chrome headless, y encontró y corrigió en producción un rate limit que contaba doble (#17).
 
-Yo revisé y fusioné cada PR, hice la prueba de la fase 1 desde mi teléfono, detecté que «plaza» confundía estacionamientos con espacios públicos y decidí que las plazas propias no eran necesarias, decidí hacer público el repo para proteger `main`, cambié el proyecto a Node 26 y creé los proyectos de Vercel.
+Yo revisé y fusioné cada PR, hice las pruebas de las fases 1 y 2 desde mi teléfono (la de la fase 2, por voz, destapó el bug del evaluador), detecté que «plaza» confundía estacionamientos con espacios públicos y decidí que las plazas propias no eran necesarias, decidí hacer público el repo para proteger `main`, cambié el proyecto a Node 26 y creé los proyectos de Vercel.
 
-| PR                      | Contenido                                                                     |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| #1 `f0-monorepo`        | Workspaces, TypeScript estricto, ESLint, Prettier, Vitest, `.env.example`     |
-| #2 `f0-ci`              | GitHub Actions: lint, tipos, tests y gitleaks                                 |
-| #3 `f0-health`          | API Hono con `/api/health`                                                    |
-| #4 `f0-supabase`        | Migración inicial con PostGIS, pgvector y RLS                                 |
-| #5 `f0-pwa`             | PWA Next.js, manifest, Service Worker y rewrite                               |
-| #6 `f0-prompts`         | 6 prompts v0.1 y cargador con cabecera validada                               |
-| #7 `f0-brief`           | `docs/brief.md`                                                               |
-| #8 `f0-vercel-api`      | Arreglos de despliegue en Vercel y Node 26                                    |
-| #9 `f0-deploy`          | README y cierre de la fase 0                                                  |
-| #10 `f1-rpc`            | RPC `buscar_estacionamientos` y `detalle_estacionamiento` con estado estimado |
-| #11 `f1-seed`           | Datos sintéticos para Supabase local                                          |
-| #12 `f1-seed-osm`       | `npm run seed:osm` (Overpass, 4 comunas)                                      |
-| #15 `f1-seed-propias-2` | `npm run seed:propias` desde CSV de plazas verificadas (reemplaza #13)        |
-| #16 `f1-api-lectura-2`  | `GET /api/estacionamientos` y `/:id` con rate limit (reemplaza #14)           |
-| #17 `f1-fix-limite`     | Arreglo: el rate limit contaba doble                                          |
-| #18 `f1-api-reportes`   | `POST /api/reportes` con JWT, idempotencia y 10/h por usuario                 |
-| #19 `f1-mapa`           | Pantalla Mapa: MapLibre + OpenFreeMap, filtros, lista accesible, IndexedDB    |
-| #21 `f1-detalle-2`      | Pantalla Detalle: deep links y reporte con confirmación (reemplaza #20)       |
+En la fase 2, con mi OK por PR: el agente redactó las 18 fichas del RAG con fuentes públicas, la ingesta con Voyage y la búsqueda híbrida, las 5 tools, el agente con SSE, memoria y confirmación de reportes, el evaluador con regeneración, el prompt caching (−65 % de costo por conversación), la pantalla Asistente con voz y la comparación Haiku vs Sonnet. Corrió las evals en cada PR que tocaba el agente, el RAG o los prompts, y encontró y corrigió en las evals fallas del juez y casos mal diseñados (las correcciones se explican en cada PR).
+
+En la fase 2 yo decidí usar OpenStreetMap precargado para los lugares en vez de Google Places, y OSRM con una estimación local para los tiempos de viaje. También decidí que la accesibilidad aplica solo a los estacionamientos, que un rechazo por seguridad no se reintenta y que el Metro se agrega en la fase 3. Subí los límites de gasto de Anthropic cuando se agotaron.
+
+| PR                        | Contenido                                                                         |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| #1 `f0-monorepo`          | Workspaces, TypeScript estricto, ESLint, Prettier, Vitest, `.env.example`         |
+| #2 `f0-ci`                | GitHub Actions: lint, tipos, tests y gitleaks                                     |
+| #3 `f0-health`            | API Hono con `/api/health`                                                        |
+| #4 `f0-supabase`          | Migración inicial con PostGIS, pgvector y RLS                                     |
+| #5 `f0-pwa`               | PWA Next.js, manifest, Service Worker y rewrite                                   |
+| #6 `f0-prompts`           | 6 prompts v0.1 y cargador con cabecera validada                                   |
+| #7 `f0-brief`             | `docs/brief.md`                                                                   |
+| #8 `f0-vercel-api`        | Arreglos de despliegue en Vercel y Node 26                                        |
+| #9 `f0-deploy`            | README y cierre de la fase 0                                                      |
+| #10 `f1-rpc`              | RPC `buscar_estacionamientos` y `detalle_estacionamiento` con estado estimado     |
+| #11 `f1-seed`             | Datos sintéticos para Supabase local                                              |
+| #12 `f1-seed-osm`         | `npm run seed:osm` (Overpass, 4 comunas)                                          |
+| #15 `f1-seed-propias-2`   | `npm run seed:propias` desde CSV de plazas verificadas (reemplaza #13)            |
+| #16 `f1-api-lectura-2`    | `GET /api/estacionamientos` y `/:id` con rate limit (reemplaza #14)               |
+| #17 `f1-fix-limite`       | Arreglo: el rate limit contaba doble                                              |
+| #18 `f1-api-reportes`     | `POST /api/reportes` con JWT, idempotencia y 10/h por usuario                     |
+| #19 `f1-mapa`             | Pantalla Mapa: MapLibre + OpenFreeMap, filtros, lista accesible, IndexedDB        |
+| #21 `f1-detalle-2`        | Pantalla Detalle: deep links y reporte con confirmación (reemplaza #20)           |
+| #22–#25 `f1-cierre`…      | Cierre de la fase 1, vocabulario «estacionamiento» y «cupos», arreglo del diálogo |
+| #26 `f2-llm`              | Cliente LLM con modelos por variable de entorno y prompts v0.2                    |
+| #27 `f2-fichas`           | 18 fichas del RAG                                                                 |
+| #28 `f2-rag-ingesta`      | Ingesta con Voyage y búsqueda híbrida (RRF)                                       |
+| #29 `f2-rag-ask`          | `POST /api/rag/ask` con citas y `eval:rag`                                        |
+| #30 `f2-rag-cierre`       | RAG verificado en producción                                                      |
+| #31 `f2-tools`            | 5 tools del agente y lugares de OSM precargados                                   |
+| #32 `f2-agente`           | `/api/chat` (SSE), confirmación de reportes y memoria                             |
+| #33 `f2-evaluador`        | Evaluador con regeneración única y `eval:agente`                                  |
+| #34 `f2-ahorro`           | Prompt caching y memoria de estacionamientos mostrados                            |
+| #35 `f2-asistente`        | Pantalla Asistente con streaming, confirmación y voz                              |
+| #36 `f2-comparacion`      | Comparación Haiku vs Sonnet (se mantiene Sonnet)                                  |
+| #37 `f2-gitignore-agents` | Ignorar `frontend/AGENTS.md`                                                      |
+| #38 `f2-cierre`           | Evals contra producción y cierre de la fase 2                                     |
+| #39 `f2-fix-evaluador`    | Evaluador sin truncarse; turno sin veredicto en memoria                           |
 
 ## Pendientes declarados
 
@@ -167,8 +189,9 @@ Yo revisé y fusioné cada PR, hice la prueba de la fase 1 desde mi teléfono, d
 - Lugares de la guía local: datos de OpenStreetMap precargados a mano (`npm run seed:lugares`); se actualizan con Cron en la fase 3. Las instancias públicas de Overpass fallan a ratos.
 - Abrir la app sin red: el catálogo guardado (IndexedDB) funciona si la red se corta con la app abierta; el Service Worker aún no cachea la app.
 - La ubicación se redondea a 3 decimales antes de enviarla (privacidad), con un error de hasta ~50 m en las distancias.
-- Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada solo con tests automatizados; falta probarla en navegadores y teléfonos reales. Firefox no tiene dictado: el botón se oculta.
+- Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada por Alex en su teléfono; no se probó en otros navegadores. Firefox no tiene dictado: el botón se oculta.
 - El evaluador corre después de transmitir la respuesta: si reprueba, la UI ya mostró el texto original y lo sustituye con `reemplazo`. Si el evaluador no responde, la respuesta queda (sin `reemplazo`) y entra a la memoria marcada como "no verificada"; un turno reprobado nunca entra.
 - Memoria del asistente: guarda el texto de cada turno, los nombres de las tools usadas y los estacionamientos mostrados (id y dirección), no el resto de los resultados.
 - El agente no busca lugares por nombre: `buscar_lugares` filtra por tipo y radio (máx. 3 km) desde la ubicación, así que un destino lejano nombrado ("Parque Araucano" desde Providencia) puede no aparecer.
+- Pocos datos de estacionamientos: producción tiene 15, todos de OpenStreetMap (8 en Ñuñoa, 3 en Providencia, 3 en Las Condes y 1 en Santiago Centro). En gran parte de las 4 comunas, la búsqueda y el asistente no encuentran ninguno cerca.
 - Constantes de alcance duplicadas entre `backend/src/dominio/alcance.ts`, `backend/src/ingesta/propias.ts` y `frontend/lib/alcance.ts`.
