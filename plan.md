@@ -117,6 +117,7 @@ Pantalla
 
 ## Fase 3 — Completar la rúbrica
 
+- [x] **Metro** (pedido por Alex el 20-dic-2026): tabla `estaciones_metro` con la red completa desde OSM (`npm run seed:metro`, 126 estaciones de L1–L6 y L4A), `GET /api/metro`, capa "Mostrar Metro" en el mapa con lista accesible, estación más cercana en el detalle y tool `buscar_metro` del agente (solo 4 comunas). Sin datos de accesibilidad de las estaciones (enlace a metro.cl). *PR f3-metro; eval:agente 13/13 con el caso A13.*
 - [ ] Pantalla **Guía local**: Lugares, Bencinas (CNE; si no hay acceso a la API, lista sin precio con enlace a Bencina en Línea), Tráfico y Avisos.
 - [ ] `/api/bencineras`, `/api/avisos`, ingesta CNE y CEAD; Vercel Cron con `CRON_SECRET`.
 - [ ] Identidad: `assets/` (logo, paleta, 3 imágenes IA), `docs/identidad.md`; íconos definitivos de la PWA.

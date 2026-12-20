@@ -100,6 +100,7 @@ function depsTools(): DepsTools {
           : null,
     },
     lugares: async () => [],
+    metro: { cercanas: async () => [] },
     ruta: async () => ({ duracion_min: 10, distancia_km: 4, fuente: "osrm" }),
     guia: async () => ({ fragmentos: [], modo: "hibrido", cache: false }),
     propuestas: propuestasEnMemoria(),
@@ -179,7 +180,7 @@ describe("turnoAgente", () => {
     expect(JSON.stringify(r.registros)).not.toContain("estaciono");
   });
 
-  it("usa Sonnet, sin razonamiento extendido, con las 5 tools y la ubicación redondeada", async () => {
+  it("usa Sonnet, sin razonamiento extendido, con las 6 tools y la ubicación redondeada", async () => {
     const r = await correr({ respuestas: [mensaje([texto("Listo.")], "end_turn")] });
     const p = r.llamadas[0];
     expect(p?.model).toBe("claude-sonnet-5-5");
@@ -190,7 +191,7 @@ describe("turnoAgente", () => {
       { type: "text", text: "SISTEMA", cache_control: { type: "ephemeral" } },
     ]);
     expect(p?.cache_control).toEqual({ type: "ephemeral" });
-    expect(p?.tools?.map((t) => (t as { name: string }).name)).toHaveLength(5);
+    expect(p?.tools?.map((t) => (t as { name: string }).name)).toHaveLength(6);
     const contenido = JSON.stringify(p?.messages);
     expect(contenido).toContain('ubicacion_aproximada=\\"-33.426,-70.615\\"');
     expect(contenido).not.toContain("-33.4255");
@@ -312,7 +313,7 @@ describe("turnoAgente", () => {
 
   it("si el router falla, sigue con tools (no inventa sin datos)", async () => {
     const r = await correr({ intencion: null, respuestas: [mensaje([texto("Ok.")], "end_turn")] });
-    expect(r.llamadas[0]?.tools).toHaveLength(5);
+    expect(r.llamadas[0]?.tools).toHaveLength(6);
     expect(r.eventos.at(-1)).toMatchObject({ tipo: "fin", intencion: null });
   });
 

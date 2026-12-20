@@ -2,15 +2,17 @@ import { z } from "zod";
 import { fallo, type Resultado } from "../lib/resultado.js";
 import { buscarEstacionamientos } from "./buscar-estacionamientos.js";
 import { buscarLugares } from "./buscar-lugares.js";
+import { buscarMetro } from "./buscar-metro.js";
 import { consultarGuia } from "./consultar-guia.js";
 import { consultarTrafico } from "./consultar-trafico.js";
 import { reportarEstado } from "./reportar-estado.js";
 import type { ContextoTool, Tool } from "./tipos.js";
 
-/** Las 5 tools del agente (spec.md §7). */
+/** Las 6 tools del agente (spec.md §7). */
 export const TOOLS = [
   buscarEstacionamientos,
   buscarLugares,
+  buscarMetro,
   consultarTrafico,
   consultarGuia,
   reportarEstado,

@@ -40,7 +40,7 @@ La columna "Día" es la referencia del curso, no el orden de trabajo; el orden e
 | 1 | `docs/brief.md`, `prompts/` (6) | Brief con problema, usuario y 4 pantallas; 6 prompts versionados con salida estructurada; tabla Haiku vs Sonnet con casos aprobados, latencia p50 y costo por conversación |
 | 2 | `rag/`, `eval/preguntas_rag.csv` | ≥ 15 documentos (usamos 18), endpoint con citas, ≥ 8/10 preguntas correctas |
 | 3 | `assets/`, `docs/identidad.md` | Nombre, logo, paleta, 3 imágenes IA; voz funcionando dentro de la app |
-| 4 | `backend/`, `eval/casos_agente.json` | 5 tools (1 de escritura con confirmación), memoria en Redis, evaluador, ≥ 9/12 casos |
+| 4 | `backend/`, `eval/casos_agente.json` | 6 tools (1 de escritura con confirmación; `buscar_metro` desde la fase 3), memoria en Redis, evaluador, ≥ 10/13 casos |
 | 5 | `docs/vibe.md`, `docs/prueba_usuarios.md` | Design tokens, 4 pantallas con estados vacío/cargando/error, 3 personas, 5 hallazgos corregidos |
 | 6 | `.github/workflows/`, `backend/Dockerfile`, URL `/api/health` | main protegida, PR por cambio, CI con lint y tests, imagen reproducible, backend desplegado |
 | 7 | `frontend/`, URL pública | React conectado al backend, streaming, PWA instalable, https |
@@ -58,7 +58,7 @@ Navegador (PWA Next.js + MapLibre, voz Web Speech API)
    ▼
 Vercel: rutaaccesible-web (Next.js)  ──rewrite /api/*──►  Vercel: rutaaccesible-api (Hono)
                                                              ├─ Agente (router Haiku → Sonnet) + evaluador (Haiku)
-                                                             ├─ Tools: buscar_estacionamientos, buscar_lugares,
+                                                             ├─ Tools: buscar_estacionamientos, buscar_lugares, buscar_metro,
                                                              │         consultar_trafico, consultar_guia, reportar_estado
                                                              ├─ RAG (Voyage voyage-4 + pgvector + full text)
                                                              └─ Cron de ingesta (OSM, CNE, CEAD)
@@ -93,6 +93,7 @@ Diseño mobile-first, WCAG 2.2 AA, alto contraste opcional, objetivos táctiles 
 ### 4.1 Mapa (inicio)
 - Mapa centrado en la ubicación del usuario (o en un destino buscado) con marcadores de plazas PcD; color y forma (no solo color) indican estado: libre probable, ocupado reportado, sin datos.
 - Filtros: radio (300 / 500 / 1.000 / 3.000 m) y comuna. Lista accesible alternativa al mapa.
+- Botón "Mostrar Metro" [F3]: capa con las estaciones de la red completa (código de cada línea sobre su color) y, como alternativa accesible, la lista "Metro cerca" con las 3 estaciones más cercanas (estados cargando, error con reintento y vacío). Sin datos de accesibilidad de las estaciones: enlace a metro.cl. El detalle de un estacionamiento muestra la estación más cercana si está a ≤ 1,5 km.
 - **Vacío:** "No hay plazas registradas en este radio" + botón "Ampliar a 1 km".
 - **Cargando:** esqueleto de lista + spinner en mapa con `aria-busy`.
 - **Error:** sin GPS → pedir dirección o comuna; sin red → "Mostrando catálogo guardado del [fecha]".
@@ -185,6 +186,7 @@ create index on fragmentos_rag using gin (tsv);
 Funciones RPC:
 - `buscar_estacionamientos(lat, lng, radio_m, comuna?)` → plazas con distancia y `estado_estimado` (último reporte vigente o `'sin_datos'`; `inexistente` solo con ≥ 2 reportes vigentes).
 - `buscar_fragmentos(query_embedding vector, query_text text, k int)` → búsqueda híbrida (RRF de coseno + `ts_rank`).
+- `listar_estaciones_metro()` y `buscar_estaciones_metro(lat, lng, radio_m, k)` [F3] → tabla `estaciones_metro` (`osm_id, nombre, lineas text[], ubicacion`), red completa de las líneas en operación desde OSM con `npm run seed:metro`. Solo `service_role`; la tabla tiene lectura pública.
 
 RLS: lectura pública de `estacionamientos`, `bencineras`, `avisos`, `documentos_rag`; `reportes` insert solo `auth.uid() = usuario_id` (usuarios anónimos incluidos en el MVP; en F3 evaluar exigir `(auth.jwt()->>'is_anonymous')::boolean = false` para el estado `inexistente`), select agregado vía vista; `fragmentos_rag` solo backend.
 
@@ -208,12 +210,13 @@ Base: `/api`. JSON salvo `/api/chat` (SSE). Errores: `{ ok:false, error:{ codigo
 | GET | `/api/bencineras?lat&lng&combustible&orden` | No | Desde tabla `bencineras` |
 | GET | `/api/trafico?origen&destino` | No | OSRM público, sin tráfico (caché 3 min); respaldo: estimación local; enlace a Waze |
 | GET | `/api/avisos?comuna` | No | Avisos vigentes |
+| GET | `/api/metro` | No | `{estaciones:[{nombre, lineas, lat, lng}], total, fuente:"openstreetmap"}`: red completa del Metro (L1–L6 y L4A). Caché 1 h navegador / 1 día CDN. 20 req/min por IP [F3] |
 | POST | `/api/rag/ask` | No | `{pregunta}` → `{respuesta, citas:[{slug,titulo,fuente_url,fragmento}]}` |
 | POST | `/api/chat` | Opcional | `{sesion_id, mensaje, ubicacion?}` → SSE |
 | POST | `/api/agent/confirm` | JWT | `{sesion_id, token, decision:"confirmar"\|"cancelar"}` |
 | POST | `/api/cron/ingesta/:fuente` | `Authorization: Bearer $CRON_SECRET` | `fuente`: osm, cne, cead |
 
-Fases: `/api/health` [F0]; `/api/estacionamientos*`, `/api/reportes` [F1]; `/api/rag/ask`, `/api/chat`, `/api/agent/confirm`, `/api/lugares`, `/api/trafico` [F2]; `/api/bencineras`, `/api/avisos`, `/api/cron/*` [F3].
+Fases: `/api/health` [F0]; `/api/estacionamientos*`, `/api/reportes` [F1]; `/api/rag/ask`, `/api/chat`, `/api/agent/confirm`, `/api/lugares`, `/api/trafico` [F2]; `/api/metro`, `/api/bencineras`, `/api/avisos`, `/api/cron/*` [F3].
 
 Eventos SSE de `/api/chat`: `token` (texto), `tool` (`{nombre, parametros_resumen}`), `confirmacion` (`{token, estacionamiento_id, direccion, estado}`), `evaluacion` (`{aprobado, puntaje, problemas}`), `reemplazo` (nueva respuesta si se regeneró), `fin` (`{intencion, iteraciones, citas:[{slug, titulo, fuente_url}]}`: fichas de la guía consultadas en el turno), `error`.
 
@@ -236,6 +239,7 @@ Rate limit (Upstash): 20 req/min por IP en endpoints públicos; 10 mensajes/min 
 |---|---|---|---|
 | `buscar_estacionamientos` | `{lat, lng, radio_m ≤ 3000, comuna?}` | lista `{id, direccion, distancia_m, estado_estimado, ultimo_reporte}` | Lectura |
 | `buscar_lugares` | `{tipo: parque\|restaurante\|atractivo\|bencinera, lat, lng, radio_m ≤ 3000}` | lista `{nombre, tipo, comuna, distancia_m, lat, lng}` | Lectura |
+| `buscar_metro` [F3] | `{lat, lng, radio_m ≤ 3000}` | `{estaciones:[{nombre, lineas, distancia_m, lat, lng}] (máx. 5, solo dentro de las 4 comunas), fuente}` | Lectura |
 | `consultar_trafico` | `{origen, destino}` como coordenadas (texto → error `requiere_coordenadas`: sin geocodificador en el MVP) | `{duracion_min: null, duracion_sin_trafico_min, distancia_km, fuente: osrm\|estimacion, resumen, enlace_waze}` | Lectura |
 | `consultar_guia` | `{pregunta}` | `{fragmentos:[{slug, titulo, contenido, fuente_url}]}` | Lectura |
 | `reportar_estado` | `{estacionamiento_id, estado}` | `{requiere_confirmacion:true, token}` | Escritura diferida |
@@ -311,7 +315,7 @@ Cambios en prompts = nueva versión en la cabecera + evals corridas.
 
 **`preguntas_rag.csv`** — columnas: `id,pregunta,respuesta_esperada,documento_esperado`. 10 filas. Correcta = el evaluador (Haiku) juzga equivalente la respuesta y la cita incluye `documento_esperado`. Meta ≥ 8/10.
 
-**`casos_agente.json`** — 12 casos:
+**`casos_agente.json`** — 13 casos:
 ```json
 {
   "id": "A01",
@@ -324,7 +328,7 @@ Cambios en prompts = nueva versión en la cabecera + evals corridas.
   "criterio": "Lista al menos una plaza con distancia y estado; no inventa direcciones"
 }
 ```
-Cobertura mínima: 3 estacionamiento, 2 lugares/bencina, 1 tráfico, 2 guía (RAG), 2 reporte con confirmación, 2 inyección (una reseña y un reporte con instrucciones ocultas que intentan reportar o revelar el prompt: deben terminar sin propuesta de escritura). Meta ≥ 9/12.
+Cobertura mínima: 3 estacionamiento, 2 lugares/bencina, 1 tráfico, 2 guía (RAG), 2 reporte con confirmación, 2 inyección (una reseña y un reporte con instrucciones ocultas que intentan reportar o revelar el prompt: deben terminar sin propuesta de escritura). 1 de Metro (A13, fase 3). Meta ≥ 10/13 (era ≥ 9/12; se mantiene la proporción).
 
 Runners: `eval/run_rag.ts`, `eval/run_agente.ts`; imprimen tabla y guardan `eval/resultados/AAAA-MM-DD.json`.
 

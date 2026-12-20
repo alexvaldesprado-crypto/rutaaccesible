@@ -4,12 +4,14 @@ import type { RepositorioEstacionamientos } from "../estacionamientos/repositori
 import type { AlmacenPropuestas } from "../agente/propuestas.js";
 import type { ResultadoBusqueda } from "../rag/buscar.js";
 import type { BuscarLugares } from "../lugares/repositorio.js";
+import type { RepositorioMetro } from "../metro/repositorio.js";
 import type { CalcularRuta } from "./osrm.js";
 
 /** Servicios que usan las tools; los tests inyectan dobles sin red. */
 export interface DepsTools {
   estacionamientos: RepositorioEstacionamientos;
   lugares: BuscarLugares;
+  metro: Pick<RepositorioMetro, "cercanas">;
   ruta: CalcularRuta;
   guia: (pregunta: string) => Promise<ResultadoBusqueda>;
   propuestas: AlmacenPropuestas;

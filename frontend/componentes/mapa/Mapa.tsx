@@ -4,6 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MapaMl, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { PRESENTACION } from "@/lib/formato";
+import { COLOR_LINEA, textoLineas, type EstacionMetro } from "@/lib/metro";
 import type { PlazaCercana } from "@/lib/plazas";
 
 /** Estilo público de OpenFreeMap, sin clave (ADR-12). La atribución la pone el propio estilo. */
@@ -20,6 +21,8 @@ export interface PropsMapa {
   plazas: PlazaCercana[];
   cargando: boolean;
   onElegir: (id: string) => void;
+  /** Estaciones de Metro a dibujar (vacío = capa apagada). No cambian el encuadre. */
+  metro?: EstacionMetro[];
 }
 
 function elementoMarcador(p: PlazaCercana, onElegir: (id: string) => void): HTMLElement {
@@ -39,11 +42,28 @@ function elementoMarcador(p: PlazaCercana, onElegir: (id: string) => void): HTML
   return el;
 }
 
-export function Mapa({ centro, usuario, plazas, cargando, onElegir }: PropsMapa) {
+/** Estación: una etiqueta por línea ("L1", "L5") sobre el color de la línea. */
+function elementoEstacion(e: EstacionMetro): HTMLElement {
+  const el = document.createElement("div");
+  el.setAttribute("aria-hidden", "true");
+  el.title = `Metro ${e.nombre} (${textoLineas(e.lineas)})`;
+  el.className = "estacion-metro";
+  for (const l of e.lineas) {
+    const s = document.createElement("span");
+    s.textContent = l;
+    s.style.background = COLOR_LINEA[l].fondo;
+    s.style.color = COLOR_LINEA[l].texto;
+    el.append(s);
+  }
+  return el;
+}
+
+export function Mapa({ centro, usuario, plazas, cargando, onElegir, metro = [] }: PropsMapa) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapaMl | null>(null);
   const lib = useRef<Libreria | null>(null);
   const marcadores = useRef<Marker[]>([]);
+  const estaciones = useRef<Marker[]>([]);
   const [listo, setListo] = useState(false);
   const [falla, setFalla] = useState(false);
 
@@ -115,6 +135,17 @@ export function Mapa({ centro, usuario, plazas, cargando, onElegir }: PropsMapa)
       });
     else m.jumpTo({ center: [centro.lng, centro.lat], zoom: 15 });
   }, [listo, plazas, usuario, centro, onElegir]);
+
+  // Capa de Metro aparte: prenderla o apagarla no mueve el mapa ni redibuja los estacionamientos.
+  useEffect(() => {
+    const m = mapa.current;
+    const ml = lib.current;
+    if (!listo || !m || !ml) return;
+    for (const mk of estaciones.current) mk.remove();
+    estaciones.current = metro.map((e) =>
+      new ml.Marker({ element: elementoEstacion(e) }).setLngLat([e.lng, e.lat]).addTo(m),
+    );
+  }, [listo, metro]);
 
   return (
     <div

@@ -14,6 +14,14 @@ import {
 import { guardarUltimo, leerUltimo } from "@/lib/cache";
 import { fechaHora } from "@/lib/formato";
 import {
+  cargarMetro,
+  COLOR_LINEA,
+  masCercanas,
+  textoLineas,
+  type EstacionMetro,
+  type ResultadoMetro,
+} from "@/lib/metro";
+import {
   buscarPlazas,
   type Consulta,
   type FalloBusqueda,
@@ -27,6 +35,12 @@ type Punto = { lat: number; lng: number };
 /** Desde dónde se busca: la ubicación del usuario o un lugar conocido de una comuna. */
 type Origen = { tipo: "usuario"; punto: Punto } | { tipo: "comuna"; comuna: Comuna; punto: Punto };
 
+type FaseMetro =
+  | { tipo: "apagado" }
+  | { tipo: "cargando" }
+  | { tipo: "listo"; estaciones: EstacionMetro[] }
+  | { tipo: "error" };
+
 type Fase =
   | { tipo: "ubicando" }
   | { tipo: "sin_gps"; motivo: Exclude<Ubicacion, { ok: true }>["motivo"] }
@@ -39,6 +53,8 @@ export interface DependenciasMapa {
   buscar: (c: Consulta) => ReturnType<typeof buscarPlazas>;
   guardar: typeof guardarUltimo;
   leer: typeof leerUltimo;
+  /** Red de Metro (GET /api/metro); opcional para no romper dobles de prueba antiguos. */
+  metro?: () => Promise<ResultadoMetro>;
 }
 
 const REALES: DependenciasMapa = {
@@ -46,6 +62,7 @@ const REALES: DependenciasMapa = {
   buscar: (c) => buscarPlazas(c),
   guardar: guardarUltimo,
   leer: leerUltimo,
+  metro: cargarMetro,
 };
 
 const MOTIVO_SIN_GPS = {
@@ -62,6 +79,8 @@ const TEXTO_FALLO: Record<FalloBusqueda, string> = {
   servidor: "No pudimos cargar los estacionamientos. Inténtalo de nuevo en un momento.",
 };
 
+const SIN_ESTACIONES: EstacionMetro[] = [];
+
 const metros = (r: number) => (r < 1_000 ? `${r} m` : `${r / 1_000} km`);
 
 export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
@@ -72,6 +91,17 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
   const [radio, setRadio] = useState<Radio>(RADIO_INICIAL);
   const [comuna, setComuna] = useState<Comuna | "">("");
   const pedido = useRef(0);
+  const [metro, setMetro] = useState<FaseMetro>({ tipo: "apagado" });
+
+  const cargarRed = async () => {
+    setMetro({ tipo: "cargando" });
+    const r = await (deps.metro ?? cargarMetro)();
+    setMetro(r.ok ? { tipo: "listo", estaciones: r.estaciones } : { tipo: "error" });
+  };
+  const alternarMetro = () => {
+    if (metro.tipo === "apagado") void cargarRed();
+    else setMetro({ tipo: "apagado" });
+  };
 
   const buscar = useCallback(
     async (o: Origen, r: Radio, c: Comuna | "") => {
@@ -243,14 +273,28 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
         </p>
       )}
 
+      <button
+        type="button"
+        aria-pressed={metro.tipo !== "apagado"}
+        onClick={alternarMetro}
+        className="min-h-toque self-start rounded-md border border-primario px-4 font-semibold text-primario"
+      >
+        {metro.tipo === "apagado" ? "Mostrar Metro" : "Ocultar Metro"}
+      </button>
+
       {(origen || fase.tipo === "ubicando") && (
         <Mapa
+          metro={metro.tipo === "listo" ? metro.estaciones : SIN_ESTACIONES}
           centro={origen?.punto ?? CENTRO_COMUNA.providencia}
           usuario={usuario}
           plazas={datos?.estacionamientos ?? []}
           cargando={cargando}
           onElegir={onElegir}
         />
+      )}
+
+      {metro.tipo !== "apagado" && (
+        <MetroCerca fase={metro} origen={origen?.punto ?? null} onReintentar={cargarRed} />
       )}
 
       <section aria-labelledby="titulo-lista" aria-busy={cargando}>
@@ -298,5 +342,83 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
         )}
       </section>
     </main>
+  );
+}
+
+/** Alternativa accesible a la capa del mapa: las 3 estaciones más cercanas, en texto. */
+function MetroCerca({
+  fase,
+  origen,
+  onReintentar,
+}: {
+  fase: Exclude<FaseMetro, { tipo: "apagado" }>;
+  origen: Punto | null;
+  onReintentar: () => void;
+}) {
+  const cercanas = fase.tipo === "listo" && origen ? masCercanas(fase.estaciones, origen) : [];
+  return (
+    <section
+      aria-labelledby="titulo-metro"
+      aria-busy={fase.tipo === "cargando"}
+      className="rounded-lg bg-superficie p-3"
+    >
+      <h2 id="titulo-metro" className="font-semibold">
+        Metro cerca
+      </h2>
+      {fase.tipo === "cargando" && <p role="status">Cargando estaciones de Metro…</p>}
+      {fase.tipo === "error" && (
+        <div role="alert" className="flex flex-col items-start gap-2">
+          <p className="text-error">No pudimos cargar las estaciones de Metro.</p>
+          <button
+            type="button"
+            onClick={onReintentar}
+            className="min-h-toque rounded-md bg-primario px-4 font-semibold text-primario-texto"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+      {fase.tipo === "listo" &&
+        (cercanas.length === 0 ? (
+          <p role="status">No hay estaciones de Metro a menos de 3 km de este punto.</p>
+        ) : (
+          <ul className="mt-2 flex flex-col gap-2">
+            {cercanas.map((e) => (
+              <li key={e.nombre} className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">{e.nombre}</span>
+                <span className="sr-only">: {textoLineas(e.lineas)},</span>
+                <span aria-hidden="true" className="flex gap-1">
+                  {e.lineas.map((l) => (
+                    <span
+                      key={l}
+                      className="rounded px-1.5 text-sm font-bold"
+                      style={{ background: COLOR_LINEA[l].fondo, color: COLOR_LINEA[l].texto }}
+                    >
+                      {l}
+                    </span>
+                  ))}
+                </span>
+                <span className="text-texto-suave">a {metros(e.distancia_m)}</span>
+              </li>
+            ))}
+          </ul>
+        ))}
+      {fase.tipo === "listo" && (
+        <p className="mt-2 text-sm text-texto-suave">
+          Ubicación de las estaciones: OpenStreetMap. Para ascensores y accesibilidad de cada
+          estación, revisa{" "}
+          <a
+            href="https://www.metro.cl"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primario underline"
+          >
+            metro.cl
+            <span className="sr-only"> (se abre en una pestaña nueva)</span>
+          </a>
+          .
+        </p>
+      )}
+    </section>
   );
 }

@@ -17,6 +17,7 @@
     "seed:osm": "npm run seed:osm -w backend --",
     "seed:propias": "npm run seed:propias -w backend --",
     "seed:lugares": "npm run seed:lugares -w backend --",
+    "seed:metro": "npm run seed:metro -w backend --",
     "rag:ingest": "npm run rag:ingest -w backend --",
     "eval:rag": "npm run eval:rag -w backend --",
     "eval:agente": "npm run eval:agente -w backend --"

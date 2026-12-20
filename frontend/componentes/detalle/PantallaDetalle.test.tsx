@@ -160,4 +160,25 @@ describe("PantallaDetalle", () => {
     expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
     expect(screen.getByRole("link", { name: "← Volver al mapa" }).getAttribute("href")).toBe("/");
   });
+
+  it("muestra la estación de Metro más cercana si está a distancia caminable", async () => {
+    render(
+      <PantallaDetalle
+        id={ID}
+        deps={deps({
+          metro: async () => ({
+            ok: true,
+            estaciones: [
+              { nombre: "Tobalaba", lineas: ["L1", "L4"], lat: -33.41829, lng: -70.60165 },
+              { nombre: "Baquedano", lineas: ["L1", "L5"], lat: -33.4372, lng: -70.6345 },
+            ],
+          }),
+        })}
+      />,
+    );
+    expect(await screen.findByText("Tobalaba")).toBeTruthy();
+    expect(screen.getByText(/Metro más cercano/).textContent).toBe(
+      "Metro más cercano: Tobalaba (Línea 1 y Línea 4), a 430 m.",
+    );
+  });
 });
