@@ -21,6 +21,8 @@ export const mensajeMemoria = z.object({
     .array(z.object({ id: z.guid(), direccion: z.string().nullable() }))
     .max(8)
     .optional(),
+  /** false si el evaluador no dio veredicto (caído o timeout): el historial lo marca así. */
+  verificado: z.literal(false).optional(),
 });
 export type MensajeMemoria = z.infer<typeof mensajeMemoria>;
 

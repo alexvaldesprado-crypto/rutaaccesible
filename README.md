@@ -168,7 +168,7 @@ Yo revisé y fusioné cada PR, hice la prueba de la fase 1 desde mi teléfono, d
 - Abrir la app sin red: el catálogo guardado (IndexedDB) funciona si la red se corta con la app abierta; el Service Worker aún no cachea la app.
 - La ubicación se redondea a 3 decimales antes de enviarla (privacidad), con un error de hasta ~50 m en las distancias.
 - Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada solo con tests automatizados; falta probarla en navegadores y teléfonos reales. Firefox no tiene dictado: el botón se oculta.
-- El evaluador corre después de transmitir la respuesta: si reprueba, la UI ya mostró el texto original y lo sustituye con `reemplazo`. Si el evaluador no responde, la respuesta queda (sin `reemplazo`) pero no entra a la memoria.
+- El evaluador corre después de transmitir la respuesta: si reprueba, la UI ya mostró el texto original y lo sustituye con `reemplazo`. Si el evaluador no responde, la respuesta queda (sin `reemplazo`) y entra a la memoria marcada como "no verificada"; un turno reprobado nunca entra.
 - Memoria del asistente: guarda el texto de cada turno, los nombres de las tools usadas y los estacionamientos mostrados (id y dirección), no el resto de los resultados.
 - El agente no busca lugares por nombre: `buscar_lugares` filtra por tipo y radio (máx. 3 km) desde la ubicación, así que un destino lejano nombrado ("Parque Araucano" desde Providencia) puede no aparecer.
 - Constantes de alcance duplicadas entre `backend/src/dominio/alcance.ts`, `backend/src/ingesta/propias.ts` y `frontend/lib/alcance.ts`.
