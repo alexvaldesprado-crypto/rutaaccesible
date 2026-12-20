@@ -20,15 +20,15 @@ Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
 
 **Fase 1 (Encontrar plaza) cerrada el 19-dic-2026.** En producción: mapa con estacionamientos PcD de OSM, filtros, lista accesible, catálogo guardado sin red, detalle con navegación a Google Maps / Waze y reporte con confirmación y sesión anónima. Puerta de salida probada desde un teléfono real (en Maipú, eligiendo Ñuñoa). El avance por fases está en [`plan.md`](plan.md).
 
-**Fase 2 (Preguntar al asistente) construida y desplegada el 20-dic-2026; falta la prueba por voz de la puerta de salida.** En producción: pantalla Asistente con respuesta en streaming, tools visibles, citas de la guía, evaluador que reemplaza respuestas dudosas, reportes con tarjeta de confirmación y voz (dictado y lectura). Evals contra la base de producción: RAG 10/10 (meta ≥ 8) y agente 10/12 (meta ≥ 9). Los dos casos fallidos eran de reporte y estaban ubicados junto a datos que solo existen en local; reubicados junto a estacionamientos reales, pasan en producción. Comparación Haiku vs Sonnet en [`docs/brief.md`](docs/brief.md): se mantiene Sonnet.
+**Fase 2 (Preguntar al asistente) cerrada el 20-dic-2026: MVP listo.** En producción: pantalla Asistente con respuesta en streaming, tools visibles, citas de la guía, evaluador que reemplaza respuestas dudosas, reportes con tarjeta de confirmación y voz (dictado y lectura). Evals contra la base de producción: RAG 10/10 (meta ≥ 8) y agente 10/12 (meta ≥ 9). Los dos casos fallidos eran de reporte y estaban ubicados junto a datos que solo existen en local; reubicados junto a estacionamientos reales, pasan en producción. Comparación Haiku vs Sonnet en [`docs/brief.md`](docs/brief.md): se mantiene Sonnet. Puerta de salida probada por voz desde un teléfono real: dictado → búsqueda en Ñuñoa → reporte confirmado y verificado en producción. El primer intento falló porque el evaluador se truncaba (corregido en #39).
 
-| Fase                     | Resultado                              | Estado                  |
-| ------------------------ | -------------------------------------- | ----------------------- |
-| 0 Fundaciones            | App vacía en producción                | ✅                      |
-| 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅                      |
-| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | Falta la prueba por voz |
-| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | Pendiente               |
-| 4 Cierre                 | Entrega                                | Pendiente               |
+| Fase                     | Resultado                              | Estado    |
+| ------------------------ | -------------------------------------- | --------- |
+| 0 Fundaciones            | App vacía en producción                | ✅        |
+| 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅        |
+| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | ✅        |
+| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | Pendiente |
+| 4 Cierre                 | Entrega                                | Pendiente |
 
 ## API
 
@@ -138,7 +138,7 @@ Claude Code (Opus 5.5) propuso el plan de PRs de la fase 0 y, con mi OK, escribi
 
 En la fase 1, también con mi OK por PR: RPC de búsqueda con estado estimado, ingesta OSM y CSV de plazas propias, endpoints de lectura y de reportes (JWT verificado contra el JWKS de Supabase, idempotencia, rate limit en Upstash), pantallas Mapa y Detalle; verificó cada merge en producción con curl y Chrome headless, y encontró y corrigió en producción un rate limit que contaba doble (#17).
 
-Yo revisé y fusioné cada PR, hice la prueba de la fase 1 desde mi teléfono, detecté que «plaza» confundía estacionamientos con espacios públicos y decidí que las plazas propias no eran necesarias, decidí hacer público el repo para proteger `main`, cambié el proyecto a Node 26 y creé los proyectos de Vercel.
+Yo revisé y fusioné cada PR, hice las pruebas de las fases 1 y 2 desde mi teléfono (la de la fase 2, por voz, destapó el bug del evaluador), detecté que «plaza» confundía estacionamientos con espacios públicos y decidí que las plazas propias no eran necesarias, decidí hacer público el repo para proteger `main`, cambié el proyecto a Node 26 y creé los proyectos de Vercel.
 
 En la fase 2, con mi OK por PR: el agente redactó las 18 fichas del RAG con fuentes públicas, la ingesta con Voyage y la búsqueda híbrida, las 5 tools, el agente con SSE, memoria y confirmación de reportes, el evaluador con regeneración, el prompt caching (−65 % de costo por conversación), la pantalla Asistente con voz y la comparación Haiku vs Sonnet. Corrió las evals en cada PR que tocaba el agente, el RAG o los prompts, y encontró y corrigió en las evals fallas del juez y casos mal diseñados (las correcciones se explican en cada PR).
 
@@ -177,6 +177,8 @@ En la fase 2 yo decidí usar OpenStreetMap precargado para los lugares en vez de
 | #35 `f2-asistente`        | Pantalla Asistente con streaming, confirmación y voz                              |
 | #36 `f2-comparacion`      | Comparación Haiku vs Sonnet (se mantiene Sonnet)                                  |
 | #37 `f2-gitignore-agents` | Ignorar `frontend/AGENTS.md`                                                      |
+| #38 `f2-cierre`           | Evals contra producción y cierre de la fase 2                                     |
+| #39 `f2-fix-evaluador`    | Evaluador sin truncarse; turno sin veredicto en memoria                           |
 
 ## Pendientes declarados
 
@@ -187,7 +189,7 @@ En la fase 2 yo decidí usar OpenStreetMap precargado para los lugares en vez de
 - Lugares de la guía local: datos de OpenStreetMap precargados a mano (`npm run seed:lugares`); se actualizan con Cron en la fase 3. Las instancias públicas de Overpass fallan a ratos.
 - Abrir la app sin red: el catálogo guardado (IndexedDB) funciona si la red se corta con la app abierta; el Service Worker aún no cachea la app.
 - La ubicación se redondea a 3 decimales antes de enviarla (privacidad), con un error de hasta ~50 m en las distancias.
-- Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada solo con tests automatizados; falta probarla en navegadores y teléfonos reales. Firefox no tiene dictado: el botón se oculta.
+- Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada por Alex en su teléfono; no se probó en otros navegadores. Firefox no tiene dictado: el botón se oculta.
 - El evaluador corre después de transmitir la respuesta: si reprueba, la UI ya mostró el texto original y lo sustituye con `reemplazo`. Si el evaluador no responde, la respuesta queda (sin `reemplazo`) y entra a la memoria marcada como "no verificada"; un turno reprobado nunca entra.
 - Memoria del asistente: guarda el texto de cada turno, los nombres de las tools usadas y los estacionamientos mostrados (id y dirección), no el resto de los resultados.
 - El agente no busca lugares por nombre: `buscar_lugares` filtra por tipo y radio (máx. 3 km) desde la ubicación, así que un destino lejano nombrado ("Parque Araucano" desde Providencia) puede no aparecer.
