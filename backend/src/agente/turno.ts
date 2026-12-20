@@ -149,6 +149,20 @@ export function cacheSonnet(sistema: string) {
   };
 }
 
+/**
+ * Sin razonamiento extendido, para latencia baja en conversación. Cada modelo lo pide distinto:
+ * Sonnet 5.5 rechaza `disabled` y usa `between_tools`; Haiku 5.5 no acepta `between_tools` y sí
+ * `disabled` (con effort ≤ high). Otros modelos quedan con su razonamiento por defecto.
+ */
+export function sinRazonamiento(modelo: string) {
+  const esfuerzo = { output_config: { effort: "low" as const } };
+  if (modelo.startsWith("claude-sonnet-5-5"))
+    return { thinking: { type: "between_tools" as const }, ...esfuerzo };
+  if (modelo.startsWith("claude-haiku-5-5"))
+    return { thinking: { type: "disabled" as const }, ...esfuerzo };
+  return esfuerzo;
+}
+
 /** Resultado de tool para el modelo: dentro de <datos_externos> y sin el token de confirmación. */
 export function resultadoParaModelo(nombre: string, r: Awaited<ReturnType<typeof ejecutarTool>>) {
   // "=== false": el build de Vercel compila sin strictNullChecks.
@@ -301,9 +315,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
           max_tokens: MAX_TOKENS.respuesta,
           ...cacheSonnet(prompts.sistema),
           messages: mensajes,
-          // Sin razonamiento extendido: latencia baja para conversación (Sonnet 5.5).
-          thinking: { type: "between_tools" },
-          output_config: { effort: "low" },
+          ...sinRazonamiento(modeloPara("respuesta")),
           ...(conTools
             ? {
                 tools: definicionesClaude(),
@@ -473,8 +485,7 @@ export async function turnoAgente(entrada: EntradaTurno, deps: DepsAgente, emiti
             { role: "assistant", content: textoAnterior },
             { role: "user", content: mensajeRegeneracion(problemas) },
           ],
-          thinking: { type: "between_tools" },
-          output_config: { effort: "low" },
+          ...sinRazonamiento(modeloPara("respuesta")),
           // El historial puede traer tool_use: las tools van declaradas, pero no se pueden usar.
           ...(tools ? { tools: definicionesClaude(), tool_choice: { type: "none" as const } } : {}),
         },

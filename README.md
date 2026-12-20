@@ -103,6 +103,7 @@ npm run seed:lugares -- --comuna nunoa   # reintenta una comuna (Overpass falla 
 npm run rag:ingest              # indexa las 18 fichas del RAG
 npm run eval:rag                # 10 preguntas del RAG, meta ≥ 8/10 (usa Claude: cuesta)
 npm run eval:agente             # 12 casos del agente, meta ≥ 9/12 (~US$0,15; -- --caso A09 para uno)
+MODELO_RESPUESTA=claude-haiku-5-5 npm run eval:agente   # misma eval con otro modelo de respuesta
 ```
 
 ## Variables de entorno
