@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import type { Comuna } from "./osm.js";
+import { COMUNAS, dentroDelAlcance, type Comuna } from "../dominio/alcance.js";
 
 /** Namespace UUID propio para derivar ids estables de las plazas propias (UUID v5). */
 const NAMESPACE = "3f6c1d2e-8b4a-4f6e-9c1a-5d7e2b9a0c41";
@@ -47,23 +47,26 @@ export function parsearCsv(texto: string): string[][] {
   return filas;
 }
 
-/** Caja que contiene las 4 comunas del alcance: atrapa coordenadas invertidas o de otra ciudad. */
-export const CAJA_ALCANCE = { latMin: -33.53, latMax: -33.36, lngMin: -70.72, lngMax: -70.47 };
-
 const COLUMNAS = ["codigo", "comuna", "lat", "lng", "direccion", "capacidad", "verificado_el"];
 
-export const plazaPropia = z.object({
-  codigo: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9_-]{1,40}$/, "solo letras, números, - y _"),
-  comuna: z.enum(["santiago", "providencia", "las_condes", "nunoa"]),
-  lat: z.coerce.number().min(CAJA_ALCANCE.latMin).max(CAJA_ALCANCE.latMax),
-  lng: z.coerce.number().min(CAJA_ALCANCE.lngMin).max(CAJA_ALCANCE.lngMax),
-  direccion: z.string().trim().min(3).max(200),
-  capacidad: z.coerce.number().int().min(1).max(50),
-  verificado_el: z.iso.date(),
-});
+export const plazaPropia = z
+  .object({
+    codigo: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9_-]{1,40}$/, "solo letras, números, - y _"),
+    comuna: z.enum(COMUNAS),
+    lat: z.coerce.number().min(-90).max(90),
+    lng: z.coerce.number().min(-180).max(180),
+    direccion: z.string().trim().min(3).max(200),
+    capacidad: z.coerce.number().int().min(1).max(50),
+    verificado_el: z.iso.date(),
+  })
+  // Atrapa coordenadas invertidas o de otra ciudad.
+  .refine((p) => dentroDelAlcance(p.lat, p.lng), {
+    message: "la ubicación está fuera de las comunas del alcance",
+    path: ["lat"],
+  });
 export type PlazaPropia = z.infer<typeof plazaPropia>;
 
 export interface FilaPropia {

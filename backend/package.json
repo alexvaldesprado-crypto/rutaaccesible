@@ -15,7 +15,8 @@
     "seed:metro": "tsx --env-file-if-exists=../.env scripts/seed-metro.ts",
     "rag:ingest": "tsx --env-file-if-exists=../.env ../rag/ingest.ts",
     "eval:rag": "tsx --env-file-if-exists=../.env ../eval/run_rag.ts",
-    "eval:agente": "tsx --env-file-if-exists=../.env ../eval/run_agente.ts"
+    "eval:agente": "tsx --env-file-if-exists=../.env ../eval/run_agente.ts",
+    "comunas:generar": "tsx scripts/generar-comunas.ts && prettier --write src/dominio/comunas.generado.ts ../frontend/lib/comunas.generado.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

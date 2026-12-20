@@ -1,14 +1,12 @@
 import { z } from "zod";
+import { COMUNAS, DATOS_COMUNAS, type Comuna } from "../dominio/alcance.js";
 import { cuposReservadosExigidos } from "../dominio/cupos.js";
 
-/** Las 4 comunas del alcance, identificadas por su código DPA (único; "Santiago" no lo es en OSM). */
-export const COMUNAS_DPA = {
-  santiago: "13101",
-  providencia: "13123",
-  las_condes: "13114",
-  nunoa: "13120",
-} as const;
-export type Comuna = keyof typeof COMUNAS_DPA;
+/** Comunas del alcance, identificadas por su código DPA (único; "Santiago" no lo es en OSM). */
+export const COMUNAS_DPA = Object.fromEntries(
+  COMUNAS.map((c) => [c, DATOS_COMUNAS[c].dpa]),
+) as Record<Comuna, string>;
+export type { Comuna };
 
 /** Consulta Overpass de plazas PcD (spec: parking_space=disabled y capacity:disabled) en una comuna. */
 export function consultaOverpass(comuna: Comuna): string {
