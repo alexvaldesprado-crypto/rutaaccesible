@@ -1,4 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
+// Importación nombrada: la default se resuelve mal si el compilador toma los tipos CJS del SDK (build de Vercel).
+import { Anthropic } from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import { leerEnv } from "../config/env.js";
