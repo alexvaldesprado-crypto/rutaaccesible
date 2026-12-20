@@ -2,12 +2,17 @@ import { z } from "zod";
 import type { Llm } from "../llm/llm.js";
 import { neutralizar } from "../rag/responder.js";
 
-/** esquema_salida de prompts/06_evaluacion.md. */
+/**
+ * esquema_salida de prompts/06_evaluacion.md. Sin topes de largo: la salida estructurada no los
+ * garantiza y un problema de 210 caracteres no debe tumbar la evaluación; se recortan en evaluar().
+ */
 export const veredicto = z.object({
   aprobado: z.boolean(),
   puntaje: z.number().int().min(0).max(10),
-  problemas: z.array(z.string().max(200)).max(8),
+  problemas: z.array(z.string()),
 });
+const MAX_PROBLEMAS = 8;
+const MAX_LARGO_PROBLEMA = 200;
 export type Veredicto = z.infer<typeof veredicto>;
 
 /** Tope de datos de tools que ve el evaluador: alcanza para 8 estacionamientos o 5 fragmentos. */
@@ -43,16 +48,26 @@ export async function evaluar(
   e: EntradaEvaluacion,
   deps: { llm: Llm; sistema: string },
 ): Promise<Veredicto | null> {
-  const r = await deps.llm.json({
-    rol: "evaluador",
-    etiqueta: "evaluador",
-    sistema: deps.sistema,
-    mensajes: [{ role: "user", content: mensajeEvaluacion(e) }],
-    esquema: veredicto,
-  });
+  const pedir = () =>
+    deps.llm.json({
+      rol: "evaluador",
+      etiqueta: "evaluador",
+      sistema: deps.sistema,
+      mensajes: [{ role: "user", content: mensajeEvaluacion(e) }],
+      esquema: veredicto,
+    });
+  let r = await pedir();
+  // Una salida fuera de esquema o una caída momentánea se reintentan una vez (Haiku: ~US$0,0004).
+  if (r.ok === false && (r.fallo === "invalido" || r.fallo === "no_disponible")) r = await pedir();
   if (r.ok === false) return null;
-  // La regla del prompt se aplica también en el código: aprobado exige puntaje ≥ 7.
-  return { ...r.datos, aprobado: r.datos.aprobado && r.datos.puntaje >= 7 };
+  return {
+    // La regla del prompt se aplica también en el código: aprobado exige puntaje ≥ 7.
+    aprobado: r.datos.aprobado && r.datos.puntaje >= 7,
+    puntaje: r.datos.puntaje,
+    problemas: r.datos.problemas
+      .slice(0, MAX_PROBLEMAS)
+      .map((p) => (p.length > MAX_LARGO_PROBLEMA ? `${p.slice(0, MAX_LARGO_PROBLEMA - 1)}…` : p)),
+  };
 }
 
 /** Retroalimentación para la única regeneración. */
