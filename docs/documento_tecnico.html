@@ -40,7 +40,7 @@
   </div>
   <div class="meta">
     Alex Valdés Prado · 20 de diciembre de 2026<br>
-    Versión en producción: <code>0.1.0+cd50a81</code><br>
+    Versión en producción: <code>0.1.0+20754da</code><br>
     Complemento del informe de entrega (<code>informe.pdf</code>, 4 páginas)
   </div>
 </div>
@@ -66,7 +66,7 @@
 </ol>
 
 <h2>1. Visión general</h2>
-<p><b>Problema.</b> En Santiago Centro, Providencia, Las Condes y Ñuñoa, los estacionamientos reservados para personas con discapacidad (Ley 20.422; OGUC art. 2.4.2) son escasos y difíciles de encontrar. Quien los necesita no sabe dónde están ni si estarán libres.</p>
+<p><b>Problema.</b> En el Gran Santiago, los estacionamientos reservados para personas con discapacidad (Ley 20.422; OGUC art. 2.4.2) son escasos y difíciles de encontrar. Quien los necesita no sabe dónde están ni si estarán libres.</p>
 <p><b>Solución.</b> RutaAccesible es una PWA instalable con cuatro pantallas: <b>Mapa</b>, <b>Detalle</b>, <b>Guía</b> y <b>Asistente</b>.</p>
 <ul>
   <li>Muestra los estacionamientos con un estado estimado que alimentan los reportes de la comunidad.</li>
@@ -75,17 +75,18 @@
 </ul>
 <table>
   <tr><th>Indicador (20-dic-2026)</th><th>Valor</th><th>Indicador</th><th>Valor</th></tr>
-  <tr><td>Estacionamientos</td><td>618 (15 reservados + 603 de uso público)</td><td>Eval del RAG (CI)</td><td>10/10 (meta ≥ 8)</td></tr>
-  <tr><td>Lugares de la guía</td><td>3.024</td><td>Eval del agente (CI)</td><td>11/13 (meta ≥ 10)</td></tr>
+  <tr><td>Estacionamientos</td><td>1.849 (55 reservados + 1.794 de uso público)</td><td>Eval del RAG (CI)</td><td>10/10 (meta ≥ 8)</td></tr>
+  <tr><td>Lugares de la guía</td><td>6.472</td><td>Eval del agente (CI)</td><td>13/15 (meta ≥ 12)</td></tr>
   <tr><td>Estaciones de Metro</td><td>126 (L1–L6 y L4A)</td><td>Latencia p50 (primer token / turno)</td><td>1,1 s / 6,9 s</td></tr>
   <tr><td>Fichas del RAG</td><td>18 fichas, 87 fragmentos</td><td>Costo LLM por conversación</td><td>≈ US$0,014</td></tr>
-  <tr><td>Pull requests</td><td>57 (uno por cambio)</td><td>Tests automáticos</td><td>276 backend · 120 frontend · 28 de base de datos</td></tr>
+  <tr><td>Pull requests</td><td>60 (uno por cambio)</td><td>Tests automáticos</td><td>283 backend · 120 frontend · 28 de base de datos</td></tr>
 </table>
 
 <h2>2. Funcionalidades por pantalla</h2>
 <h3>2.1 Mapa (inicio)</h3>
 <ul>
-  <li><b>Búsqueda:</b> desde la ubicación del teléfono o desde una comuna, en radios de 300 m, 500 m, 1 km o 3 km, filtrando por comuna.</li>
+  <li><b>Alcance:</b> las <b>28 comunas del Gran Santiago con Metro</b> (ADR-13; antes 4): las 26 con al menos una estación en operación, más San Joaquín y Vitacura. Se decide con los límites reales de OpenStreetMap y un margen de 300 m.</li>
+  <li><b>Búsqueda:</b> desde la ubicación del teléfono o desde un lugar conocido de cada comuna («Maipú · Metro Plaza de Maipú»), en radios de 300 m, 500 m, 1 km o 3 km, filtrando por comuna.</li>
   <li><b>Dos categorías de estacionamiento:</b>
     <ul>
       <li><b>Reservados registrados:</b> cupos PcD que figuran en OpenStreetMap.</li>
@@ -292,7 +293,7 @@
 
 <h2>7. RAG (guía normativa)</h2>
 <ul>
-  <li><b>Corpus:</b> 18 fichas en Markdown (<code>rag/documentos/</code>) con fuentes públicas: Ley 20.422, OGUC 2.4.2, multas de tránsito (Ley 21.201), credencial RND, ordenanzas de las 4 comunas, guías (acompañante, transporte, ruta accesible) y lugares.</li>
+  <li><b>Corpus:</b> 18 fichas en Markdown (<code>rag/documentos/</code>) con fuentes públicas: Ley 20.422, OGUC 2.4.2, multas de tránsito (Ley 21.201), credencial RND, ordenanzas de Santiago Centro, Providencia, Las Condes y Ñuñoa (en las otras 24 comunas rige la ley general), guías (acompañante, transporte, ruta accesible) y lugares.</li>
   <li><b>Ingesta</b> (<code>npm run rag:ingest</code>): divide por encabezados (87 fragmentos) y genera embeddings Voyage <code>voyage-4</code> de 1.024 dimensiones con <code>input_type: document</code>. Solo reindexa las fichas que cambiaron (hash) y deja la carga en <code>fragmentos_rag</code> (pgvector).</li>
   <li><b>Búsqueda híbrida:</b> embebe la pregunta con <code>input_type: query</code> y busca por similitud vectorial y por texto completo en español. Los dos rankings se fusionan con <b>RRF</b>. Los embeddings de las preguntas se guardan en caché.</li>
   <li><b>Respuesta:</b> Sonnet responde con citas (título y URL); el endpoint valida el JSON con Zod. Si Voyage falla, la búsqueda cae a texto completo.</li>
@@ -315,7 +316,7 @@
   <li><code>buscar_lugares</code>.</li>
   <li><code>buscar_fragmentos</code>: búsqueda híbrida.</li>
 </ul>
-<p>Hay 8 migraciones versionadas en <code>supabase/migrations/</code>. El <code>seed.sql</code> trae solo datos sintéticos.</p>
+<p>Hay 9 migraciones versionadas (la última agrega las 24 comunas al tipo <code>comuna</code>) en <code>supabase/migrations/</code>. El <code>seed.sql</code> trae solo datos sintéticos.</p>
 
 <h2>9. Integraciones externas</h2>
 <table>
@@ -325,7 +326,8 @@
   <tr><td>Upstash Redis</td><td>Memoria, rate limit y propuestas</td><td><code>@upstash/redis</code> y <code>@upstash/ratelimit</code> (ventana deslizante). Sin variables se usa un modo en memoria (tests y CI).</td><td><code>UPSTASH_REDIS_REST_*</code> · gratis (500 mil comandos al mes)</td></tr>
   <tr><td>Anthropic</td><td>Router, respuesta, evaluador, RAG y juez de evals</td><td>SDK TypeScript con streaming, tool use y prompt caching; timeout de 20 s y reintentos. Los modelos se configuran por variable de entorno.</td><td><code>ANTHROPIC_API_KEY</code>, <code>MODELO_*</code> · ≈ US$0,014 por conversación, con tope de gasto mensual</td></tr>
   <tr><td>Voyage AI</td><td>Embeddings del RAG</td><td>API REST; <code>document</code> al indexar y <code>query</code> al buscar, con caché y respaldo a texto completo.</td><td><code>VOYAGE_API_KEY</code> · capa gratuita</td></tr>
-  <tr><td>OpenStreetMap / Overpass</td><td>Estacionamientos, lugares y Metro</td><td>Scripts <code>seed:osm</code>, <code>seed:lugares</code> y <code>seed:metro</code> con consultas por código DPA de comuna, 2 instancias × 3 vueltas. Copia en <code>eval/datos/</code> para el CI.</td><td>Sin clave · licencia ODbL</td></tr>
+  <tr><td>OpenStreetMap / Overpass</td><td>Estacionamientos, lugares y Metro</td><td>Scripts <code>seed:osm</code>, <code>seed:lugares</code> y <code>seed:metro</code> con consultas por código DPA de comuna (<code>--comuna a,b</code>), 3 instancias × 3 vueltas. Copia en <code>eval/datos/</code> para el CI.</td><td>Sin clave · licencia ODbL</td></tr>
+  <tr><td>Nominatim (OSM)</td><td>Límites de las comunas</td><td><code>npm run comunas:generar</code> descarga los límites de las 28 comunas (simplificados a ~50 m) y escribe el mismo archivo en el backend y el frontend. Solo al cambiar el alcance.</td><td>Sin clave · licencia ODbL</td></tr>
   <tr><td>OpenFreeMap</td><td>Mapa base</td><td>Estilo público <code>liberty</code>; el worker de MapLibre se sirve desde el propio dominio (CSP).</td><td>Sin clave · gratis</td></tr>
   <tr><td>OSRM</td><td>Tiempo de viaje</td><td>API pública de ruteo en auto; si falla, una estimación local por distancia y velocidad.</td><td>Sin clave · gratis</td></tr>
   <tr><td>Google Maps · Waze</td><td>Navegación y tráfico real</td><td>Solo enlaces profundos con coordenadas: no se usa su API ni se guarda contenido.</td><td>—</td></tr>
@@ -339,7 +341,7 @@
     <ul>
       <li><b>Reservados:</b> <code>parking_space=disabled</code>, o parkings con <code>capacity:disabled</code>.</li>
       <li><b>De uso público:</b> <code>amenity=parking</code> sin cupos registrados, excluyendo los de acceso privado, de residentes o de empleados y los de calle. Se cargan con <code>categoria='publico'</code> y <code>capacidad</code> igual al mínimo legal.</li>
-      <li><b>Por comuna:</b> Santiago 1 + 161, Providencia 3 + 132, Las Condes 3 + 196 y Ñuñoa 8 + 114.</li>
+      <li><b>Por comuna:</b> los reservados se concentran en San Bernardo (15), Pudahuel (11), Quilicura (9) y Ñuñoa (8); los de uso público, en Las Condes (196), Santiago (161), Puente Alto (146) y Providencia (132).</li>
     </ul>
   </li>
   <li><b>Lugares</b> (<code>seed:lugares</code>): parques, restaurantes y cafés, atractivos turísticos, entretención y bencineras. Se descartan los de acceso privado o sin nombre.</li>
@@ -356,7 +358,7 @@
   <tr><td>Inyección de prompts</td><td>Datos externos dentro de <code>&lt;datos_externos&gt;</code>, con una regla del system prompt que los declara información y no órdenes. El evaluador busca inyecciones y hay 2 casos en las evals.</td></tr>
   <tr><td>Acciones no autorizadas del agente</td><td>Escritura diferida con token de un uso (5 min) y confirmación humana en la UI. La autorización está en el código, no en el modelo.</td></tr>
   <tr><td>Privacidad de la ubicación</td><td>La exacta solo vive en el teléfono. Al LLM, a los logs y a las URLs llega con 3 decimales (~100 m). No hay datos personales en URLs y los datos de prueba son sintéticos.</td></tr>
-  <tr><td>Abuso y costos</td><td>Rate limit por IP y por usuario, radio máximo de 3 km, solo 4 comunas, <code>max_tokens</code> acotado, 4 iteraciones y tope de gasto en Anthropic.</td></tr>
+  <tr><td>Abuso y costos</td><td>Rate limit por IP y por usuario, radio máximo de 3 km, solo las 28 comunas del alcance, <code>max_tokens</code> acotado, 4 iteraciones y tope de gasto en Anthropic.</td></tr>
   <tr><td>Web</td><td>CSP, HSTS de 2 años con preload, Permissions-Policy, <code>X-Frame-Options: DENY</code>, nosniff y Referrer-Policy. Errores sin stack trace.</td></tr>
 </table>
 
@@ -376,10 +378,10 @@
     <ul>
       <li>corren solo al poner la etiqueta <code>evals</code>;</li>
       <li>usan Supabase local y la copia de OSM, nunca la base de producción;</li>
-      <li>fallan bajo la meta: agente ≥ 10/13, RAG ≥ 8/10.</li>
+      <li>fallan bajo la meta: agente ≥ 12/15, RAG ≥ 8/10.</li>
     </ul>
   </li>
-  <li><b>Evals del agente:</b> 13 casos que cubren intención, tools, parámetros, confirmación de reportes, no escribir sin permiso y 2 inyecciones. Un juez (Haiku) evalúa cada respuesta contra su criterio. En RAG hay 10 preguntas con la respuesta y el documento esperados.</li>
+  <li><b>Evals del agente:</b> 15 casos que cubren intención, tools, parámetros, confirmación de reportes, no escribir sin permiso, 2 inyecciones y el alcance (Maipú dentro, Colina fuera). Un juez (Haiku) evalúa cada respuesta contra su criterio. En RAG hay 10 preguntas con la respuesta y el documento esperados.</li>
   <li><b>Plan B:</b> <code>backend/Dockerfile</code> en 3 etapas, con usuario no root y sin <code>.env</code>. Está documentado para Cloud Run con <code>--min-instances 0</code>.</li>
   <li><b>Checklist de producción:</b> en <code>docs/checklist_produccion.md</code>; 7 de 9 puntos verificados y los otros 2 quedan para Alex.</li>
 </ul>
@@ -399,6 +401,7 @@
   <li><b>Pendientes declarados:</b>
     <ul>
       <li>auth definitiva (Google o enlace mágico) y CAPTCHA invisible;</li>
+      <li>ordenanzas municipales solo de las 4 comunas originales (en las otras 24 rige la ley general);</li>
       <li>Langfuse (trazas) y Sentry (frontend);</li>
       <li>ingesta programada (Vercel Cron) de OSM, CNE (precios de bencina, requiere token) y CEAD;</li>
       <li>teselas del mapa sin conexión;</li>

@@ -36,7 +36,7 @@
 <div class="cabecera">
   <div>
     <h1>RutaAccesible</h1>
-    <div>Estacionamientos reservados, guía local y asistente con voz · Santiago Centro, Providencia, Las Condes y Ñuñoa</div>
+    <div>Estacionamientos reservados, guía local y asistente con voz · Gran Santiago con Metro (28 comunas)</div>
   </div>
   <div class="meta">
     Informe final · Certificado AI Context &amp; Vibe Engineering 2026 (UAI × XeraX)<br>
@@ -46,7 +46,7 @@
 </div>
 
 <h2>1. Problema y propuesta</h2>
-<p>En las cuatro comunas con más autos y visitas de Santiago, los estacionamientos reservados para personas con discapacidad (Ley 20.422; OGUC art. 2.4.2) son escasos y difíciles de encontrar. Quien los necesita, sea la persona con discapacidad o movilidad reducida, su acompañante o un turista, no sabe dónde están ni si estarán libres, y tampoco tiene a mano la información del entorno.</p>
+<p>En el Gran Santiago, los estacionamientos reservados para personas con discapacidad (Ley 20.422; OGUC art. 2.4.2) son escasos y difíciles de encontrar. Quien los necesita, sea la persona con discapacidad o movilidad reducida, su acompañante o un turista, no sabe dónde están ni si estarán libres, y tampoco tiene a mano la información del entorno.</p>
 <p><b>RutaAccesible</b> es una PWA instalable que muestra esos estacionamientos con un <b>estado estimado</b> a partir de reportes de la comunidad y lleva hasta ellos con un toque en Google Maps o Waze. Resuelve el resto del paseo con una guía local y con un <b>asistente con voz</b> que responde con datos verificables y citas.</p>
 
 <h2>2. Funcionalidades</h2>
@@ -54,12 +54,12 @@
 <div>
 <h3>Mapa (pantalla principal)</h3>
 <ul>
-  <li>Mapa MapLibre con teselas de OpenFreeMap; busca desde la ubicación del teléfono o desde una comuna, en radios de 300 m a 3 km.</li>
+  <li>Mapa MapLibre con teselas de OpenFreeMap; busca desde la ubicación del teléfono o desde una de las <b>28 comunas con Metro</b> (antes 4; límites reales de OSM con margen de 300 m), en radios de 300 m a 3 km.</li>
   <li><b>Ubicación en vivo:</b> el punto azul se mueve con el botón «Seguirme»; las distancias exactas se calculan en el teléfono y hay una nueva búsqueda tras 200 m. La ubicación exacta no sale del teléfono.</li>
-  <li><b>618 estacionamientos</b>:
+  <li><b>1.849 estacionamientos</b>:
     <ul>
-      <li><b>15 con cupos reservados registrados</b> en OpenStreetMap;</li>
-      <li><b>603 de uso público</b> (malls, clínicas, edificios) con una "P" propia, presentados como «por norma debería tener al menos N cupos reservados; no verificado». N se calcula con la tabla de la Ley 20.422 / OGUC: 1–20 → 1; … 401–500 → 5; sobre 500 → 1 %.</li>
+      <li><b>55 con cupos reservados registrados</b> en OpenStreetMap;</li>
+      <li><b>1.794 de uso público</b> (malls, clínicas, edificios) con una "P" propia, presentados como «por norma debería tener al menos N cupos reservados; no verificado». N se calcula con la tabla de la Ley 20.422 / OGUC: 1–20 → 1; … 401–500 → 5; sobre 500 → 1 %.</li>
     </ul>
   </li>
   <li>Estado con forma, color y texto (no solo color): libre probable, ocupado reportado, mal uso, posiblemente no existe, sin datos.</li>
@@ -190,7 +190,7 @@
 <p>(1) La PWA envía el mensaje con la ubicación <b>redondeada a 3 decimales</b> (~100 m) y la sesión. (2) Haiku clasifica la intención. (3) Sonnet responde en streaming (SSE) y llama tools en un máximo de 4 iteraciones; los resultados entran como <code>&lt;datos_externos&gt;</code>, que el modelo trata como datos y no como instrucciones. (4) Haiku evalúa la respuesta; si reprueba, se regenera una vez y la UI la reemplaza. (5) La memoria guarda en Redis el texto, las tools usadas y los estacionamientos mostrados. (6) Si se pide un reporte, <code>reportar_estado</code> solo crea una <b>propuesta</b> en Redis con un token de un uso; la escritura ocurre exclusivamente en <code>POST /api/agent/confirm</code>, cuando la persona confirma.</p>
 
 <h3>RAG (consultar_guia y /api/rag/ask)</h3>
-<p>Son 18 fichas en Markdown con fuentes públicas: Ley 20.422, OGUC, multas, credencial RND, ordenanzas de las 4 comunas, guías y lugares. Se dividen en 87 fragmentos con embeddings Voyage <code>voyage-4</code> y se buscan en forma <b>híbrida</b> (vector pgvector + texto completo, fusionados con RRF). Sonnet responde citando el título y la URL de cada fuente.</p>
+<p>Son 18 fichas en Markdown con fuentes públicas: Ley 20.422, OGUC, multas, credencial RND, ordenanzas de Santiago Centro, Providencia, Las Condes y Ñuñoa, guías y lugares. Se dividen en 87 fragmentos con embeddings Voyage <code>voyage-4</code> y se buscan en forma <b>híbrida</b> (vector pgvector + texto completo, fusionados con RRF). Sonnet responde citando el título y la URL de cada fuente.</p>
 
 <h2>4. Integraciones</h2>
 <table>
@@ -234,11 +234,11 @@
 <table>
   <tr><th>Evaluación</th><th>Resultado</th><th>Meta</th></tr>
   <tr><td><code>eval:rag</code> (10 preguntas, CI)</td><td class="ok">10/10</td><td>≥ 8/10</td></tr>
-  <tr><td><code>eval:agente</code> (13 casos, CI)</td><td class="ok">11/13</td><td>≥ 10/13</td></tr>
+  <tr><td><code>eval:agente</code> (15 casos, CI)</td><td class="ok">13/15</td><td>≥ 12/15</td></tr>
   <tr><td>Haiku vs Sonnet (12 casos)</td><td>8 vs <b>11</b></td><td>≥ 9/12</td></tr>
-  <tr><td>Tests (Vitest)</td><td class="ok">275 backend · 99 frontend · 28 de base de datos</td><td>Verdes</td></tr>
+  <tr><td>Tests (Vitest)</td><td class="ok">283 backend · 120 frontend · 28 de base de datos</td><td>Verdes</td></tr>
 </table>
-<p class="nota">Los 13 casos del agente cubren intención, tools, parámetros, confirmación de reportes y 2 inyecciones. Un juez (Haiku) evalúa cada respuesta contra su criterio. Los 2 fallos de la corrida de CI fueron objeciones de redacción del juez.</p>
+<p class="nota">Los 15 casos del agente cubren intención, tools, parámetros, confirmación de reportes, 2 inyecciones y el alcance (Maipú dentro, Colina fuera). Un juez (Haiku) evalúa cada respuesta contra su criterio. Los 2 fallos de la corrida de CI fueron objeciones de redacción del juez.</p>
 </div>
 <div>
 <table>
@@ -248,7 +248,7 @@
   <tr><td>Costo LLM por conversación</td><td>≈ US$0,014</td></tr>
   <tr><td>Ahorro por prompt caching</td><td>−65 % (3 turnos)</td></tr>
   <tr><td>Costo de una corrida de evals</td><td>≈ US$0,30</td></tr>
-  <tr><td>Datos en producción</td><td>618 estacionamientos · 3.024 lugares · 126 estaciones · 87 fragmentos</td></tr>
+  <tr><td>Datos en producción</td><td>1.849 estacionamientos · 6.472 lugares · 126 estaciones · 87 fragmentos</td></tr>
 </table>
 </div>
 </div>
@@ -272,7 +272,8 @@
   <li>Langfuse y Sentry (hoy se usan logs JSON con tokens, latencia y costo);</li>
   <li>ingesta programada de CNE, CEAD y OSM con Cron (bencinas sin precio y avisos como enlaces);</li>
   <li>teselas del mapa sin conexión;</li>
-  <li>búsqueda por dirección (no hay geocodificador).</li>
+  <li>búsqueda por dirección (no hay geocodificador);</li>
+  <li>ordenanzas municipales solo de las 4 comunas originales (en las otras 24 rige la ley general).</li>
 </ul>
 
 </body>
