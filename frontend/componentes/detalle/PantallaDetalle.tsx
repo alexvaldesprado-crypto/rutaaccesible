@@ -61,7 +61,8 @@ const FALLO_DETALLE: Record<FalloDetalle, string> = {
   servidor: "No pudimos cargar el estacionamiento. Inténtalo de nuevo en un momento.",
 };
 const FALLO_REPORTE: Record<FalloReporte, string> = {
-  no_autenticado: "No pudimos crear tu sesión. Inténtalo de nuevo.",
+  no_autenticado:
+    "No pudimos crear tu sesión ni verificar que eres una persona. Inténtalo de nuevo.",
   demasiadas_solicitudes: "Llegaste al máximo de reportes por hora. Gracias por ayudar.",
   conflicto: "Este reporte ya se había enviado.",
   no_encontrado: "Este estacionamiento ya no está en el catálogo.",
