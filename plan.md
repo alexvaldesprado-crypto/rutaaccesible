@@ -142,6 +142,7 @@ Pantalla
 
 ## Fase 4 — Cierre
 
+- [x] Avisos de privacidad (hallazgo de la prueba con usuarios): ubicación antes del permiso, voz antes del primer dictado, línea en el chat y página `/privacidad`. *PR f4-privacidad (21-dic-2026).*
 - [ ] Langfuse (trazas del agente) y Sentry (frontend).
 - [x] Checklist de producción de `spec.md` §13. *`docs/checklist_produccion.md` (20-dic-2026): 7 de 9 puntos verificados contra producción; faltan el tope de gasto en Anthropic y la instalación en iPhone (los confirma Alex). Se repite el día de la entrega.*
 - [ ] README: URLs, cómo correr, qué hizo el agente y qué revisó Alex, pendientes (días 8 y 9 del curso), plan B en Cloud Run.

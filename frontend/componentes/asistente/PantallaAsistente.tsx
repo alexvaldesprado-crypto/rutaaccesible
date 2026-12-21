@@ -25,6 +25,13 @@ import { obtenerToken } from "@/lib/sesion";
 import { dentroDelAlcance } from "@/lib/alcance";
 import { obtenerUbicacion, seguirUbicacion, type Seguir, type Ubicacion } from "@/lib/ubicacion";
 import { useSeguimiento } from "@/lib/useSeguimiento";
+import {
+  avisoLocal,
+  avisoVisto,
+  TEXTO_AVISO_CHAT,
+  TEXTO_AVISO_VOZ,
+  type Aviso,
+} from "@/lib/avisos";
 import { constructorDictado, dictar, hayLectura, leerEnVoz, type FalloDictado } from "@/lib/voz";
 
 export interface DependenciasAsistente {
@@ -38,6 +45,9 @@ export interface DependenciasAsistente {
   dictado: () => ReturnType<typeof constructorDictado>;
   lectura: () => boolean;
   leer: (texto: string, alTerminar: () => void) => () => void;
+  /** Avisos de privacidad (una vez); sin ellos (dobles de prueba) se dan por vistos. */
+  avisoUbicacion?: Aviso;
+  avisoVoz?: Aviso;
 }
 
 const REALES: DependenciasAsistente = {
@@ -50,6 +60,8 @@ const REALES: DependenciasAsistente = {
   dictado: () => constructorDictado(),
   lectura: () => hayLectura(),
   leer: (t, fin) => leerEnVoz(t, fin),
+  avisoUbicacion: avisoLocal("ubicacion"),
+  avisoVoz: avisoLocal("voz"),
 };
 
 export const SUGERENCIAS = [
@@ -111,6 +123,8 @@ export function PantallaAsistente({ deps = REALES }: { deps?: DependenciasAsiste
   const [ubicacion, setUbicacion] = useState<{ lat: number; lng: number } | null>(null);
   const [dictando, setDictando] = useState(false);
   const [avisoDictado, setAvisoDictado] = useState("");
+  const [avisoVozAbierto, setAvisoVozAbierto] = useState(false);
+  const [ubicando, setUbicando] = useState(false);
   const [leyendo, setLeyendo] = useState<number | null>(null);
   // Soporte de voz del navegador: false en el servidor, real en el cliente (sin desajuste al hidratar).
   const soporte = {
@@ -134,12 +148,14 @@ export function PantallaAsistente({ deps = REALES }: { deps?: DependenciasAsiste
   const final = useRef<HTMLDivElement>(null);
 
   // Ubicación aproximada una vez, sin bloquear: sin ella el asistente pregunta la comuna.
+  // Si la persona aún no vio el aviso de ubicación, no se pide: lo hace con el botón.
   useEffect(() => {
     sesion.current = deps.sesionId();
     let vivo = true;
-    void deps.ubicar().then((u) => {
-      if (vivo && u.ok) setUbicacion({ lat: u.lat, lng: u.lng });
-    });
+    if ((deps.avisoUbicacion ?? avisoVisto).visto())
+      void deps.ubicar().then((u) => {
+        if (vivo && u.ok) setUbicacion({ lat: u.lat, lng: u.lng });
+      });
     return () => {
       vivo = false;
       abortar.current?.abort();
@@ -272,11 +288,39 @@ export function PantallaAsistente({ deps = REALES }: { deps?: DependenciasAsiste
     );
   };
 
+  const usarMiUbicacion = async () => {
+    (deps.avisoUbicacion ?? avisoVisto).marcar();
+    setUbicando(true);
+    const u = await deps.ubicar();
+    setUbicando(false);
+    if (u.ok) setUbicacion({ lat: u.lat, lng: u.lng });
+    else setAnuncio("No pudimos usar tu ubicación. Dinos la comuna o un lugar de referencia.");
+  };
+
   const alternarDictado = () => {
     if (dictando) {
       detenerDictado.current?.();
       return;
     }
+    // Primer dictado: se avisa antes que el audio puede ir al proveedor del navegador.
+    if (!(deps.avisoVoz ?? avisoVisto).visto()) {
+      setAvisoVozAbierto(true);
+      return;
+    }
+    empezarDictado();
+  };
+
+  const responderAvisoVoz = (dictar: boolean) => {
+    setAvisoVozAbierto(false);
+    if (!dictar) {
+      entrada.current?.focus();
+      return;
+    }
+    (deps.avisoVoz ?? avisoVisto).marcar();
+    empezarDictado();
+  };
+
+  const empezarDictado = () => {
     const Constructor = deps.dictado();
     if (!Constructor) return;
     setAvisoDictado("");
@@ -512,11 +556,56 @@ export function PantallaAsistente({ deps = REALES }: { deps?: DependenciasAsiste
             Escuchando… habla con calma. Terminamos tras 4 segundos de silencio, o toca Detener.
           </p>
         )}
+        {avisoVozAbierto && (
+          <section
+            aria-labelledby="titulo-aviso-voz"
+            className="flex flex-col gap-2 rounded-md border-2 border-primario p-3"
+          >
+            <h2 id="titulo-aviso-voz" className="font-semibold">
+              Antes de dictar
+            </h2>
+            <p className="text-sm">{TEXTO_AVISO_VOZ}</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => responderAvisoVoz(true)}
+                className="min-h-toque rounded-md bg-primario px-4 font-semibold text-primario-texto"
+              >
+                Entendido, dictar
+              </button>
+              <button
+                type="button"
+                onClick={() => responderAvisoVoz(false)}
+                className="min-h-toque rounded-md border border-primario px-4 font-semibold text-primario"
+              >
+                Prefiero escribir
+              </button>
+            </div>
+          </section>
+        )}
         {avisoDictado && <p className="text-sm text-error">{avisoDictado}</p>}
         <p className="text-sm text-texto-suave">
           {ubicacion
             ? "Usamos tu ubicación aproximada (unos 100 m) para responder."
             : "Sin tu ubicación, dinos la comuna o un lugar de referencia."}
+        </p>
+        {!ubicacion && (
+          <button
+            type="button"
+            onClick={() => void usarMiUbicacion()}
+            disabled={ubicando}
+            aria-busy={ubicando}
+            className="min-h-toque self-start rounded-md border border-primario px-3 text-sm font-semibold text-primario disabled:opacity-60"
+          >
+            {ubicando ? "Buscando tu ubicación…" : "Usar mi ubicación"}
+          </button>
+        )}
+        <p className="text-sm text-texto-suave">
+          {TEXTO_AVISO_CHAT}{" "}
+          <Link href="/privacidad" className="text-primario underline">
+            Privacidad
+          </Link>
         </p>
       </form>
     </main>

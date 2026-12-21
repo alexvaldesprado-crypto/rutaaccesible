@@ -359,6 +359,7 @@
   <tr><td>Inyección de prompts</td><td>Datos externos dentro de <code>&lt;datos_externos&gt;</code>, con una regla del system prompt que los declara información y no órdenes. El evaluador busca inyecciones y hay 2 casos en las evals.</td></tr>
   <tr><td>Acciones no autorizadas del agente</td><td>Escritura diferida con token de un uso (5 min) y confirmación humana en la UI. La autorización está en el código, no en el modelo.</td></tr>
   <tr><td>Privacidad de la ubicación</td><td>La exacta solo vive en el teléfono. Al LLM, a los logs y a las URLs llega con 3 decimales (~100 m). No hay datos personales en URLs y los datos de prueba son sintéticos.</td></tr>
+  <tr><td>Avisos y transparencia</td><td>Antes del permiso de ubicación y del primer dictado se explica qué dato se usa y para qué (una sola vez, guardado en el teléfono). El chat indica que lo procesa Anthropic y se guarda 24 h. La página <code>/privacidad</code> resume datos, proveedores, plazos y contacto.</td></tr>
   <tr><td>Abuso y costos</td><td>CAPTCHA invisible (Turnstile) antes de la sesión anónima: sin token Supabase responde 400 (verificado en producción). Rate limit por IP y por usuario, radio máximo de 3 km, solo las 28 comunas del alcance, <code>max_tokens</code> acotado, 4 iteraciones y tope de gasto en Anthropic.</td></tr>
   <tr><td>Web</td><td>CSP, HSTS de 2 años con preload, Permissions-Policy, <code>X-Frame-Options: DENY</code>, nosniff y Referrer-Policy. Errores sin stack trace.</td></tr>
 </table>

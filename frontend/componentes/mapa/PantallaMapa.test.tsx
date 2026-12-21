@@ -155,6 +155,34 @@ describe("PantallaMapa", () => {
     );
   });
 
+  it("primera visita: explica el uso de la ubicación y la pide solo al tocar el botón", async () => {
+    const d = deps({});
+    const aviso = { visto: vi.fn(() => false), marcar: vi.fn() };
+    render(<PantallaMapa deps={{ ...d, avisoUbicacion: aviso }} />);
+    expect(await screen.findByText("Busquemos estacionamientos cerca de ti")).toBeTruthy();
+    expect(screen.getByText(/exacta se queda en tu teléfono/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Más sobre privacidad" }).getAttribute("href")).toBe(
+      "/privacidad",
+    );
+    expect(d.ubicar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Usar mi ubicación" }));
+    await screen.findByText("1 estacionamiento a menos de 500 m.");
+    expect(aviso.marcar).toHaveBeenCalledOnce();
+    expect(d.ubicar).toHaveBeenCalledOnce();
+  });
+
+  it("primera visita: elegir una comuna funciona sin pedir la ubicación", async () => {
+    const d = deps({});
+    const aviso = { visto: () => false, marcar: vi.fn() };
+    render(<PantallaMapa deps={{ ...d, avisoUbicacion: aviso }} />);
+    fireEvent.change(await screen.findByRole("combobox", { name: /elige una comuna/i }), {
+      target: { value: "providencia" },
+    });
+    await screen.findByText("1 estacionamiento a menos de 500 m.");
+    expect(d.ubicar).not.toHaveBeenCalled();
+    expect(aviso.marcar).not.toHaveBeenCalled();
+  });
+
   it("sin GPS pide una comuna y busca desde su lugar conocido", async () => {
     const d = deps({ ubicacion: { ok: false, motivo: "denegada" } });
     render(<PantallaMapa deps={d} />);

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Navegacion } from "@/componentes/Navegacion";
 import { AvisoVersion } from "@/componentes/AvisoVersion";
 import { RegistrarServiceWorker } from "@/componentes/RegistrarServiceWorker";
@@ -32,6 +33,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         <Navegacion />
         {children}
+        <footer className="mx-auto max-w-2xl px-4 pb-6 text-sm">
+          <Link
+            href="/privacidad"
+            className="inline-flex min-h-toque items-center text-primario underline"
+          >
+            Privacidad y uso de datos
+          </Link>
+        </footer>
         <RegistrarServiceWorker />
         <AvisoVersion />
       </body>

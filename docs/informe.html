@@ -210,7 +210,7 @@
   <li><b>Secretos:</b> solo como variables de entorno (Vercel y GitHub Secrets); <code>.env.example</code> vacío; gitleaks en cada PR y en todo el historial.</li>
   <li><b>Autorización en el código:</b> RLS en todas las tablas. Verificado en producción con la clave pública: escrituras anónimas → 401 y reportes invisibles para anónimos. El JWT se valida contra el JWKS de Supabase.</li>
   <li><b>Escritura con confirmación humana</b> (token de un uso, 5 min). Contenido externo marcado como dato; 2 casos de inyección en las evals.</li>
-  <li><b>Privacidad:</b> la ubicación exacta no sale del teléfono; al LLM, a los logs y a las URLs llega redondeada a ~100 m. Sin datos personales en URLs; datos de prueba sintéticos.</li>
+  <li><b>Privacidad:</b> la ubicación exacta no sale del teléfono; al LLM, a los logs y a las URLs llega redondeada a ~100 m. Avisos una sola vez antes del permiso de ubicación y del primer dictado, una línea en el chat (Anthropic, 24 h) y la página <code>/privacidad</code> (Ley 19.628; principios de la Ley 21.719). Sin datos personales en URLs; datos de prueba sintéticos.</li>
   <li><b>Web:</b> CSP, HSTS (2 años, preload), Permissions-Policy, nosniff, <code>X-Frame-Options: DENY</code>. <b>CAPTCHA invisible</b> (Cloudflare Turnstile, sin puzzles de imágenes) antes de crear la sesión: sin token, Supabase responde 400. Límites: 20 req/min por IP, 10 reportes/h por usuario, radio ≤ 3 km, solo las 28 comunas.</li>
 </ul>
 
@@ -219,7 +219,7 @@
   <tr><th style="width:15%">Sesión</th><th>Decisión</th><th style="width:34%">Por qué</th></tr>
   <tr><td>1 · Brief y prompts</td><td>Sonnet 5.5 para responder; Haiku 5.5 para router y evaluador. Prompts versionados en <code>prompts/</code>, nunca en el código.</td><td>Medido: Haiku 8/12 vs Sonnet 11/12; Haiku es ~8× más barato, pero queda bajo la meta.</td></tr>
   <tr><td>2 · RAG</td><td>Búsqueda híbrida (vector + texto con RRF) en vez de solo vectorial.</td><td>Las preguntas normativas usan términos exactos ("UTM", "RND"); el RAG llegó a 10/10.</td></tr>
-  <tr><td>3 · Identidad y voz</td><td>Voz con la Web Speech API del navegador, sin un servicio pagado de voz.</td><td>Costo cero y sin enviar audio a terceros; Firefox oculta el dictado.</td></tr>
+  <tr><td>3 · Identidad y voz</td><td>Voz con la Web Speech API del navegador, sin un servicio pagado de voz.</td><td>Costo cero y sin servidor de voz propio; el navegador puede enviar el audio a su proveedor (Google o Apple), y la app lo avisa antes del primer dictado. Firefox oculta el dictado.</td></tr>
   <tr><td>4 · Agente</td><td><code>reportar_estado</code> solo propone; escribe <code>/api/agent/confirm</code> tras la confirmación del usuario.</td><td>La autorización no puede depender del LLM; resiste inyecciones.</td></tr>
   <tr><td>5 · Vibe y usuarios</td><td>"Estacionamiento" para el lugar reservado y "plaza" solo para espacios públicos; estado con forma + texto, no solo color.</td><td>Hallazgo propio en la fase 1 y requisito WCAG 2.2 AA.</td></tr>
   <tr><td>6 · CI/CD</td><td>Vercel en vez de Cloud Run, con <code>Dockerfile</code> reproducible construido en CI como plan B; evals en CI solo con la etiqueta <code>evals</code>.</td><td>Despliegue sin servidores que administrar; las evals cuestan ~US$0,25 y no deben correr en cada push.</td></tr>
