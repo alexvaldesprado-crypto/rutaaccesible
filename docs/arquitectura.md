@@ -264,7 +264,7 @@ En cada capa se eligió la opción con menos piezas que cumple los requisitos de
 
 - **Decisión:** dictado con `SpeechRecognition` (es-CL) y lectura en voz alta con `speechSynthesis`, ambos en el navegador.
 - **Por qué:** cumple la modalidad extra sin costo ni servidor y es útil para el usuario objetivo, que puede ir manejando o tener dificultades motoras.
-- **Trade-off:** el dictado depende del navegador (Chrome y Safari); en los demás se oculta el micrófono y queda la lectura en voz alta.
+- **Trade-off:** el dictado depende del navegador (Chrome y Safari); en los demás se oculta el micrófono y queda la lectura en voz alta. Por defecto el navegador puede enviar el audio a su proveedor (Google o Apple): la app lo avisa antes del primer dictado y lo explica en `/privacidad`. No se fuerza `processLocally` porque exige descargar un modelo y no lo soportan todos los navegadores.
 
 ### ADR-10: disponibilidad de estacionamientos
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -41,6 +42,7 @@ import {
   type Seguir,
   type Ubicacion,
 } from "@/lib/ubicacion";
+import { avisoLocal, avisoVisto, TEXTO_AVISO_UBICACION, type Aviso } from "@/lib/avisos";
 import { useSeguimiento } from "@/lib/useSeguimiento";
 import { EsqueletoLista, ListaPlazas } from "./ListaPlazas";
 import { Mapa } from "./Mapa";
@@ -71,6 +73,8 @@ export interface DependenciasMapa {
   metro?: () => Promise<ResultadoMetro>;
   /** Ubicación en vivo (watchPosition); opcional: sin ella, la ubicación se pide una vez. */
   seguir?: Seguir;
+  /** Aviso previo al permiso de ubicación; sin él (dobles de prueba) se da por visto. */
+  avisoUbicacion?: Aviso;
 }
 
 const REALES: DependenciasMapa = {
@@ -80,11 +84,14 @@ const REALES: DependenciasMapa = {
   leer: leerUltimo,
   metro: cargarMetro,
   seguir: seguirUbicacion,
+  avisoUbicacion: avisoLocal("ubicacion"),
 };
 
-type MotivoSinGps = Exclude<Ubicacion, { ok: true }>["motivo"];
+/** «aviso»: aún no se explica para qué se usa la ubicación; el permiso se pide al tocar el botón. */
+type MotivoSinGps = Exclude<Ubicacion, { ok: true }>["motivo"] | "aviso";
 
 const MOTIVO_SIN_GPS: Record<MotivoSinGps, string> = {
+  aviso: "Busquemos estacionamientos cerca de ti",
   denegada: "No tenemos permiso para usar tu ubicación.",
   no_disponible: "No pudimos obtener tu ubicación.",
   fuera_de_alcance: "Estás fuera de las comunas que cubrimos por ahora.",
@@ -92,6 +99,7 @@ const MOTIVO_SIN_GPS: Record<MotivoSinGps, string> = {
 
 /** Qué puede hacer la persona según por qué no hubo ubicación. */
 const AYUDA_SIN_GPS: Record<MotivoSinGps, string> = {
+  aviso: TEXTO_AVISO_UBICACION,
   denegada:
     "Para permitirla en Chrome, toca el ícono junto a la dirección, luego Permisos → Ubicación → Permitir. En iPhone: Ajustes → Privacidad → Localización. Después toca «Usar mi ubicación».",
   no_disponible:
@@ -173,9 +181,15 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
 
   useEffect(() => {
     let vigente = true;
-    void deps.ubicar().then((u) => {
+    // Primera visita: se explica el uso de la ubicación antes de que el navegador pida el permiso.
+    const pedido: Promise<Ubicacion | null> = (deps.avisoUbicacion ?? avisoVisto).visto()
+      ? deps.ubicar()
+      : Promise.resolve(null);
+    void pedido.then((u) => {
       if (!vigente) return;
-      if (u.ok) {
+      if (u === null) {
+        setFase({ tipo: "sin_gps", motivo: "aviso" });
+      } else if (u.ok) {
         const o: Origen = { tipo: "usuario", punto: { lat: u.lat, lng: u.lng } };
         setUsuario(o.punto);
         setOrigen(o);
@@ -209,6 +223,7 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
 
   /** Vuelve a pedir la ubicación (p. ej., tras dar el permiso) y busca desde ella. */
   const usarMiUbicacion = async () => {
+    (deps.avisoUbicacion ?? avisoVisto).marcar();
     setUbicando(true);
     setSinUbicacion(null);
     const u = await deps.ubicar();
@@ -299,7 +314,17 @@ export function PantallaMapa({ deps = REALES }: { deps?: DependenciasMapa }) {
           <h2 id="titulo-sin-gps" className="text-lg font-semibold">
             {MOTIVO_SIN_GPS[fase.motivo]}
           </h2>
-          <p className="mt-1">{AYUDA_SIN_GPS[fase.motivo]}</p>
+          <p className="mt-1">
+            {AYUDA_SIN_GPS[fase.motivo]}
+            {fase.motivo === "aviso" && (
+              <>
+                {" "}
+                <Link href="/privacidad" className="text-primario underline">
+                  Más sobre privacidad
+                </Link>
+              </>
+            )}
+          </p>
           <div className="mt-3">{botonUbicacion}</div>
           <label className="mt-3 flex flex-col gap-1">
             <span>O elige una comuna para buscar estacionamientos:</span>

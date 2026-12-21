@@ -35,6 +35,7 @@ import {
   type Seguir,
   type Ubicacion,
 } from "@/lib/ubicacion";
+import { avisoLocal, avisoVisto, TEXTO_AVISO_UBICACION, type Aviso } from "@/lib/avisos";
 import { useSeguimiento } from "@/lib/useSeguimiento";
 
 export interface DependenciasGuia {
@@ -44,6 +45,8 @@ export interface DependenciasGuia {
   trafico: (origen: Punto, destino: Punto) => Promise<Resultado<Trafico>>;
   /** Ubicación en vivo; opcional: sin ella, «Mi ubicación» se pide una vez. */
   seguir?: Seguir;
+  /** Aviso de ubicación: tocar «Usar mi ubicación» aquí cuenta como verlo. */
+  avisoUbicacion?: Aviso;
 }
 
 const REALES: DependenciasGuia = {
@@ -52,6 +55,7 @@ const REALES: DependenciasGuia = {
   bencineras: (p) => pedirBencineras(p),
   trafico: (o, d) => pedirTrafico(o, d),
   seguir: seguirUbicacion,
+  avisoUbicacion: avisoLocal("ubicacion"),
 };
 
 const PESTANAS = [
@@ -124,6 +128,7 @@ export function PantallaGuia({ deps = REALES }: { deps?: DependenciasGuia }) {
   });
 
   async function usarMiUbicacion() {
+    (deps.avisoUbicacion ?? avisoVisto).marcar();
     setUbicando(true);
     setAvisoUbicacion(null);
     const u = await deps.ubicar();
@@ -195,6 +200,9 @@ export function PantallaGuia({ deps = REALES }: { deps?: DependenciasGuia }) {
             >
               {ubicando ? "Buscando tu ubicación…" : "Usar mi ubicación"}
             </button>
+          )}
+          {origen.tipo !== "usuario" && (
+            <p className="text-sm text-texto-suave">{TEXTO_AVISO_UBICACION}</p>
           )}
           {avisoUbicacion && (
             <p role="status" className="text-texto-suave">

@@ -74,7 +74,7 @@ Un hallazgo es un problema observado (no una opinión suelta) que afectó a una 
 
 | # | Hallazgo | Quiénes (P1–P3) | Tarea | Prioridad | Corrección | PR | En producción |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| H1 | | | | | | | |
+| H1 | Faltaba el consentimiento para usar el GPS y la voz: el permiso de ubicación se pedía al abrir sin explicar para qué, y no se avisaba que el dictado puede enviar el audio al proveedor del navegador ni que el chat lo procesa Anthropic | Comentario de quienes probaron la app | General (mapa y asistente) | Media | Avisos una sola vez antes de la ubicación y del primer dictado, línea en el chat y página `/privacidad` | #64 | Sí (21-dic-2026) |
 | H2 | | | | | | | |
 | H3 | | | | | | | |
 | H4 | | | | | | | |

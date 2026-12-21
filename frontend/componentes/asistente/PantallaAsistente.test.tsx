@@ -220,6 +220,57 @@ describe("PantallaAsistente", () => {
     );
   });
 
+  it("primer dictado: avisa del proveedor de voz; «Prefiero escribir» no dicta", async () => {
+    const start = vi.fn();
+    class Reconocedor {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      onresult = null;
+      onerror = null;
+      onend = null;
+      start = start;
+      stop() {}
+    }
+    const avisoVoz = { visto: vi.fn(() => false), marcar: vi.fn() };
+    render(
+      <PantallaAsistente deps={deps([], { dictado: () => Reconocedor as never, avisoVoz })} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Dictar pregunta" }));
+    expect(screen.getByText(/puede enviar el audio a su proveedor/)).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Prefiero escribir" }));
+    expect(screen.queryByText(/puede enviar el audio/)).toBeNull();
+    expect(document.activeElement).toBe(screen.getByLabelText("Tu pregunta"));
+    expect(avisoVoz.marcar).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Dictar pregunta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Entendido, dictar" }));
+    expect(avisoVoz.marcar).toHaveBeenCalledOnce();
+    expect(start).toHaveBeenCalledOnce();
+    expect(screen.getByText(/Escuchando… habla con calma/)).toBeTruthy();
+  });
+
+  it("sin el aviso de ubicación visto no la pide al abrir; el botón la pide y lo marca", async () => {
+    const avisoUbicacion = { visto: () => false, marcar: vi.fn() };
+    const d = deps([], { avisoUbicacion });
+    render(<PantallaAsistente deps={d} />);
+    expect(screen.getByText(/Sin tu ubicación/)).toBeTruthy();
+    expect(d.ubicar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Usar mi ubicación" }));
+    await screen.findByText(/ubicación aproximada \(unos 100 m\)/);
+    expect(avisoUbicacion.marcar).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Usar mi ubicación" })).toBeNull();
+  });
+
+  it("informa quién procesa los mensajes y enlaza a Privacidad", () => {
+    render(<PantallaAsistente deps={deps([])} />);
+    expect(screen.getByText(/IA externa \(Anthropic\) y se guardan 24 horas/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Privacidad" }).getAttribute("href")).toBe(
+      "/privacidad",
+    );
+  });
+
   it("Escuchar lee la respuesta y se puede detener", async () => {
     const detener = vi.fn();
     const d = deps([{ tipo: "token", texto: "Hay dos." }, fin()], { leer: vi.fn(() => detener) });
