@@ -8,6 +8,8 @@
  * plugins, marcos y envíos de formularios a terceros.
  */
 const MAPA_BASE = "https://tiles.openfreemap.org";
+// Cloudflare Turnstile (CAPTCHA invisible): su script y su marco. Solo si hay site key.
+const TURNSTILE = "https://challenges.cloudflare.com";
 
 function origen(url: string | undefined): string | null {
   if (!url) return null;
@@ -21,15 +23,22 @@ function origen(url: string | undefined): string | null {
 export function politicaContenido({
   supabaseUrl,
   desarrollo,
+  captcha = false,
 }: {
   supabaseUrl: string | undefined;
   desarrollo: boolean;
+  captcha?: boolean;
 }): string {
   const supabase = origen(supabaseUrl);
   const directivas: Record<string, string[]> = {
     "default-src": ["'self'"],
     // En desarrollo, React necesita eval para recargar en caliente.
-    "script-src": ["'self'", "'unsafe-inline'", ...(desarrollo ? ["'unsafe-eval'"] : [])],
+    "script-src": [
+      "'self'",
+      "'unsafe-inline'",
+      ...(desarrollo ? ["'unsafe-eval'"] : []),
+      ...(captcha ? [TURNSTILE] : []),
+    ],
     // MapLibre y los colores de las líneas de Metro usan estilos en línea.
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", MAPA_BASE],
@@ -40,6 +49,7 @@ export function politicaContenido({
       ...(supabase ? [supabase] : []),
       ...(desarrollo ? ["ws:"] : []),
     ],
+    ...(captcha ? { "frame-src": [TURNSTILE] } : {}),
     "worker-src": ["'self'", "blob:"],
     "manifest-src": ["'self'"],
     "object-src": ["'none'"],
@@ -55,6 +65,7 @@ export function politicaContenido({
 export function cabecerasSeguridad(opciones: {
   supabaseUrl: string | undefined;
   desarrollo: boolean;
+  captcha?: boolean;
 }): { key: string; value: string }[] {
   return [
     { key: "Content-Security-Policy", value: politicaContenido(opciones) },

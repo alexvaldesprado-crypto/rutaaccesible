@@ -73,7 +73,7 @@ El navegador habla con Supabase solo para Auth. Todo lo demás pasa por el backe
 
 | Componente | MVP (fases 0–2) | Versión final (fases 3–4) |
 |---|---|---|
-| Autenticación | `signInAnonymously()` de Supabase (JWT con `is_anonymous: true`, rol `authenticated`) | Google o enlace mágico + CAPTCHA invisible; convertir el usuario anónimo en permanente |
+| Autenticación | `signInAnonymously()` de Supabase (JWT con `is_anonymous: true`, rol `authenticated`) | Google o enlace mágico + CAPTCHA invisible (Cloudflare Turnstile, ya activo sobre la sesión anónima); convertir el usuario anónimo en permanente |
 | Mapa base | Estilo OpenFreeMap `https://tiles.openfreemap.org/styles/liberty` | PMTiles propios solo si se necesita offline completo |
 | Ingesta | `npm run seed:osm` manual | Vercel Cron → `/api/cron/ingesta/*` |
 | Bencinas y avisos | No | Pestañas de la Guía local |
@@ -300,6 +300,7 @@ MODELO_EVALUADOR=claude-haiku-5-5
 # frontend
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=   # pública; la secreta de Turnstile solo en el panel de Supabase
 BACKEND_URL=
 NEXT_PUBLIC_SENTRY_DSN=
 ```

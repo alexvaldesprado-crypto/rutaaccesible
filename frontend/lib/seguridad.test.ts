@@ -23,6 +23,19 @@ describe("cabeceras de seguridad", () => {
     expect(prod).toContain("upgrade-insecure-requests");
   });
 
+  it("con CAPTCHA permite solo el script y el marco de Turnstile", () => {
+    const sin = politicaContenido({ supabaseUrl: undefined, desarrollo: false });
+    expect(directiva(sin, "frame-src")).toEqual([]);
+    const con = politicaContenido({ supabaseUrl: undefined, desarrollo: false, captcha: true });
+    expect(directiva(con, "script-src")).toEqual([
+      "'self'",
+      "'unsafe-inline'",
+      "https://challenges.cloudflare.com",
+    ]);
+    expect(directiva(con, "frame-src")).toEqual(["https://challenges.cloudflare.com"]);
+    expect(directiva(con, "connect-src")).not.toContain("https://challenges.cloudflare.com");
+  });
+
   it("en desarrollo permite eval y websockets de recarga; sin URL de Supabase no la inventa", () => {
     const dev = politicaContenido({ supabaseUrl: undefined, desarrollo: true });
     expect(directiva(dev, "script-src")).toContain("'unsafe-eval'");

@@ -130,7 +130,8 @@ Pantalla
 - [x] Identidad: `assets/` (logo, paleta, 3 imágenes IA), `docs/identidad.md`; íconos definitivos de la PWA. *PR f3-identidad; imágenes generadas por Alex con Gemini (origen en `docs/identidad.md`).*
 - [x] `docs/vibe.md` y design tokens aplicados; estados vacío, cargando y error revisados en las 4 pantallas. *PR f3-identidad.*
 - [ ] Prueba con 3 personas → `docs/prueba_usuarios.md` con 5 hallazgos y un PR por cada corrección.
-- [ ] Auth definitiva (Google o enlace mágico), conversión del usuario anónimo y CAPTCHA invisible.
+- [ ] Auth definitiva (Google o enlace mágico) y conversión del usuario anónimo.
+- [ ] CAPTCHA invisible (Cloudflare Turnstile) antes de la sesión anónima; Supabase valida el token (PR `f4-captcha`).
 - [x] `backend/Dockerfile` (Node 26 + `@hono/node-server`) construido en CI; README con el plan B en Cloud Run. *PR f3-dockerfile: imagen multi-etapa, usuario `node`, healthcheck; CI la construye y hace prueba de humo. Probada en local contra Supabase; no desplegada en Cloud Run.*
 - [x] Evals y tests de RLS en CI, bloqueando el merge. *PR f3-evals-ci: job **Base de datos (RLS y RPC)** en cada PR (Supabase local en el runner, `test:db`); workflow **Evals** solo con la etiqueta `evals` (decisión de Alex del 20-dic-2026, ~US$0,25 por corrida), con Supabase local y la copia de OSM de `eval/datos/`; falla bajo la meta.*
 - [x] Headers de seguridad (CSP, HSTS, Permissions-Policy) y Service Worker completo. *PR f3-seguridad: cabeceras en la web (`lib/seguridad.ts`) y en la API (`secureHeaders`); `sw.js` v2 con páginas, estáticos e imágenes. Probado en Chrome: 0 violaciones de CSP con el mapa cargado y páginas sin red. Sin teselas del mapa sin conexión.*

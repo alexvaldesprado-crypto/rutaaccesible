@@ -24,6 +24,7 @@ const config: NextConfig = {
         headers: cabecerasSeguridad({
           supabaseUrl: process.env["NEXT_PUBLIC_SUPABASE_URL"],
           desarrollo: process.env.NODE_ENV !== "production",
+          captcha: Boolean(process.env["NEXT_PUBLIC_TURNSTILE_SITE_KEY"]),
         }),
       },
       {
