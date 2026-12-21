@@ -18,6 +18,17 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 
 `/api/health` responde `{status, version, checks:{db, redis, llm}}`: HTTP 200 si la base está disponible y 503 si no. `status` es `"ok"` solo cuando los tres checks están ok; si no, `"degradado"`.
 
+## Entrega
+
+| Documento                     | Ubicación                                                                               |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| Informe (4 páginas)           | [`informe.pdf`](informe.pdf)                                                            |
+| Documento técnico (9 páginas) | [`docs/documento_tecnico.pdf`](docs/documento_tecnico.pdf)                              |
+| Video (≤ 3 min)               | _Enlace pendiente: se agrega al grabarlo._                                              |
+| Arquitectura y ADRs           | [`docs/arquitectura.md`](docs/arquitectura.md) y [`spec.md`](spec.md) (ADR-12 y ADR-13) |
+| Prueba con usuarios           | [`docs/prueba_usuarios.md`](docs/prueba_usuarios.md)                                    |
+| Checklist de producción       | [`docs/checklist_produccion.md`](docs/checklist_produccion.md)                          |
+
 ## Estado
 
 **Fase 0 (Fundaciones) cerrada el 18-dic-2026.**
@@ -36,13 +47,21 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 - **Tests y evals en CI:** tests de RLS en cada PR; evals con la etiqueta `evals` (en CI: RAG 10/10 y agente 13/15).
 - **Checklist de producción:** [`docs/checklist_produccion.md`](docs/checklist_produccion.md).
 
-| Fase                     | Resultado                              | Estado                                    |
-| ------------------------ | -------------------------------------- | ----------------------------------------- |
-| 0 Fundaciones            | App vacía en producción                | ✅                                        |
-| 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅                                        |
-| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | ✅                                        |
-| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | En curso (falta la prueba con 3 personas) |
-| 4 Cierre                 | Entrega                                | Pendiente                                 |
+**Fase 4 (Cierre), 20 y 21-dic-2026:**
+
+- **Ubicación en vivo** con punto azul y «Seguirme»; botón «Usar mi ubicación» para reintentar.
+- **Aviso de versión nueva** para que la PWA instalada no quede en una versión antigua.
+- **Alcance:** de 4 a 28 comunas del Gran Santiago con Metro (ADR-13).
+- **CAPTCHA invisible** (Cloudflare Turnstile) antes de la sesión anónima, activo en producción.
+- **Informe** y **documento técnico** en PDF.
+
+| Fase                     | Resultado                              | Estado                                  |
+| ------------------------ | -------------------------------------- | --------------------------------------- |
+| 0 Fundaciones            | App vacía en producción                | ✅                                      |
+| 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅                                      |
+| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | ✅                                      |
+| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | ✅ salvo la prueba con 3 personas       |
+| 4 Cierre                 | Entrega                                | En curso (video y checklist del día 25) |
 
 ## API
 
@@ -57,7 +76,7 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 | GET    | `/api/trafico?origen&destino`                         | `origen` y `destino` como «lat,lng»: tiempo sin tráfico (OSRM o estimación local) y enlace a Waze. 20 req/min por IP                                                                                                                                                                                                                                                                                                         |
 | POST   | `/api/reportes`                                       | `Authorization: Bearer <JWT de Supabase>`; cuerpo `{estacionamiento_id, estado, idempotency_key}`. 201 creado, 200 reintento con la misma clave. 10/hora por usuario                                                                                                                                                                                                                                                         |
 | POST   | `/api/rag/ask`                                        | Cuerpo `{pregunta}` (3–500 caracteres) → `{respuesta, citas:[{slug, titulo, fuente_url, fragmento}]}`. Búsqueda híbrida en las 18 fichas + respuesta de Sonnet con citas; si Voyage falla, solo texto. 20 req/min por IP                                                                                                                                                                                                     |
-| POST   | `/api/chat`                                           | Cuerpo `{sesion_id (uuid), mensaje (1–1.000), ubicacion?}`; JWT opcional (sin él no se pueden proponer reportes). Respuesta SSE: `token`, `tool`, `confirmacion`, `evaluacion` (veredicto del evaluador Haiku), `reemplazo` (respuesta regenerada o segura que sustituye a la transmitida), `fin` (con `citas` de la guía), `error`. Router Haiku + Sonnet con 5 tools (máx. 4 iteraciones). 10 msg/min y 100/día por sesión |
+| POST   | `/api/chat`                                           | Cuerpo `{sesion_id (uuid), mensaje (1–1.000), ubicacion?}`; JWT opcional (sin él no se pueden proponer reportes). Respuesta SSE: `token`, `tool`, `confirmacion`, `evaluacion` (veredicto del evaluador Haiku), `reemplazo` (respuesta regenerada o segura que sustituye a la transmitida), `fin` (con `citas` de la guía), `error`. Router Haiku + Sonnet con 6 tools (máx. 4 iteraciones). 10 msg/min y 100/día por sesión |
 | POST   | `/api/agent/confirm`                                  | Requiere JWT. Cuerpo `{sesion_id, token, decision: confirmar\|cancelar}`. Único punto donde una propuesta del agente se vuelve reporte; token de un uso (TTL 5 min), del mismo usuario y sesión                                                                                                                                                                                                                              |
 
 Errores: `{ ok: false, error: { codigo, mensaje } }` con `parametros_invalidos` (400), `fuera_de_alcance` (400), `no_autenticado` (401), `no_encontrado` (404), `conflicto` (409, misma `idempotency_key` con otro contenido), `prohibido` (403, propuesta de otro usuario o sesión), `propuesta_vencida` (410), `rechazado` (422, el modelo rechazó la pregunta por seguridad), `demasiadas_solicitudes` (429, con `Retry-After`) y `servicio_no_disponible` (503).
@@ -71,7 +90,10 @@ Navegador (PWA Next.js)
 Vercel rutaaccesible-web (Next.js) ──► Vercel rutaaccesible-api (Hono, gru1)
                                           ├── Supabase (Postgres + PostGIS + pgvector, sa-east-1)
                                           ├── Upstash Redis
-                                          └── Claude API, Voyage AI, Google Maps
+                                          ├── Claude API (Haiku 5.5 y Sonnet 5.5), Voyage AI
+                                          └── OSRM (tiempos de viaje)
+Navegador ──► Cloudflare Turnstile (CAPTCHA) · OpenFreeMap (mapa base) · Google Maps / Waze (deep links)
+Scripts manuales ──► Overpass / Nominatim (OpenStreetMap)
 ```
 
 Detalle y decisiones (ADRs) en [`docs/arquitectura.md`](docs/arquitectura.md); especificación en [`spec.md`](spec.md).
@@ -84,13 +106,13 @@ TypeScript estricto · Node 26 · Next.js 16 (App Router) + Tailwind 4 · Hono 5
 
 ```
 prompts/    6 prompts versionados (cabecera YAML con version, fecha, modelo, esquema_salida)
-rag/        fichas del RAG e ingesta (fase 2)
+rag/        18 fichas del RAG e ingesta
 backend/    API Hono: src/index.ts (Vercel), src/node.ts (Node/Docker), /api/health
 frontend/   PWA Next.js: manifest, Service Worker, rewrite /api/*
 mobile/     fuera de alcance (ver mobile/README.md)
-docs/       brief.md, arquitectura.md
-eval/       evals del RAG y del agente (fase 2)
-assets/     identidad visual (fase 3)
+docs/       brief, arquitectura, identidad, vibe, prueba con usuarios, checklist, informe y documento técnico
+eval/       evals del RAG (10 preguntas) y del agente (15 casos), con copia de datos de OSM
+assets/     logo, paleta e imágenes generadas con IA
 supabase/   migraciones, seed.sql y configuración local
 ```
 
@@ -181,7 +203,7 @@ gcloud run deploy rutaaccesible-api --image $REPO/api:$(git rev-parse --short HE
 
 - `main` protegida: PR obligatorio, CI (**Lint, tipos y tests** + **Gitleaks**) en verde y rama al día, sin force push.
 - CI en cada PR: lint, tipos y tests; **Base de datos (RLS y RPC)**: `npm run test:db` sobre un Supabase local en el runner; imagen Docker; gitleaks.
-- **Evals en CI** (`.github/workflows/evals.yml`): corren solo cuando el PR tiene la etiqueta `evals` (~US$0,25 por corrida; para repetirlas, quitar y volver a poner la etiqueta). Usan un Supabase local con la copia de OSM de `eval/datos/` (no la base de producción) y los secretos `ANTHROPIC_API_KEY` y `VOYAGE_API_KEY`. Fallan si `eval:agente` < 10/13 o `eval:rag` < 8/10. Se ponen en los PR que tocan el agente, los prompts o el RAG.
+- **Evals en CI** (`.github/workflows/evals.yml`): corren solo cuando el PR tiene la etiqueta `evals` (~US$0,25 por corrida; para repetirlas, quitar y volver a poner la etiqueta). Usan un Supabase local con la copia de OSM de `eval/datos/` (no la base de producción) y los secretos `ANTHROPIC_API_KEY` y `VOYAGE_API_KEY`. Fallan si `eval:agente` < 12/15 o `eval:rag` < 8/10. Se ponen en los PR que tocan el agente, los prompts o el RAG.
 - Una rama y un PR por cambio, con prefijo de fase (`f0-…`, `f1-…`); commits en español con Conventional Commits.
 
 ## Qué hizo el agente y qué revisé
@@ -222,6 +244,20 @@ En la fase 3 decidí lo siguiente:
   - más lugares de diversión.
 - **Calidad:** las evals en CI solo con la etiqueta `evals` (para controlar el costo) y con base local en vez de producción.
 - **Identidad:** generé las 3 imágenes con Gemini (prompt y fecha en `docs/identidad.md`).
+- **Revisión:** revisé y fusioné cada PR.
+
+En la fase 4, con mi OK por PR, el agente hizo lo siguiente:
+
+- **Producto:** la ubicación en vivo, el aviso de versión nueva y el botón «Usar mi ubicación».
+- **Alcance:** la lista única de comunas con límites reales de OpenStreetMap (Nominatim), la migración del tipo `comuna` y la carga en producción de los estacionamientos y lugares de las 24 comunas nuevas, después de mi autorización.
+- **Seguridad:** el CAPTCHA invisible con Cloudflare Turnstile. Cargó en Vercel la site key pública que le pasé y verificó en producción que sin token Supabase responde 400.
+- **Documentos:** el informe, el documento técnico y este README; corrió las evals en CI (agente 13/15, RAG 10/10) y corrigió la tool de estacionamientos cuando el evaluador marcó una cita sin respaldo.
+
+En la fase 4 decidí lo siguiente:
+
+- **Alcance:** ampliar de 4 a las 28 comunas del Gran Santiago con Metro y desplegarlo sin esperar la prueba con 3 personas.
+- **Seguridad:** usar Turnstile por accesibilidad (sin puzzles de imágenes). Creé la cuenta de Cloudflare y el widget, y activé el CAPTCHA en Supabase con la clave secreta, que nunca pasó por el agente ni por el repo.
+- **Pruebas:** probé el CAPTCHA desde mi navegador (sesión creada con el CAPTCHA exigido).
 - **Revisión:** revisé y fusioné cada PR.
 
 | PR                                 | Contenido                                                                         |
@@ -282,12 +318,14 @@ En la fase 3 decidí lo siguiente:
 | #60 `f4-docs-alcance`              | Documentación, informe y documento técnico con el nuevo alcance                   |
 | #61 `f4-captcha`                   | CAPTCHA invisible (Cloudflare Turnstile) antes de la sesión anónima               |
 | #62 `f4-docs-captcha`              | Informe y documento técnico con el CAPTCHA                                        |
+| #63 `f4-readme-final`              | README final: entrega, fase 4 y qué hizo el agente                                |
 
 ## Pendientes declarados
 
+- Prueba con 3 personas (guion en `docs/prueba_usuarios.md`): en curso al 21-dic-2026; los hallazgos se agregan si llegan antes de la entrega.
 - Ordenanzas municipales en la guía solo para Santiago Centro, Providencia, Las Condes y Ñuñoa; en las otras 24 comunas el asistente usa la ley general (Ley 20.422, OGUC, Ley de Tránsito) y lo dice. Avisos enlaza a esas 4 municipalidades y, para el resto, al directorio SINIM.
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
-- Instalación de la PWA en un teléfono real (la app se probó en el navegador del teléfono, no instalada).
+- Instalación de la PWA: probada instalada en el teléfono Android de Alex; no se probó en iPhone.
 - Sin GPS (o fuera de las 28 comunas) se elige una comuna o se reintenta con «Usar mi ubicación»; la búsqueda por dirección necesita un geocodificador (no incluido).
 - Tiempos de viaje sin tráfico real: OSRM público (sin garantía de disponibilidad) con estimación local de respaldo; el tráfico real se ve en Waze por deep link. `consultar_trafico` solo acepta coordenadas (sin geocodificador).
 - Lugares de la guía local, estacionamientos y Metro: datos de OpenStreetMap cargados a mano (`npm run seed:lugares`, `seed:osm`, `seed:metro`); no hay ingesta programada (Vercel Cron) para OSM, CNE ni CEAD. Las instancias públicas de Overpass fallan a ratos.
@@ -300,8 +338,8 @@ En la fase 3 decidí lo siguiente:
 - El evaluador corre después de transmitir la respuesta: si reprueba, la UI ya mostró el texto original y lo sustituye con `reemplazo`. Si el evaluador no responde, la respuesta queda (sin `reemplazo`) y entra a la memoria marcada como "no verificada"; un turno reprobado nunca entra.
 - Memoria del asistente: guarda el texto de cada turno, los nombres de las tools usadas y los estacionamientos mostrados (id y dirección), no el resto de los resultados.
 - El agente no busca lugares por nombre: `buscar_lugares` filtra por tipo y radio (máx. 3 km) desde la ubicación, así que un destino lejano nombrado ("Parque Araucano" desde Providencia) puede no aparecer.
-- Estacionamientos: OpenStreetMap solo registra 55 con cupos reservados en las 28 comunas (los que más: San Bernardo 15, Pudahuel 11, Quilicura 9 y Ñuñoa 8). Desde el 20-dic-2026 se cargan además 1.794 **estacionamientos de uso público** (malls, supermercados, clínicas, edificios) que por la Ley 20.422 y la OGUC 2.4.2 deben tener cupos reservados según su tamaño: la app los muestra con una "P" aparte como "por norma debería tener al menos N cupos reservados; no verificado", y los reportes de la gente los confirman o descartan. Casi la mitad no trae dirección ni capacidad total en OSM (se asume el mínimo legal: 1 cupo). En otras comunas OSM tampoco tiene cupos reservados (medido: Vitacura 0, La Reina 0, Estación Central 0), así que no se amplió el alcance.
+- Estacionamientos: OpenStreetMap solo registra 55 con cupos reservados en las 28 comunas (los que más: San Bernardo 15, Pudahuel 11, Quilicura 9 y Ñuñoa 8). Desde el 20-dic-2026 se cargan además 1.794 **estacionamientos de uso público** (malls, supermercados, clínicas, edificios) que por la Ley 20.422 y la OGUC 2.4.2 deben tener cupos reservados según su tamaño: la app los muestra con una "P" aparte como "por norma debería tener al menos N cupos reservados; no verificado", y los reportes de la gente los confirman o descartan. Casi la mitad no trae dirección ni capacidad total en OSM (se asume el mínimo legal: 1 cupo).
 - Metro: solo nombre, líneas y ubicación de las estaciones (OpenStreetMap, carga manual con `npm run seed:metro`). Sin datos de ascensores ni de accesibilidad: la app envía a metro.cl. La Línea 7 (en construcción) no se carga: al abrir, se agrega a `LINEAS_EN_OPERACION` y se vuelve a correr el seed.
 - Guía local, Bencinas: sin precios (no hay token de la API de la CNE); la app lista las bencineras de OpenStreetMap por distancia y enlaza a Bencina en Línea. Muchas se llaman solo por su marca ("Copec", "Shell"): se distinguen por la distancia y el enlace al mapa. No se ordena por precio.
-- Guía local, Avisos: solo enlaces a fuentes oficiales (Transporte Informa, restricción vehicular del MTT, CEAD y las 4 municipalidades), verificados el 20-dic-2026. La app no guarda ni resume avisos; sin ingesta CEAD ni Cron.
+- Guía local, Avisos: solo enlaces a fuentes oficiales (Transporte Informa, restricción vehicular del MTT, CEAD, las municipalidades de Santiago, Providencia, Las Condes y Ñuñoa, y el directorio SINIM para las otras 24), verificados el 20-dic-2026. La app no guarda ni resume avisos; sin ingesta CEAD ni Cron.
 - Límites comunales simplificados (~50 m) con un margen de 300 m: un punto justo al otro lado de una frontera con una comuna fuera del alcance puede contar como dentro. Se regeneran con `npm run comunas:generar -w backend` (Nominatim).
