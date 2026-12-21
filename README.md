@@ -261,7 +261,7 @@ En la fase 4 decidí lo siguiente:
 - **Seguridad:** usar Turnstile por accesibilidad (sin puzzles de imágenes). Creé la cuenta de Cloudflare y el widget, y activé el CAPTCHA en Supabase con la clave secreta, que nunca pasó por el agente ni por el repo.
 - **Pruebas:** probé el CAPTCHA desde mi navegador (sesión creada con el CAPTCHA exigido).
 - **Privacidad:** pedí avisos que no empeoren la experiencia (una sola vez, con alternativa: elegir comuna o escribir) y revisé y aprobé los textos de los avisos y de `/privacidad`.
-- **Revisión:** revisé cada PR. Fusioné hasta el #62; los #63 a #65 los fusionó el agente cuando se lo pedí, con el CI en verde.
+- **Revisión:** revisé cada PR. Fusioné hasta el #62; los #63 a #66 los fusionó el agente cuando se lo pedí, con el CI en verde.
 
 | PR                                 | Contenido                                                                         |
 | ---------------------------------- | --------------------------------------------------------------------------------- |
@@ -324,6 +324,7 @@ En la fase 4 decidí lo siguiente:
 | #63 `f4-readme-final`              | README final: entrega, fase 4 y qué hizo el agente                                |
 | #64 `f4-privacidad`                | Avisos de privacidad (ubicación, voz y chat) y página `/privacidad` (H1)          |
 | #65 `f4-informe-hallazgo`          | Hallazgo H1 en el informe, la prueba con usuarios y los PDF                       |
+| #66 `f4-readme-privacidad`         | README con el hallazgo H1 y los avisos de privacidad                              |
 
 ## Pendientes declarados
 
