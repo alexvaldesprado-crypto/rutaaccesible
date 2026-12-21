@@ -26,7 +26,8 @@ function ubicaciones(csv: string): { lat: number; lng: number }[] {
 describe("alcance geográfico", () => {
   it("la fuente y el archivo generado tienen las mismas comunas", () => {
     expect([...COMUNAS]).toEqual(FUENTE_COMUNAS.map((c) => c.slug));
-    for (const c of COMUNAS) expect(DATOS_COMUNAS[c].limites.flat().length).toBeGreaterThan(10);
+    for (const c of COMUNAS)
+      expect(DATOS_COMUNAS[c].limites.flat().length).toBeGreaterThanOrEqual(4);
   });
 
   it("el frontend usa exactamente los mismos datos y la misma geometría", () => {

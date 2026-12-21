@@ -1,7 +1,12 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { ErrorBase } from "../datos/supabase.js";
-import { RADIO_MAX_M, dentroDelAlcance } from "../dominio/alcance.js";
+import {
+  RADIO_MAX_M,
+  dentroDelAlcance,
+  NOMBRE_ALCANCE,
+  TEXTO_FUERA_DE_ALCANCE,
+} from "../dominio/alcance.js";
 import { dentroDeOrigen } from "../dominio/geo.js";
 import { redondear } from "../lib/privacidad.js";
 import { fallo } from "../lib/resultado.js";
@@ -48,7 +53,7 @@ const puntoTexto = z
   );
 const consultaTrafico = z.object({ origen: puntoTexto, destino: puntoTexto });
 
-const FUERA = "Por ahora solo cubrimos Santiago Centro, Providencia, Las Condes y Ñuñoa.";
+const FUERA = TEXTO_FUERA_DE_ALCANCE;
 const CACHE_LUGARES = "public, max-age=300, s-maxage=3600";
 
 function sinServicio(c: Context, ruta: string, err: unknown, mensaje: string) {
@@ -136,7 +141,7 @@ export function rutaGuia(deps: DepsGuia): Hono {
       return c.json(
         fallo(
           "fuera_de_alcance",
-          "El destino debe estar en Santiago Centro, Providencia, Las Condes o Ñuñoa, y el origen en la Región Metropolitana.",
+          `El destino debe estar en ${NOMBRE_ALCANCE}, y el origen en la Región Metropolitana.`,
         ),
         400,
       );

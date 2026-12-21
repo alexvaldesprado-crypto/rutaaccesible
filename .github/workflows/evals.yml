@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   evals:
-    name: Evals (agente ≥ 10/13, RAG ≥ 8/10)
+    name: Evals (agente ≥ 12/15, RAG ≥ 8/10)
     if: github.event.label.name == 'evals'
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RADIO_MAX_M, dentroDelAlcance } from "../dominio/alcance.js";
+import { RADIO_MAX_M, dentroDelAlcance, TEXTO_FUERA_DE_ALCANCE } from "../dominio/alcance.js";
 import { exito, fallo } from "../lib/resultado.js";
 import { TIPOS_LUGAR } from "../lugares/osm.js";
 import { lugar, MAX_LUGARES } from "../lugares/repositorio.js";
@@ -26,10 +26,7 @@ export const buscarLugares: Tool<typeof inputSchema, typeof outputSchema> = {
   outputSchema,
   async ejecutar({ tipo, lat, lng, radio_m }, { deps }) {
     if (!dentroDelAlcance(lat, lng)) {
-      return fallo(
-        "fuera_de_alcance",
-        "Por ahora solo cubrimos Santiago Centro, Providencia, Las Condes y Ñuñoa.",
-      );
+      return fallo("fuera_de_alcance", TEXTO_FUERA_DE_ALCANCE);
     }
     const lugares = await deps.lugares({ tipo, lat, lng, radio_m });
     return exito({

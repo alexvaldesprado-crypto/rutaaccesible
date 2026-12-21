@@ -90,7 +90,8 @@ export function enlaceMapa(p: Punto): string {
 
 /**
  * Avisos (decisión del 20-dic-2026): solo enlaces a fuentes oficiales, sin datos copiados ni
- * rankings de barrios. Cada enlace se verificó el 20-dic-2026.
+ * rankings de barrios. Cada enlace se verificó el 20-dic-2026. Con 28 comunas, solo las 4
+ * originales tienen enlace propio; el resto, el directorio oficial (SINIM).
  */
 export const AVISOS: { titulo: string; detalle: string; url: string; fuente: string }[] = [
   {
@@ -135,5 +136,12 @@ export const AVISOS: { titulo: string; detalle: string; url: string; fuente: str
     detalle: "Eventos, ferias y cierres de calles en Ñuñoa.",
     url: "https://www.nunoa.cl/",
     fuente: "Municipalidad de Ñuñoa",
+  },
+  {
+    titulo: "Las demás municipalidades del Gran Santiago",
+    detalle:
+      "Ficha y datos de contacto de cada municipalidad, para revisar eventos y cierres de calles en las otras 24 comunas.",
+    url: "https://www.sinim.gov.cl/",
+    fuente: "SINIM, Subsecretaría de Desarrollo Regional (Subdere)",
   },
 ];

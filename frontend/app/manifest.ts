@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "RutaAccesible",
     short_name: "RutaAccesible",
     description:
-      "Estacionamientos reservados para personas con discapacidad en Santiago Centro, Providencia, Las Condes y Ñuñoa.",
+      "Estacionamientos reservados para personas con discapacidad en las 28 comunas del Gran Santiago con Metro.",
     lang: "es-CL",
     start_url: "/",
     scope: "/",

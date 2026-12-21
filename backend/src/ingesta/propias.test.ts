@@ -53,7 +53,7 @@ describe("leerPlazasPropias", () => {
       [
         ENC,
         "A1,providencia,-70.6,-33.4,Calle invertida,1,2026-12-19", // lat/lng invertidas
-        "A2,vitacura,-33.40,-70.58,Fuera del alcance,1,2026-12-19",
+        "A2,colina,-33.20,-70.67,Fuera del alcance,1,2026-12-19",
         "A3,nunoa,-33.45,-70.59,Calle ok,0,2026-12-19",
         "A4,nunoa,-33.45,-70.59,Calle ok,1,19-12-2026",
         "A5,nunoa,-33.45,-70.59,Calle ok,1,2026-12-19",

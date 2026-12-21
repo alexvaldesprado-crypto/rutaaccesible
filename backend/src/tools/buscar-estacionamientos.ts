@@ -1,8 +1,17 @@
 import { z } from "zod";
-import { COMUNAS, RADIO_MAX_M, RADIO_POR_DEFECTO_M, dentroDelAlcance } from "../dominio/alcance.js";
+import {
+  COMUNAS,
+  RADIO_MAX_M,
+  RADIO_POR_DEFECTO_M,
+  dentroDelAlcance,
+  TEXTO_FUERA_DE_ALCANCE,
+} from "../dominio/alcance.js";
 import { estadoEstimado } from "../estacionamientos/esquemas.js";
 import { exito, fallo } from "../lib/resultado.js";
 import type { Tool } from "./tipos.js";
+
+const NORMA_PUBLICOS =
+  "Ley 20.422 y OGUC art. 2.4.2: tabla de cupos reservados según la capacidad total";
 
 const inputSchema = z.object({
   lat: z.number().min(-90).max(90),
@@ -35,6 +44,8 @@ const outputSchema = z.object({
   ),
   total: z.number().int(),
   total_publicos: z.number().int(),
+  /** Norma de la que sale `cupos_exigidos_por_norma`: así el agente la cita con respaldo. */
+  norma_publicos: z.literal(NORMA_PUBLICOS),
   radio_m: z.number().int(),
 });
 
@@ -50,10 +61,7 @@ export const buscarEstacionamientos: Tool<typeof inputSchema, typeof outputSchem
   outputSchema,
   async ejecutar({ lat, lng, radio_m, comuna }, { deps }) {
     if (!dentroDelAlcance(lat, lng)) {
-      return fallo(
-        "fuera_de_alcance",
-        "Por ahora solo cubrimos Santiago Centro, Providencia, Las Condes y Ñuñoa.",
-      );
+      return fallo("fuera_de_alcance", TEXTO_FUERA_DE_ALCANCE);
     }
     const todos = await deps.estacionamientos.buscar({
       lat,
@@ -84,6 +92,7 @@ export const buscarEstacionamientos: Tool<typeof inputSchema, typeof outputSchem
       })),
       total: reservados.length,
       total_publicos: publicos.length,
+      norma_publicos: NORMA_PUBLICOS,
       radio_m,
     });
   },

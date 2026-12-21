@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { ErrorBase } from "../datos/supabase.js";
-import { dentroDelAlcance } from "../dominio/alcance.js";
+import { dentroDelAlcance, TEXTO_FUERA_DE_ALCANCE } from "../dominio/alcance.js";
 import { redondear } from "../lib/privacidad.js";
 import { fallo } from "../lib/resultado.js";
 import { consultaBusqueda, respuestaBusqueda } from "./esquemas.js";
@@ -22,13 +22,7 @@ export function rutaEstacionamientos(repo: RepositorioEstacionamientos): Hono {
     }
     const { lat, lng, radio, comuna } = q.data;
     if (!dentroDelAlcance(lat, lng)) {
-      return c.json(
-        fallo(
-          "fuera_de_alcance",
-          "Por ahora solo cubrimos Santiago Centro, Providencia, Las Condes y Ñuñoa.",
-        ),
-        400,
-      );
+      return c.json(fallo("fuera_de_alcance", TEXTO_FUERA_DE_ALCANCE), 400);
     }
     try {
       const inicio = Date.now();

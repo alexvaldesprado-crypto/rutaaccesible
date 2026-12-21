@@ -89,7 +89,7 @@ describe("GET /api/estacionamientos", () => {
     ["sin lat", "lng=-70.6"],
     ["radio 3001", `${CC}&radio=3001`],
     ["radio 0", `${CC}&radio=0`],
-    ["comuna fuera de alcance", `${CC}&comuna=vitacura`],
+    ["comuna fuera de alcance", `${CC}&comuna=colina`],
     ["lat no numérica", "lat=abc&lng=-70.6"],
   ])("400 parametros_invalidos: %s", async (_caso, query) => {
     const res = await app().app.request(`/api/estacionamientos?${query}`);

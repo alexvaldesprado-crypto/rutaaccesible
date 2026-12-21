@@ -1,4 +1,5 @@
 import { parse as parsearYaml } from "yaml";
+import { COMUNAS } from "../dominio/alcance.js";
 import { z } from "zod";
 
 /** Cabecera YAML de una ficha (spec.md §8 y rag/README.md). */
@@ -8,7 +9,7 @@ export const cabeceraFicha = z.object({
   fuente_url: z.url({ protocol: /^https$/ }),
   fecha_fuente: z.iso.date(),
   grupo: z.enum(["normativa", "ordenanza", "guia", "lugares", "app"]),
-  comuna: z.enum(["santiago", "providencia", "las_condes", "nunoa"]).optional(),
+  comuna: z.enum(COMUNAS).optional(),
   revisado_el: z.iso.date(),
 });
 export type CabeceraFicha = z.infer<typeof cabeceraFicha>;

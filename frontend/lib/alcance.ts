@@ -19,6 +19,19 @@ export const CENTRO_COMUNA = Object.fromEntries(
   }),
 ) as Record<Comuna, { lat: number; lng: number; lugar: string }>;
 
+/** Comunas en orden alfabético, para las listas que ve la persona. */
+export const COMUNAS_POR_NOMBRE = [...COMUNAS].sort((a, b) =>
+  NOMBRE_COMUNA[a].localeCompare(NOMBRE_COMUNA[b], "es"),
+);
+
+/** «Maipú · Metro Plaza de Maipú»: la comuna y el lugar desde el que se busca. */
+export const etiquetaZona = (c: Comuna) => `${NOMBRE_COMUNA[c]} · ${CENTRO_COMUNA[c].lugar}`;
+
+/** Cómo se nombra el alcance ante la persona (igual que en el backend). */
+export const NOMBRE_ALCANCE = "las 28 comunas del Gran Santiago con Metro";
+export const TEXTO_FUERA_DE_ALCANCE =
+  "Por ahora cubrimos las 28 comunas del Gran Santiago con Metro, de Quilicura a Puente Alto y de Maipú a Las Condes.";
+
 export const RADIOS = [300, 500, 1_000, 3_000] as const;
 export type Radio = (typeof RADIOS)[number];
 export const RADIO_INICIAL: Radio = 500;

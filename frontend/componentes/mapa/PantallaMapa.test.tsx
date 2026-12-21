@@ -68,7 +68,10 @@ describe("PantallaMapa", () => {
     await screen.findByText("1 estacionamiento a menos de 500 m.");
     const texto = document.body.textContent ?? "";
     expect(texto).toContain("2 cupos");
-    expect(texto.replace(/Plaza de Armas|Plaza Ñuñoa/g, "")).not.toMatch(/\bplazas?\b/i);
+    // Las listas de comunas traen nombres propios («Plaza de Armas», «Metro Plaza Egaña»).
+    const sinListas = document.body.cloneNode(true) as HTMLElement;
+    sinListas.querySelectorAll("select").forEach((e) => e.remove());
+    expect(sinListas.textContent).not.toMatch(/\bplazas?\b/i);
   });
 
   it("uso público: insignia propia y el filtro vuelve a buscar solo reservados", async () => {
@@ -156,7 +159,9 @@ describe("PantallaMapa", () => {
     const d = deps({ ubicacion: { ok: false, motivo: "denegada" } });
     render(<PantallaMapa deps={d} />);
     expect(await screen.findByText("No tenemos permiso para usar tu ubicación.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Providencia" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /elige una comuna/i }), {
+      target: { value: "providencia" },
+    });
     await screen.findByText("1 estacionamiento a menos de 500 m.");
     expect(d.buscar).toHaveBeenCalledWith(
       expect.objectContaining({ lat: -33.4175, lng: -70.6065 }),
@@ -180,13 +185,15 @@ describe("PantallaMapa", () => {
     const d = deps({ ubicacion: { ok: false, motivo: "fuera_de_alcance" } });
     render(<PantallaMapa deps={d} />);
     expect(
-      await screen.findByText("Estás fuera de las 4 comunas que cubrimos por ahora."),
+      await screen.findByText("Estás fuera de las comunas que cubrimos por ahora."),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Providencia" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /elige una comuna/i }), {
+      target: { value: "providencia" },
+    });
     await screen.findByText("1 estacionamiento a menos de 500 m.");
     fireEvent.click(screen.getByRole("button", { name: "Usar mi ubicación" }));
     const aviso = await screen.findByRole("alert");
-    expect(aviso.textContent).toContain("fuera de las 4 comunas");
+    expect(aviso.textContent).toContain("fuera de las comunas");
     expect(screen.getByText("1 estacionamiento a menos de 500 m.")).toBeTruthy();
     expect(d.buscar).toHaveBeenCalledTimes(1);
   });

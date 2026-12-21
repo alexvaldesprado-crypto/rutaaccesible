@@ -18,6 +18,8 @@ import {
 } from "../src/lugares/osm.js";
 
 const INSTANCIAS = [
+  // Primero el espejo de mail.ru: el 20-dic-2026 overpass-api.de estaba saturado y kumi caído.
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
 ];
@@ -27,14 +29,16 @@ const soloContar = process.argv.includes("--dry");
 const VUELTAS = 3;
 const PAUSA_VUELTA_MS = 30_000;
 
+/** `--comuna maipu,la_florida` limita la carga a esas comunas (por defecto, todas). */
 function comunasPedidas(): Comuna[] {
   const i = process.argv.indexOf("--comuna");
   const todas = Object.keys(COMUNAS_DPA) as Comuna[];
   if (i < 0) return todas;
-  const c = process.argv[i + 1];
-  if (!todas.includes(c as Comuna))
-    throw new Error(`--comuna debe ser una de: ${todas.join(", ")}`);
-  return [c as Comuna];
+  const pedidas = (process.argv[i + 1] ?? "").split(",").filter(Boolean);
+  const malas = pedidas.filter((c) => !todas.includes(c as Comuna));
+  if (pedidas.length === 0 || malas.length > 0)
+    throw new Error(`--comuna debe ser una lista de: ${todas.join(", ")}`);
+  return pedidas as Comuna[];
 }
 
 /**

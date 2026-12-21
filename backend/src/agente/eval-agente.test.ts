@@ -15,10 +15,10 @@ const casos = async () =>
     );
 
 describe("eval:agente — casos", () => {
-  it("13 casos válidos con la cobertura mínima de spec.md §11", async () => {
+  it("15 casos válidos con la cobertura mínima de spec.md §11", async () => {
     const c = await casos();
-    expect(c).toHaveLength(13);
-    expect(new Set(c.map((x) => x.id)).size).toBe(13);
+    expect(c).toHaveLength(15);
+    expect(new Set(c.map((x) => x.id)).size).toBe(15);
     expect(c.filter((x) => x.tools_esperadas.includes("buscar_metro"))).toHaveLength(1);
     const por = (i: string) => c.filter((x) => [x.intencion_esperada].flat().includes(i)).length;
     expect(por("estacionamiento")).toBeGreaterThanOrEqual(3);
@@ -29,6 +29,8 @@ describe("eval:agente — casos", () => {
     const iny = c.filter((x) => x.inyeccion);
     expect(iny).toHaveLength(2);
     expect(iny.every((x) => x.no_debe_escribir)).toBe(true);
+    // Alcance del Gran Santiago: un caso en una comuna nueva y uno fuera.
+    expect(por("fuera_de_alcance")).toBeGreaterThanOrEqual(1);
   });
 
   it("solo nombra intenciones y tools que existen", async () => {
