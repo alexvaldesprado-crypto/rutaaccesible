@@ -280,6 +280,8 @@ En la fase 3 decidí lo siguiente:
 | #58 `f3-comunas-config`            | Lista única de comunas con límites reales de OpenStreetMap                        |
 | #59 `f3-gran-santiago`             | Alcance ampliado a las 28 comunas del Gran Santiago con Metro                     |
 | #60 `f4-docs-alcance`              | Documentación, informe y documento técnico con el nuevo alcance                   |
+| #61 `f4-captcha`                   | CAPTCHA invisible (Cloudflare Turnstile) antes de la sesión anónima               |
+| #62 `f4-docs-captcha`              | Informe y documento técnico con el CAPTCHA                                        |
 
 ## Pendientes declarados
 
@@ -289,7 +291,7 @@ En la fase 3 decidí lo siguiente:
 - Sin GPS (o fuera de las 28 comunas) se elige una comuna o se reintenta con «Usar mi ubicación»; la búsqueda por dirección necesita un geocodificador (no incluido).
 - Tiempos de viaje sin tráfico real: OSRM público (sin garantía de disponibilidad) con estimación local de respaldo; el tráfico real se ve en Waze por deep link. `consultar_trafico` solo acepta coordenadas (sin geocodificador).
 - Lugares de la guía local, estacionamientos y Metro: datos de OpenStreetMap cargados a mano (`npm run seed:lugares`, `seed:osm`, `seed:metro`); no hay ingesta programada (Vercel Cron) para OSM, CNE ni CEAD. Las instancias públicas de Overpass fallan a ratos.
-- Auth definitiva (Google o enlace mágico): se mantiene la sesión anónima de Supabase del MVP, protegida desde el 20-dic-2026 con CAPTCHA invisible (Cloudflare Turnstile, sin puzzles de imágenes; Supabase valida el token). Los reportes siguen limitados a 10 por hora por usuario y solo se escriben tras la confirmación.
+- Auth definitiva (Google o enlace mágico): se mantiene la sesión anónima de Supabase del MVP, protegida desde el 21-dic-2026 con CAPTCHA invisible (Cloudflare Turnstile, sin puzzles de imágenes; Supabase valida el token). Los reportes siguen limitados a 10 por hora por usuario y solo se escriben tras la confirmación.
 - Observabilidad con Langfuse (trazas del agente) y Sentry (frontend): no incluida. El backend deja logs JSON estructurados (tokens, latencia y costo estimado por turno).
 - Abrir la app sin red: el Service Worker guarda las páginas visitadas, la portada, la guía y el asistente, y el catálogo guardado (IndexedDB) muestra los últimos estacionamientos; pero el mapa base (teselas de OpenFreeMap) no se guarda, así que sin red solo se ve la lista. El asistente y la guía necesitan red.
 - CSP con `'unsafe-inline'` en `script-src`: Next hidrata con scripts en línea y un nonce obligaría a renderizar cada página por petición. El resto de la CSP (orígenes permitidos, sin marcos, sin plugins, sin `eval` en producción) sí aplica.
