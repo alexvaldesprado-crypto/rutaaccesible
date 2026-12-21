@@ -101,6 +101,42 @@ describe("voz", () => {
     }
   });
 
+  it("con el reloj del navegador no lanza «Illegal invocation» (setTimeout fuera de window)", () => {
+    // Como en Chrome: setTimeout y clearTimeout fallan si se llaman como método de otro objeto.
+    const real = { set: globalThis.setTimeout, clear: globalThis.clearTimeout };
+    const estricto = <F extends (...a: never[]) => unknown>(f: F) =>
+      function (this: unknown, ...a: Parameters<F>) {
+        if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+        return f(...a);
+      };
+    vi.stubGlobal("setTimeout", estricto(real.set as never));
+    vi.stubGlobal("clearTimeout", estricto(real.clear as never));
+    try {
+      const start = vi.fn();
+      class R {
+        lang = "";
+        interimResults = false;
+        continuous = false;
+        onresult = null;
+        onerror = null;
+        onend: (() => void) | null = null;
+        start = start;
+        stop() {
+          this.onend?.();
+        }
+      }
+      const detener = dictar(R as never, {
+        alTexto: vi.fn(),
+        alFallo: vi.fn(),
+        alTerminar: vi.fn(),
+      });
+      expect(start).toHaveBeenCalledOnce();
+      expect(() => detener()).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("limpia el Markdown antes de leer en voz alta", () => {
     expect(textoParaVoz("**Av. Andrés Bello**, a 80 m.\n\n1. [Ley](https://x.cl)")).toBe(
       "Av. Andrés Bello, a 80 m. 1. Ley",

@@ -47,6 +47,21 @@ export const TIEMPOS_DICTADO = {
   maximoMs: 30_000,
 };
 
+type Temporizador = ReturnType<typeof setTimeout>;
+export interface Reloj {
+  poner: (f: () => void, ms: number) => Temporizador;
+  quitar: (t: Temporizador) => void;
+}
+
+/**
+ * setTimeout y clearTimeout envueltos: llamados como método de otro objeto
+ * (`reloj.poner(...)`), el navegador lanza "Illegal invocation" y el dictado nunca empieza.
+ */
+const RELOJ_NAVEGADOR: Reloj = {
+  poner: (f, ms) => setTimeout(f, ms),
+  quitar: (t) => clearTimeout(t),
+};
+
 /** Empieza a dictar; entrega el texto parcial y el final. Devuelve una función para detener. */
 export function dictar(
   Constructor: ConstructorReconocedor,
@@ -56,10 +71,7 @@ export function dictar(
     alTerminar: () => void;
   },
   tiempos = TIEMPOS_DICTADO,
-  reloj: { poner: typeof setTimeout; quitar: typeof clearTimeout } = {
-    poner: setTimeout,
-    quitar: clearTimeout,
-  },
+  reloj: Reloj = RELOJ_NAVEGADOR,
 ): () => void {
   const r = new Constructor();
   r.lang = "es-CL";
