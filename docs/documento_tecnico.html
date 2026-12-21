@@ -111,7 +111,7 @@
   <li><b>Cómo llegar:</b> estación de Metro a 1,5 km o menos, y enlaces profundos a Google Maps y Waze.</li>
   <li><b>Reportar:</b> libre, ocupado, mal uso o no existe.
     <ul>
-      <li>Pide confirmación y usa sesión anónima de Supabase (JWT).</li>
+      <li>Pide confirmación y usa sesión anónima de Supabase (JWT), creada tras un CAPTCHA invisible (Cloudflare Turnstile).</li>
       <li>Usa una clave de idempotencia, para que un reintento no duplique el reporte.</li>
       <li>Permite 10 reportes por hora por usuario.</li>
     </ul>
@@ -328,6 +328,7 @@
   <tr><td>Voyage AI</td><td>Embeddings del RAG</td><td>API REST; <code>document</code> al indexar y <code>query</code> al buscar, con caché y respaldo a texto completo.</td><td><code>VOYAGE_API_KEY</code> · capa gratuita</td></tr>
   <tr><td>OpenStreetMap / Overpass</td><td>Estacionamientos, lugares y Metro</td><td>Scripts <code>seed:osm</code>, <code>seed:lugares</code> y <code>seed:metro</code> con consultas por código DPA de comuna (<code>--comuna a,b</code>), 3 instancias × 3 vueltas. Copia en <code>eval/datos/</code> para el CI.</td><td>Sin clave · licencia ODbL</td></tr>
   <tr><td>Nominatim (OSM)</td><td>Límites de las comunas</td><td><code>npm run comunas:generar</code> descarga los límites de las 28 comunas (simplificados a ~50 m) y escribe el mismo archivo en el backend y el frontend. Solo al cambiar el alcance.</td><td>Sin clave · licencia ODbL</td></tr>
+  <tr><td>Cloudflare Turnstile</td><td>CAPTCHA invisible antes de la sesión anónima</td><td>El frontend obtiene el token con la site key pública; Supabase lo valida con la clave secreta, guardada solo en su panel.</td><td>Gratis</td></tr>
   <tr><td>OpenFreeMap</td><td>Mapa base</td><td>Estilo público <code>liberty</code>; el worker de MapLibre se sirve desde el propio dominio (CSP).</td><td>Sin clave · gratis</td></tr>
   <tr><td>OSRM</td><td>Tiempo de viaje</td><td>API pública de ruteo en auto; si falla, una estimación local por distancia y velocidad.</td><td>Sin clave · gratis</td></tr>
   <tr><td>Google Maps · Waze</td><td>Navegación y tráfico real</td><td>Solo enlaces profundos con coordenadas: no se usa su API ni se guarda contenido.</td><td>—</td></tr>
@@ -358,7 +359,7 @@
   <tr><td>Inyección de prompts</td><td>Datos externos dentro de <code>&lt;datos_externos&gt;</code>, con una regla del system prompt que los declara información y no órdenes. El evaluador busca inyecciones y hay 2 casos en las evals.</td></tr>
   <tr><td>Acciones no autorizadas del agente</td><td>Escritura diferida con token de un uso (5 min) y confirmación humana en la UI. La autorización está en el código, no en el modelo.</td></tr>
   <tr><td>Privacidad de la ubicación</td><td>La exacta solo vive en el teléfono. Al LLM, a los logs y a las URLs llega con 3 decimales (~100 m). No hay datos personales en URLs y los datos de prueba son sintéticos.</td></tr>
-  <tr><td>Abuso y costos</td><td>Rate limit por IP y por usuario, radio máximo de 3 km, solo las 28 comunas del alcance, <code>max_tokens</code> acotado, 4 iteraciones y tope de gasto en Anthropic.</td></tr>
+  <tr><td>Abuso y costos</td><td>CAPTCHA invisible (Turnstile) antes de la sesión anónima: sin token Supabase responde 400 (verificado en producción). Rate limit por IP y por usuario, radio máximo de 3 km, solo las 28 comunas del alcance, <code>max_tokens</code> acotado, 4 iteraciones y tope de gasto en Anthropic.</td></tr>
   <tr><td>Web</td><td>CSP, HSTS de 2 años con preload, Permissions-Policy, <code>X-Frame-Options: DENY</code>, nosniff y Referrer-Policy. Errores sin stack trace.</td></tr>
 </table>
 
@@ -400,7 +401,7 @@
   <li><b>Fuera de alcance de la tarea:</b> app móvil nativa (día 8) y escalamiento en la nube (día 9).</li>
   <li><b>Pendientes declarados:</b>
     <ul>
-      <li>auth definitiva (Google o enlace mágico) y CAPTCHA invisible;</li>
+      <li>auth definitiva (Google o enlace mágico);</li>
       <li>ordenanzas municipales solo de las 4 comunas originales (en las otras 24 rige la ley general);</li>
       <li>Langfuse (trazas) y Sentry (frontend);</li>
       <li>ingesta programada (Vercel Cron) de OSM, CNE (precios de bencina, requiere token) y CEAD;</li>

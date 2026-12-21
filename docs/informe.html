@@ -211,7 +211,7 @@
   <li><b>Autorización en el código:</b> RLS en todas las tablas. Verificado en producción con la clave pública: escrituras anónimas → 401 y reportes invisibles para anónimos. El JWT se valida contra el JWKS de Supabase.</li>
   <li><b>Escritura con confirmación humana</b> (token de un uso, 5 min). Contenido externo marcado como dato; 2 casos de inyección en las evals.</li>
   <li><b>Privacidad:</b> la ubicación exacta no sale del teléfono; al LLM, a los logs y a las URLs llega redondeada a ~100 m. Sin datos personales en URLs; datos de prueba sintéticos.</li>
-  <li><b>Web:</b> CSP, HSTS (2 años, preload), Permissions-Policy, nosniff, <code>X-Frame-Options: DENY</code>. Límites: 20 req/min por IP, 10 reportes/h por usuario, radio ≤ 3 km, solo 4 comunas.</li>
+  <li><b>Web:</b> CSP, HSTS (2 años, preload), Permissions-Policy, nosniff, <code>X-Frame-Options: DENY</code>. <b>CAPTCHA invisible</b> (Cloudflare Turnstile, sin puzzles de imágenes) antes de crear la sesión: sin token, Supabase responde 400. Límites: 20 req/min por IP, 10 reportes/h por usuario, radio ≤ 3 km, solo las 28 comunas.</li>
 </ul>
 
 <h2>6. Una decisión por sesión del curso</h2>
@@ -268,7 +268,7 @@
 <h2>10. Pendientes declarados</h2>
 <p>Están fuera de alcance la app móvil nativa (día 8) y el escalamiento en la nube (día 9). Quedan pendientes:</p>
 <ul>
-  <li>auth definitiva y CAPTCHA;</li>
+  <li>auth definitiva (Google o enlace mágico);</li>
   <li>Langfuse y Sentry (hoy se usan logs JSON con tokens, latencia y costo);</li>
   <li>ingesta programada de CNE, CEAD y OSM con Cron (bencinas sin precio y avisos como enlaces);</li>
   <li>teselas del mapa sin conexión;</li>
