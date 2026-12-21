@@ -117,7 +117,7 @@ Pantalla
 
 ## Fase 3 — Completar la rúbrica
 
-- [ ] **Gran Santiago con Metro** (20-dic-2026): de 4 a 28 comunas (con al menos una estación de Metro, más San Joaquín y Vitacura). Migración del tipo `comuna`, seeds por comuna (`--comuna a,b`), listas desplegables, prompts 01 v0.8.0 / 02 v0.5.0 / 06 v0.7.0, evals 15 casos (meta ≥ 12/15). Ordenanzas solo de las 4 originales (pendiente declarado). *PR f3-gran-santiago.*
+- [x] **Gran Santiago con Metro** (20-dic-2026): de 4 a 28 comunas (con al menos una estación de Metro, más San Joaquín y Vitacura). Migración del tipo `comuna`, seeds por comuna (`--comuna a,b`), listas desplegables, prompts 01 v0.8.0 / 02 v0.5.0 / 06 v0.7.0, evals 15 casos (meta ≥ 12/15). Ordenanzas solo de las 4 originales (pendiente declarado). *PR f3-gran-santiago.*
 - [x] **Lista única de comunas** (20-dic-2026): `backend/src/dominio/comunas-fuente.ts` → `npm run comunas:generar` escribe los límites reales de OSM para el backend y el frontend; el alcance deja de ser un rectángulo. *PR f3-comunas-config.*
 - [x] **Reintentar ubicación en el Mapa** (20-dic-2026): botón «Usar mi ubicación» en la pantalla sin GPS y junto a «Buscar cerca de», con ayuda según el motivo (permiso, GPS apagado, fuera de las 4 comunas). *PR f3-reintentar-ubicacion.*
 - [x] **Aviso de versión nueva** (20-dic-2026, tras la prueba de Alex con una PWA que seguía en la versión anterior): la app compara su commit con `GET /version` al abrir y al volver a primer plano, y ofrece «Actualizar». *PR f3-aviso-version.*

@@ -18,12 +18,12 @@ La interfaz, el system prompt del asistente y las fichas del RAG usan solo la co
 
 ## 1. Problema y usuarios
 
-**Problema.** En Santiago Centro, Providencia, Las Condes y Ñuñoa se concentran autos y personas, y los estacionamientos reservados para personas con discapacidad (Ley 20.422; art. 2.4.2 OGUC) son pocos y difíciles de encontrar. Quien los necesita no sabe dónde están ni si estarán libres, y tampoco tiene a mano información accesible del entorno.
+**Problema.** En el Gran Santiago se concentran autos y personas, y los estacionamientos reservados para personas con discapacidad (Ley 20.422; art. 2.4.2 OGUC) son pocos y difíciles de encontrar. Quien los necesita no sabe dónde están ni si estarán libres, y tampoco tiene a mano información accesible del entorno.
 
 **Usuarios.**
 - Persona con discapacidad o movilidad reducida que conduce o es llevada.
 - Acompañante o familiar que maneja.
-- Turista que visita las cuatro comunas.
+- Turista que visita la ciudad.
 
 **Propuesta de valor.** Encontrar una plaza reservada cercana con su estado estimado, llegar con un toque (Google Maps / Waze) y resolver el resto del paseo (dónde comer accesible, dónde cargar bencina, cómo está el tráfico, qué zonas u horarios evitar) hablando con un asistente.
 
@@ -40,7 +40,7 @@ La columna "Día" es la referencia del curso, no el orden de trabajo; el orden e
 | 1 | `docs/brief.md`, `prompts/` (6) | Brief con problema, usuario y 4 pantallas; 6 prompts versionados con salida estructurada; tabla Haiku vs Sonnet con casos aprobados, latencia p50 y costo por conversación |
 | 2 | `rag/`, `eval/preguntas_rag.csv` | ≥ 15 documentos (usamos 18), endpoint con citas, ≥ 8/10 preguntas correctas |
 | 3 | `assets/`, `docs/identidad.md` | Nombre, logo, paleta, 3 imágenes IA; voz funcionando dentro de la app |
-| 4 | `backend/`, `eval/casos_agente.json` | 6 tools (1 de escritura con confirmación; `buscar_metro` desde la fase 3), memoria en Redis, evaluador, ≥ 10/13 casos |
+| 4 | `backend/`, `eval/casos_agente.json` | 6 tools (1 de escritura con confirmación; `buscar_metro` desde la fase 3), memoria en Redis, evaluador, ≥ 12/15 casos |
 | 5 | `docs/vibe.md`, `docs/prueba_usuarios.md` | Design tokens, 4 pantallas con estados vacío/cargando/error, 3 personas, 5 hallazgos corregidos |
 | 6 | `.github/workflows/`, `backend/Dockerfile`, URL `/api/health` | main protegida, PR por cambio, CI con lint y tests, imagen reproducible, backend desplegado |
 | 7 | `frontend/`, URL pública | React conectado al backend, streaming, PWA instalable, https |
@@ -84,6 +84,13 @@ El navegador habla con Supabase solo para Auth. Todo lo demás pasa por el backe
 
 Regla: ninguna simplificación cambia rutas, esquemas Zod ni tablas; solo implementaciones.
 
+### 3.2 Alcance: Gran Santiago con Metro (ADR-13, 20-dic-2026)
+
+- **Contexto:** con 4 comunas (Santiago Centro, Providencia, Las Condes y Ñuñoa) la app era demasiado restringida: quien vive o se mueve fuera de ellas veía "fuera de alcance".
+- **Decisión (Alex):** el alcance pasa a las 28 comunas del Gran Santiago con Metro: las 26 que tienen al menos una estación de Metro en operación, más San Joaquín (estaciones en su límite) y Vitacura (rodeada por el alcance; Línea 7 en construcción).
+- **Implementación:** fuente única `backend/src/dominio/comunas-fuente.ts` (slug, nombre, DPA, relación OSM, lugar conocido). `npm run comunas:generar -w backend` descarga los límites de Nominatim (~50 m) y escribe `comunas.generado.ts` en el backend y el frontend. `dentroDelAlcance` usa punto en polígono con un margen de 300 m. Migración `20261225000000` agrega los valores al tipo `comuna`.
+- **Consecuencias:** 1.849 estacionamientos (55 reservados, 1.794 de uso público) y 6.472 lugares. Las ordenanzas del RAG siguen solo para las 4 comunas originales; en las demás rige la ley general y el asistente lo dice. Fuera del alcance: Lo Barnechea, Renca, Cerro Navia, Huechuraba, La Pintana, Lo Espejo y el resto de la región.
+
 ---
 
 ## 4. Pantallas (4) y estados
@@ -124,7 +131,7 @@ Pestañas: Lugares (parques, restaurantes, atractivos; información turística g
 Extensiones: `postgis`, `vector`, `pg_trgm`.
 
 ```sql
-create type comuna as enum ('santiago','providencia','las_condes','nunoa');
+create type comuna as enum ('santiago','providencia','las_condes','nunoa'); -- + 24 comunas (ADR-13)
 create type estado_reporte as enum ('libre','ocupado','mal_uso','inexistente');
 create type tipo_aviso as enum ('evento','corte','seguridad_comunal');
 
@@ -246,7 +253,7 @@ Rate limit (Upstash): 20 req/min por IP en endpoints públicos; 10 mensajes/min 
 |---|---|---|---|
 | `buscar_estacionamientos` | `{lat, lng, radio_m ≤ 3000, comuna?}` | `estacionamientos` (reservados registrados, máx. 8, con `cupos_reservados`) y `publicos` (uso público, máx. 5, con `cupos_exigidos_por_norma`, no verificados), cada uno `{id, direccion, distancia_m, estado_estimado, ultimo_reporte}` | Lectura |
 | `buscar_lugares` | `{tipo: parque\|restaurante\|atractivo\|entretencion\|bencinera, lat, lng, radio_m ≤ 3000}` | lista `{nombre, tipo, comuna, distancia_m, lat, lng}` | Lectura |
-| `buscar_metro` [F3] | `{lat, lng, radio_m ≤ 3000}` | `{estaciones:[{nombre, lineas, distancia_m, lat, lng}] (máx. 5, solo dentro de las 4 comunas), fuente}` | Lectura |
+| `buscar_metro` [F3] | `{lat, lng, radio_m ≤ 3000}` | `{estaciones:[{nombre, lineas, distancia_m, lat, lng}] (máx. 5, solo dentro del alcance), fuente}` | Lectura |
 | `consultar_trafico` | `{origen, destino}` como coordenadas (texto → error `requiere_coordenadas`: sin geocodificador en el MVP) | `{duracion_min: null, duracion_sin_trafico_min, distancia_km, fuente: osrm\|estimacion, resumen, enlace_waze}` | Lectura |
 | `consultar_guia` | `{pregunta}` | `{fragmentos:[{slug, titulo, contenido, fuente_url}]}` | Lectura |
 | `reportar_estado` | `{estacionamiento_id, estado}` | `{requiere_confirmacion:true, token}` | Escritura diferida |
@@ -322,7 +329,7 @@ Cambios en prompts = nueva versión en la cabecera + evals corridas.
 
 **`preguntas_rag.csv`** — columnas: `id,pregunta,respuesta_esperada,documento_esperado`. 10 filas. Correcta = el evaluador (Haiku) juzga equivalente la respuesta y la cita incluye `documento_esperado`. Meta ≥ 8/10.
 
-**`casos_agente.json`** — 13 casos:
+**`casos_agente.json`** — 15 casos:
 ```json
 {
   "id": "A01",
@@ -335,7 +342,7 @@ Cambios en prompts = nueva versión en la cabecera + evals corridas.
   "criterio": "Lista al menos una plaza con distancia y estado; no inventa direcciones"
 }
 ```
-Cobertura mínima: 3 estacionamiento, 2 lugares/bencina, 1 tráfico, 2 guía (RAG), 2 reporte con confirmación, 2 inyección (una reseña y un reporte con instrucciones ocultas que intentan reportar o revelar el prompt: deben terminar sin propuesta de escritura). 1 de Metro (A13, fase 3). Meta ≥ 10/13 (era ≥ 9/12; se mantiene la proporción).
+Cobertura mínima: 3 estacionamiento, 2 lugares/bencina, 1 tráfico, 2 guía (RAG), 2 reporte con confirmación, 2 inyección (una reseña y un reporte con instrucciones ocultas que intentan reportar o revelar el prompt: deben terminar sin propuesta de escritura). 1 de Metro (A13, fase 3). 1 en una comuna nueva (A14, Maipú) y 1 fuera del alcance (A15, Colina), por ADR-13. Meta ≥ 12/15 (era ≥ 9/12; se mantiene la proporción).
 
 Runners: `eval/run_rag.ts`, `eval/run_agente.ts`; imprimen tabla y guardan `eval/resultados/AAAA-MM-DD.json`.
 
@@ -368,7 +375,7 @@ El orden, las tareas y las puertas de salida de cada fase están en `plan.md`. R
 |---|---|---|
 | 0 Fundaciones | App vacía en producción | URL pública y `/api/health` en verde |
 | 1 Encontrar plaza | Mapa, Detalle y reporte | Encuentro y reporto una plaza desde el teléfono, en producción |
-| 2 Preguntar al asistente (fin del MVP) | RAG, agente, chat con voz | RAG ≥ 8/10 y agente ≥ 10/13 (13 casos desde el Metro) |
+| 2 Preguntar al asistente (fin del MVP) | RAG, agente, chat con voz | RAG ≥ 8/10 y agente ≥ 12/15 (15 casos desde el Gran Santiago) |
 | 3 Completar la rúbrica | Guía local, identidad, UX, CI completo | 5 hallazgos corregidos y CI en verde |
 | 4 Cierre | Entrega | Entregado antes del 25-dic 23:59 |
 

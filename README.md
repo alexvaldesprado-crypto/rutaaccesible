@@ -1,6 +1,6 @@
 # RutaAccesible
 
-PWA que muestra los estacionamientos reservados para personas con discapacidad y movilidad reducida en **Santiago Centro, Providencia, Las Condes y Ñuñoa**, con su estado estimado, una guía local (lugares, bencinas, tráfico y avisos), las estaciones de Metro y un asistente con voz que responde con citas.
+PWA que muestra los estacionamientos reservados para personas con discapacidad y movilidad reducida en **las 28 comunas del Gran Santiago con Metro**, con su estado estimado, una guía local (lugares, bencinas, tráfico y avisos), las estaciones de Metro y un asistente con voz que responde con citas.
 
 Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
 
@@ -30,10 +30,10 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 
 - **Guía local:** lugares, entretención, bencinas, tráfico y avisos.
 - **Metro:** red completa en el mapa, en el detalle y en el agente.
-- **Estacionamientos de uso público:** 603, con los cupos que exige la Ley 20.422.
+- **Gran Santiago con Metro (20-dic-2026):** de 4 a 28 comunas (ADR-13 en `spec.md`): 1.849 estacionamientos (55 reservados y 1.794 de uso público, con los cupos que exige la Ley 20.422) y 6.472 lugares.
 - **Identidad visual** y **cabeceras de seguridad** con Service Worker completo.
 - **Dockerfile:** construido en CI.
-- **Tests y evals en CI:** tests de RLS en cada PR; evals con la etiqueta `evals` (en CI: RAG 10/10 y agente 11/13).
+- **Tests y evals en CI:** tests de RLS en cada PR; evals con la etiqueta `evals` (en CI: RAG 10/10 y agente 13/15).
 - **Checklist de producción:** [`docs/checklist_produccion.md`](docs/checklist_produccion.md).
 
 | Fase                     | Resultado                              | Estado                                    |
@@ -49,7 +49,7 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 | Método | Ruta                                                  | Descripción                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/api/health`                                         | Estado de db, redis y llm                                                                                                                                                                                                                                                                                                                                                                                                    |
-| GET    | `/api/estacionamientos?lat&lng&radio&comuna&publicos` | Plazas PcD cercanas con estado estimado (radio 1–3.000 m, por defecto 500; solo las 4 comunas). 20 req/min por IP. Cada uno trae `categoria` (`reservado` o `publico`, este último no verificado) y `cupos_totales`; `publicos=no` deja solo los reservados                                                                                                                                                                  |
+| GET    | `/api/estacionamientos?lat&lng&radio&comuna&publicos` | Plazas PcD cercanas con estado estimado (radio 1–3.000 m, por defecto 500; solo las 28 comunas del alcance). 20 req/min por IP. Cada uno trae `categoria` (`reservado` o `publico`, este último no verificado) y `cupos_totales`; `publicos=no` deja solo los reservados                                                                                                                                                     |
 | GET    | `/api/estacionamientos/:id`                           | Detalle con resumen de reportes vigentes (sin datos de usuarios). 20 req/min por IP                                                                                                                                                                                                                                                                                                                                          |
 | GET    | `/api/metro`                                          | Red completa del Metro de Santiago (L1–L6 y L4A): nombre, líneas y ubicación de cada estación, desde OpenStreetMap. Caché de 1 día en la CDN. 20 req/min por IP                                                                                                                                                                                                                                                              |
 | GET    | `/api/lugares?tipo&lat&lng&radio`                     | Guía local: parques, restaurantes y cafés, atractivos o entretención (bares, pubs, discotecas, cines, teatros, centros culturales) de OpenStreetMap por distancia (radio 100–3.000 m, por defecto 1.500; máx. 10). 20 req/min por IP                                                                                                                                                                                         |
@@ -277,12 +277,16 @@ En la fase 3 decidí lo siguiente:
 | #55 `f4-documento-tecnico`         | Documento técnico (`docs/documento_tecnico.pdf`, 9 páginas)                       |
 | #56 `f3-aviso-version`             | Aviso «Hay una versión nueva · Actualizar»                                        |
 | #57 `f3-reintentar-ubicacion`      | Botón «Usar mi ubicación» en el Mapa con ayuda según el motivo                    |
+| #58 `f3-comunas-config`            | Lista única de comunas con límites reales de OpenStreetMap                        |
+| #59 `f3-gran-santiago`             | Alcance ampliado a las 28 comunas del Gran Santiago con Metro                     |
+| #60 `f4-docs-alcance`              | Documentación, informe y documento técnico con el nuevo alcance                   |
 
 ## Pendientes declarados
 
+- Ordenanzas municipales en la guía solo para Santiago Centro, Providencia, Las Condes y Ñuñoa; en las otras 24 comunas el asistente usa la ley general (Ley 20.422, OGUC, Ley de Tránsito) y lo dice. Avisos enlaza a esas 4 municipalidades y, para el resto, al directorio SINIM.
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
 - Instalación de la PWA en un teléfono real (la app se probó en el navegador del teléfono, no instalada).
-- Sin GPS (o fuera de las 4 comunas) se elige una comuna o se reintenta con «Usar mi ubicación»; la búsqueda por dirección necesita un geocodificador (no incluido).
+- Sin GPS (o fuera de las 28 comunas) se elige una comuna o se reintenta con «Usar mi ubicación»; la búsqueda por dirección necesita un geocodificador (no incluido).
 - Tiempos de viaje sin tráfico real: OSRM público (sin garantía de disponibilidad) con estimación local de respaldo; el tráfico real se ve en Waze por deep link. `consultar_trafico` solo acepta coordenadas (sin geocodificador).
 - Lugares de la guía local, estacionamientos y Metro: datos de OpenStreetMap cargados a mano (`npm run seed:lugares`, `seed:osm`, `seed:metro`); no hay ingesta programada (Vercel Cron) para OSM, CNE ni CEAD. Las instancias públicas de Overpass fallan a ratos.
 - Auth definitiva (Google o enlace mágico) y CAPTCHA invisible: se mantiene la sesión anónima de Supabase del MVP. Los reportes siguen limitados a 10 por hora por usuario y solo se escriben tras la confirmación.
@@ -294,7 +298,7 @@ En la fase 3 decidí lo siguiente:
 - El evaluador corre después de transmitir la respuesta: si reprueba, la UI ya mostró el texto original y lo sustituye con `reemplazo`. Si el evaluador no responde, la respuesta queda (sin `reemplazo`) y entra a la memoria marcada como "no verificada"; un turno reprobado nunca entra.
 - Memoria del asistente: guarda el texto de cada turno, los nombres de las tools usadas y los estacionamientos mostrados (id y dirección), no el resto de los resultados.
 - El agente no busca lugares por nombre: `buscar_lugares` filtra por tipo y radio (máx. 3 km) desde la ubicación, así que un destino lejano nombrado ("Parque Araucano" desde Providencia) puede no aparecer.
-- Estacionamientos: OpenStreetMap solo registra 15 con cupos reservados en las 4 comunas (8 en Ñuñoa, 3 en Providencia, 3 en Las Condes y 1 en Santiago Centro). Desde el 20-dic-2026 se cargan además ~600 **estacionamientos de uso público** (malls, supermercados, clínicas, edificios) que por la Ley 20.422 y la OGUC 2.4.2 deben tener cupos reservados según su tamaño: la app los muestra con una "P" aparte como "por norma debería tener al menos N cupos reservados; no verificado", y los reportes de la gente los confirman o descartan. Casi la mitad no trae dirección ni capacidad total en OSM (se asume el mínimo legal: 1 cupo). En otras comunas OSM tampoco tiene cupos reservados (medido: Vitacura 0, La Reina 0, Estación Central 0), así que no se amplió el alcance.
+- Estacionamientos: OpenStreetMap solo registra 55 con cupos reservados en las 28 comunas (los que más: San Bernardo 15, Pudahuel 11, Quilicura 9 y Ñuñoa 8). Desde el 20-dic-2026 se cargan además 1.794 **estacionamientos de uso público** (malls, supermercados, clínicas, edificios) que por la Ley 20.422 y la OGUC 2.4.2 deben tener cupos reservados según su tamaño: la app los muestra con una "P" aparte como "por norma debería tener al menos N cupos reservados; no verificado", y los reportes de la gente los confirman o descartan. Casi la mitad no trae dirección ni capacidad total en OSM (se asume el mínimo legal: 1 cupo). En otras comunas OSM tampoco tiene cupos reservados (medido: Vitacura 0, La Reina 0, Estación Central 0), así que no se amplió el alcance.
 - Metro: solo nombre, líneas y ubicación de las estaciones (OpenStreetMap, carga manual con `npm run seed:metro`). Sin datos de ascensores ni de accesibilidad: la app envía a metro.cl. La Línea 7 (en construcción) no se carga: al abrir, se agrega a `LINEAS_EN_OPERACION` y se vuelve a correr el seed.
 - Guía local, Bencinas: sin precios (no hay token de la API de la CNE); la app lista las bencineras de OpenStreetMap por distancia y enlaza a Bencina en Línea. Muchas se llaman solo por su marca ("Copec", "Shell"): se distinguen por la distancia y el enlace al mapa. No se ordena por precio.
 - Guía local, Avisos: solo enlaces a fuentes oficiales (Transporte Informa, restricción vehicular del MTT, CEAD y las 4 municipalidades), verificados el 20-dic-2026. La app no guarda ni resume avisos; sin ingesta CEAD ni Cron.
