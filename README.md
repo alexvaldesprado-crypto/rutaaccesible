@@ -53,6 +53,7 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 - **Aviso de versión nueva** para que la PWA instalada no quede en una versión antigua.
 - **Alcance:** de 4 a 28 comunas del Gran Santiago con Metro (ADR-13).
 - **CAPTCHA invisible** (Cloudflare Turnstile) antes de la sesión anónima, activo en producción.
+- **Avisos de privacidad** (hallazgo H1 de la prueba con usuarios, 21-dic-2026): aviso una sola vez antes del permiso de ubicación y del primer dictado, línea en el chat (Anthropic, 24 h) y página [`/privacidad`](https://rutaaccesible-web.vercel.app/privacidad).
 - **Informe** y **documento técnico** en PDF.
 
 | Fase                     | Resultado                              | Estado                                  |
@@ -60,7 +61,7 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 | 0 Fundaciones            | App vacía en producción                | ✅                                      |
 | 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅                                      |
 | 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | ✅                                      |
-| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | ✅ salvo la prueba con 3 personas       |
+| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | ✅ salvo la prueba (1 de 5 hallazgos)   |
 | 4 Cierre                 | Entrega                                | En curso (video y checklist del día 25) |
 
 ## API
@@ -252,13 +253,15 @@ En la fase 4, con mi OK por PR, el agente hizo lo siguiente:
 - **Alcance:** la lista única de comunas con límites reales de OpenStreetMap (Nominatim), la migración del tipo `comuna` y la carga en producción de los estacionamientos y lugares de las 24 comunas nuevas, después de mi autorización.
 - **Seguridad:** el CAPTCHA invisible con Cloudflare Turnstile. Cargó en Vercel la site key pública que le pasé y verificó en producción que sin token Supabase responde 400.
 - **Documentos:** el informe, el documento técnico y este README; corrió las evals en CI (agente 13/15, RAG 10/10) y corrigió la tool de estacionamientos cuando el evaluador marcó una cita sin respaldo.
+- **Privacidad (hallazgo H1):** analizó el comentario de quienes probaron la app, revisó el código y detectó que el informe afirmaba que el audio no salía a terceros, aunque el navegador puede enviarlo a su proveedor. Implementó los avisos de ubicación y voz, la línea del chat y la página `/privacidad` con 7 tests nuevos (#64); registró H1 en el informe y en `docs/prueba_usuarios.md` (#65), regeneró los PDF y verificó en producción.
 
 En la fase 4 decidí lo siguiente:
 
 - **Alcance:** ampliar de 4 a las 28 comunas del Gran Santiago con Metro y desplegarlo sin esperar la prueba con 3 personas.
 - **Seguridad:** usar Turnstile por accesibilidad (sin puzzles de imágenes). Creé la cuenta de Cloudflare y el widget, y activé el CAPTCHA en Supabase con la clave secreta, que nunca pasó por el agente ni por el repo.
 - **Pruebas:** probé el CAPTCHA desde mi navegador (sesión creada con el CAPTCHA exigido).
-- **Revisión:** revisé y fusioné cada PR.
+- **Privacidad:** pedí avisos que no empeoren la experiencia (una sola vez, con alternativa: elegir comuna o escribir) y revisé y aprobé los textos de los avisos y de `/privacidad`.
+- **Revisión:** revisé cada PR. Fusioné hasta el #62; los #63 a #65 los fusionó el agente cuando se lo pedí, con el CI en verde.
 
 | PR                                 | Contenido                                                                         |
 | ---------------------------------- | --------------------------------------------------------------------------------- |
@@ -319,10 +322,12 @@ En la fase 4 decidí lo siguiente:
 | #61 `f4-captcha`                   | CAPTCHA invisible (Cloudflare Turnstile) antes de la sesión anónima               |
 | #62 `f4-docs-captcha`              | Informe y documento técnico con el CAPTCHA                                        |
 | #63 `f4-readme-final`              | README final: entrega, fase 4 y qué hizo el agente                                |
+| #64 `f4-privacidad`                | Avisos de privacidad (ubicación, voz y chat) y página `/privacidad` (H1)          |
+| #65 `f4-informe-hallazgo`          | Hallazgo H1 en el informe, la prueba con usuarios y los PDF                       |
 
 ## Pendientes declarados
 
-- Prueba con 3 personas (guion en `docs/prueba_usuarios.md`): en curso al 21-dic-2026; los hallazgos se agregan si llegan antes de la entrega.
+- Prueba con 3 personas (guion en `docs/prueba_usuarios.md`): en curso al 21-dic-2026. H1 (faltaba el consentimiento para el GPS y la voz) está corregido en producción (#64); los otros hallazgos se agregan si llegan antes de la entrega.
 - Ordenanzas municipales en la guía solo para Santiago Centro, Providencia, Las Condes y Ñuñoa; en las otras 24 comunas el asistente usa la ley general (Ley 20.422, OGUC, Ley de Tránsito) y lo dice. Avisos enlaza a esas 4 municipalidades y, para el resto, al directorio SINIM.
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
 - Instalación de la PWA: probada instalada en el teléfono Android de Alex; no se probó en iPhone.
@@ -334,7 +339,7 @@ En la fase 4 decidí lo siguiente:
 - Abrir la app sin red: el Service Worker guarda las páginas visitadas, la portada, la guía y el asistente, y el catálogo guardado (IndexedDB) muestra los últimos estacionamientos; pero el mapa base (teselas de OpenFreeMap) no se guarda, así que sin red solo se ve la lista. El asistente y la guía necesitan red.
 - CSP con `'unsafe-inline'` en `script-src`: Next hidrata con scripts en línea y un nonce obligaría a renderizar cada página por petición. El resto de la CSP (orígenes permitidos, sin marcos, sin plugins, sin `eval` en producción) sí aplica.
 - Ubicación en vivo (desde el 20-dic-2026): mientras el Mapa, la Guía o el Asistente están visibles, la app sigue la ubicación con `watchPosition` (alta precisión) y se detiene al ocultar la pantalla. La exacta solo se usa en el teléfono (punto azul con círculo de precisión, botón «Seguirme», distancias y orden de la lista); al servidor y al asistente llega redondeada a 3 decimales (~100 m), y solo se vuelve a buscar tras moverse más de 200 m. El consumo de batería depende del teléfono y no se midió.
-- Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada por Alex en su teléfono; no se probó en otros navegadores. Firefox no tiene dictado: el botón se oculta. El dictado escucha en modo continuo y termina tras 4 s de silencio (tope de 30 s); en algunos Android el modo continuo puede repetir palabras.
+- Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada por Alex en su teléfono; no se probó en otros navegadores. Firefox no tiene dictado: el botón se oculta. El dictado escucha en modo continuo y termina tras 4 s de silencio (tope de 30 s); en algunos Android el modo continuo puede repetir palabras. El navegador puede enviar el audio a su proveedor (Google o Apple) para convertirlo en texto: la app lo avisa antes del primer dictado y no fuerza el reconocimiento en el teléfono (`processLocally`), que exige descargar un modelo y no todos los navegadores lo soportan.
 - El evaluador corre después de transmitir la respuesta: si reprueba, la UI ya mostró el texto original y lo sustituye con `reemplazo`. Si el evaluador no responde, la respuesta queda (sin `reemplazo`) y entra a la memoria marcada como "no verificada"; un turno reprobado nunca entra.
 - Memoria del asistente: guarda el texto de cada turno, los nombres de las tools usadas y los estacionamientos mostrados (id y dirección), no el resto de los resultados.
 - El agente no busca lugares por nombre: `buscar_lugares` filtra por tipo y radio (máx. 3 km) desde la ubicación, así que un destino lejano nombrado ("Parque Araucano" desde Providencia) puede no aparecer.
