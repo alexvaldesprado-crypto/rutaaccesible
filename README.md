@@ -261,7 +261,7 @@ En la fase 4 decidí lo siguiente:
 - **Seguridad:** usar Turnstile por accesibilidad (sin puzzles de imágenes). Creé la cuenta de Cloudflare y el widget, y activé el CAPTCHA en Supabase con la clave secreta, que nunca pasó por el agente ni por el repo.
 - **Pruebas:** probé el CAPTCHA desde mi navegador (sesión creada con el CAPTCHA exigido).
 - **Privacidad:** pedí avisos que no empeoren la experiencia (una sola vez, con alternativa: elegir comuna o escribir) y revisé y aprobé los textos de los avisos y de `/privacidad`.
-- **Revisión:** revisé cada PR. Fusioné hasta el #62; los #63 a #66 los fusionó el agente cuando se lo pedí, con el CI en verde.
+- **Revisión:** revisé cada PR. Fusioné hasta el #62; desde el #63 los fusionó el agente cuando se lo pedí, con el CI en verde.
 
 | PR                                 | Contenido                                                                         |
 | ---------------------------------- | --------------------------------------------------------------------------------- |
@@ -325,6 +325,7 @@ En la fase 4 decidí lo siguiente:
 | #64 `f4-privacidad`                | Avisos de privacidad (ubicación, voz y chat) y página `/privacidad` (H1)          |
 | #65 `f4-informe-hallazgo`          | Hallazgo H1 en el informe, la prueba con usuarios y los PDF                       |
 | #66 `f4-readme-privacidad`         | README con el hallazgo H1 y los avisos de privacidad                              |
+| #67 `f4-fix-dictado`               | El dictado lanzaba «Illegal invocation» y nunca empezaba (venía de #40)           |
 
 ## Pendientes declarados
 
@@ -340,7 +341,7 @@ En la fase 4 decidí lo siguiente:
 - Abrir la app sin red: el Service Worker guarda las páginas visitadas, la portada, la guía y el asistente, y el catálogo guardado (IndexedDB) muestra los últimos estacionamientos; pero el mapa base (teselas de OpenFreeMap) no se guarda, así que sin red solo se ve la lista. El asistente y la guía necesitan red.
 - CSP con `'unsafe-inline'` en `script-src`: Next hidrata con scripts en línea y un nonce obligaría a renderizar cada página por petición. El resto de la CSP (orígenes permitidos, sin marcos, sin plugins, sin `eval` en producción) sí aplica.
 - Ubicación en vivo (desde el 20-dic-2026): mientras el Mapa, la Guía o el Asistente están visibles, la app sigue la ubicación con `watchPosition` (alta precisión) y se detiene al ocultar la pantalla. La exacta solo se usa en el teléfono (punto azul con círculo de precisión, botón «Seguirme», distancias y orden de la lista); al servidor y al asistente llega redondeada a 3 decimales (~100 m), y solo se vuelve a buscar tras moverse más de 200 m. El consumo de batería depende del teléfono y no se midió.
-- Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada por Alex en su teléfono; no se probó en otros navegadores. Firefox no tiene dictado: el botón se oculta. El dictado escucha en modo continuo y termina tras 4 s de silencio (tope de 30 s); en algunos Android el modo continuo puede repetir palabras. El navegador puede enviar el audio a su proveedor (Google o Apple) para convertirlo en texto: la app lo avisa antes del primer dictado y no fuerza el reconocimiento en el teléfono (`processLocally`), que exige descargar un modelo y no todos los navegadores lo soportan.
+- Voz del asistente (dictado `SpeechRecognition` y lectura `speechSynthesis`) probada por Alex en su teléfono el 20-dic-2026, antes de #40. Ese PR rompió el dictado en Chrome (`setTimeout` llamado como método lanzaba «Illegal invocation» y la pantalla quedaba en «Escuchando…»); se detectó el 21-dic al verificar los avisos de privacidad y se corrigió en #67, verificado en producción con Chrome headless (reconocimiento de voz simulado). Falta repetir la prueba con el micrófono real. No se probó en otros navegadores. Firefox no tiene dictado: el botón se oculta. El dictado escucha en modo continuo y termina tras 4 s de silencio (tope de 30 s); en algunos Android el modo continuo puede repetir palabras. El navegador puede enviar el audio a su proveedor (Google o Apple) para convertirlo en texto: la app lo avisa antes del primer dictado y no fuerza el reconocimiento en el teléfono (`processLocally`), que exige descargar un modelo y no todos los navegadores lo soportan.
 - El evaluador corre después de transmitir la respuesta: si reprueba, la UI ya mostró el texto original y lo sustituye con `reemplazo`. Si el evaluador no responde, la respuesta queda (sin `reemplazo`) y entra a la memoria marcada como "no verificada"; un turno reprobado nunca entra.
 - Memoria del asistente: guarda el texto de cada turno, los nombres de las tools usadas y los estacionamientos mostrados (id y dirección), no el resto de los resultados.
 - El agente no busca lugares por nombre: `buscar_lugares` filtra por tipo y radio (máx. 3 km) desde la ubicación, así que un destino lejano nombrado ("Parque Araucano" desde Providencia) puede no aparecer.

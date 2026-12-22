@@ -99,7 +99,7 @@ Agente
 
 Pantalla
 - [x] Pantalla **Asistente**: streaming, tools usadas visibles, citas enlazadas, tarjeta de confirmación, estado "Revisando…". *PR f2-asistente; `fin` trae las citas.*
-- [x] Voz: dictado `SpeechRecognition` (es-CL) con detección de soporte y botón "Escuchar" (`speechSynthesis`). *PR f2-asistente; probada por Alex en su teléfono el 20-dic-2026 (dictado y reporte confirmado).*
+- [x] Voz: dictado `SpeechRecognition` (es-CL) con detección de soporte y botón "Escuchar" (`speechSynthesis`). *PR f2-asistente; probada por Alex en su teléfono el 20-dic-2026 (dictado y reporte confirmado), antes de #40. #40 rompió el dictado en Chrome («Illegal invocation»): se detectó el 21-dic al verificar los avisos de privacidad y se corrigió en #67, verificado en producción con Chrome headless.*
 
 **Puerta de salida:** RAG ≥ 8/10 y agente ≥ 9/12 corriendo contra producción, y una conversación completa por voz que termina en un reporte confirmado. **MVP listo.**
 
