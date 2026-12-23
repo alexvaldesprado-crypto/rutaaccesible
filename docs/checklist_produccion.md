@@ -1,24 +1,36 @@
 # Checklist de producción (spec.md §13)
 
-Revisado el 20-dic-2026 contra producción, con la versión `0.1.0+2055ab5`.
+**Última revisión:** 23-dic-2026, contra producción con la versión `0.1.0+fc77fb1` (web y API). La primera revisión fue el 20-dic-2026 con `0.1.0+2055ab5`.
 
 - Web: https://rutaaccesible-web.vercel.app
 - API: https://rutaaccesible-api.vercel.app
 
-| # | Punto | Estado | Cómo se comprobó |
+| # | Punto | Estado | Cómo se comprobó (23-dic-2026) |
 | --- | --- | --- | --- |
-| 1 | gitleaks limpio en todo el historial | ✅ | `gitleaks detect --source .`: hay 2 falsos positivos en el commit `3b074b7`: `"clave-123456"`, la clave de idempotencia de prueba de `frontend/lib/detalle.test.ts`, que no es un secreto. Quedaron registrados con su motivo en `.gitleaksignore`; con eso, «no leaks found». El CI corre gitleaks en cada PR. |
-| 2 | `.env.example` sin valores | ✅ | Tiene 20 variables y todas vacías (`NOMBRE=`). `.env*` está en `.gitignore`; el único versionado es `.env.example`. |
-| 3 | RLS verificado | ✅ | **Contra producción con la clave pública (anon):** `POST` a las 8 tablas da 401 (sin escritura anónima); `GET reportes` da `[]` (un anónimo no ve reportes); las RPC dan 401 a anon (solo `service_role`, en el backend). Las tablas públicas (`estacionamientos`, `lugares`, `estaciones_metro`, RAG, `bencineras`, `avisos`) se leen, como define spec.md §5. **En CI:** el job «Base de datos (RLS y RPC)» corre 28 tests en cada PR. |
-| 4 | Tope de gasto en Anthropic activo | ⏳ Alex | Se configura en la consola de Anthropic y no se puede ver desde el repo. El 20-dic-2026 se alcanzó una vez y luego se ajustó, lo que muestra que está activo. Alex debe confirmar el monto en *Settings → Limits*. |
-| 5 | `/api/health` 200 en producción | ✅ | `{"status":"ok","version":"0.1.0+2055ab5","checks":{"db":"ok","redis":"ok","llm":"ok"}}` |
-| 6 | Supabase no pausado | ✅ | `supabase projects list` da `rutaaccesible ACTIVE_HEALTHY sa-east-1`. En el plan gratuito se pausa tras 7 días sin actividad; hay que revisarlo de nuevo el día de la entrega. |
-| 7 | PWA instalable en Chrome Android | ✅ | Chrome (CDP) da `Page.getInstallabilityErrors: []`. El manifest es válido (`standalone`, `es-CL`, íconos 192/512 y maskable) y `sw.js` está activo. |
-| 7b | PWA instalable en Safari iOS | ⏳ Alex | El HTML ya trae `apple-touch-icon`, `apple-mobile-web-app-title`, `apple-mobile-web-app-status-bar-style` y `mobile-web-app-capable`. Falta probar «Compartir → Agregar a pantalla de inicio» en un iPhone real. |
-| 8 | Evals en meta | ✅ | Corrida en CI del 20-dic-2026 (run 50670213623, PR #50): `eval:rag` 10/10 (meta ≥ 8) y `eval:agente` 11/13 (meta ≥ 10). Latencia p50 6,9 s, primer token 1,1 s, ≈ US$0,014 por conversación. |
-| 9 | Pendientes declarados (días 8 y 9 del curso) | ✅ | En el README, «Pendientes declarados»: app móvil nativa (día 8) y cloud/escalamiento (día 9), auth definitiva + CAPTCHA, Langfuse/Sentry, ingesta CNE/CEAD (avisos como enlaces, bencinas sin precio). También en `mobile/README.md`. |
+| 1 | gitleaks limpio en todo el historial | ✅ | `gitleaks detect --source .` da «no leaks found». Los 2 falsos positivos del commit `3b074b7` (la clave de idempotencia de prueba `"clave-123456"`) siguen registrados con su motivo en `.gitleaksignore`. El CI corre gitleaks en cada PR. |
+| 2 | `.env.example` sin valores | ✅ | Tiene 17 variables y todas vacías (`NOMBRE=`). El único archivo `.env*` versionado es `.env.example`. Desde el ADR-14 ya no incluye `LANGFUSE_*` ni `NEXT_PUBLIC_SENTRY_DSN`. |
+| 3 | RLS verificado | ✅ | **Contra producción con la clave pública (publishable):**<br>• `POST` a las 10 tablas da 401, sin escritura anónima: `estacionamientos`, `reportes`, `lugares`, `estaciones_metro`, `documentos_rag`, `fragmentos_rag`, `bencineras`, `avisos`.<br>• `GET reportes` da `[]`: un anónimo no ve reportes.<br>• Las RPC `detalle_estacionamiento` y `estado_estimado` dan `42501 permission denied`, porque solo `service_role` las ejecuta, en el backend.<br>• `GET estacionamientos` da 200: es lectura pública por diseño.<br>**En CI:** el job «Base de datos (RLS y RPC)» corre 28 tests en cada PR. |
+| 4 | Tope de gasto en Anthropic activo | ⏳ Alex | Se configura en la consola de Anthropic y no se ve desde el repo. El 20-dic-2026 se alcanzó una vez y se ajustó, lo que muestra que está activo. Alex debe confirmar el monto en *Settings → Limits*. |
+| 5 | `/api/health` 200 en producción | ✅ | `{"status":"ok","version":"0.1.0+fc77fb1","checks":{"db":"ok","redis":"ok","llm":"ok"}}` |
+| 6 | Supabase no pausado | ✅ | `supabase projects list` da `rutaaccesible ACTIVE_HEALTHY sa-east-1`. El plan gratuito pausa el proyecto tras 7 días sin actividad. |
+| 7 | PWA instalable en Chrome Android | ✅ | En Chrome (CDP):<br>• `Page.getInstallabilityErrors` da `[]`;<br>• el manifest es `standalone`, `es-CL`, con íconos 192, 512 y 512 maskable;<br>• `sw.js` está activo;<br>• 0 violaciones de CSP.<br>Alex la instaló en su teléfono Android. |
+| 7b | PWA instalable en Safari iOS | ⏳ Alex | El HTML trae `apple-touch-icon`, `apple-mobile-web-app-title`, `apple-mobile-web-app-status-bar-style` y `mobile-web-app-capable`. Falta probar «Compartir → Agregar a pantalla de inicio» en un iPhone real. |
+| 8 | Evals en meta | ✅ | Última corrida en CI: run 50693908772, PR #59, 20-dic-2026.<br>• `eval:agente` 13/15 (meta ≥ 12) y `eval:rag` 10/10 (meta ≥ 8).<br>• Ningún PR posterior tocó el agente, los prompts, el RAG ni los casos (`git log 20754da..HEAD` sobre esas rutas sale vacío), así que el resultado sigue vigente. |
+| 9 | Pendientes declarados (días 8 y 9 del curso) | ✅ | En el README, sección «Pendientes declarados», y en `mobile/README.md`:<br>• app móvil nativa (día 8) y cloud/escalamiento (día 9);<br>• auth definitiva;<br>• ingesta CNE/CEAD (bencinas sin precio y avisos como enlaces);<br>• ordenanzas solo de 4 comunas.<br>Langfuse y Sentry quedan fuera de alcance por decisión (ADR-14). |
 
-**Antes de entregar** (24–25 dic):
+## Verificaciones adicionales (23-dic-2026)
 
-- [ ] repetir los puntos 5 y 6 el día de la entrega;
-- [ ] Alex confirma los puntos 4 y 7b.
+| Punto | Estado | Cómo se comprobó |
+| --- | --- | --- |
+| CAPTCHA exigido | ✅ | `POST /auth/v1/signup` sin token da `400 captcha_failed`. |
+| Alcance de 28 comunas | ✅ | Búsqueda de 1 km: Maipú da 9 estacionamientos, Puente Alto 11 y Ñuñoa 29; Colina da `fuera_de_alcance`. |
+| Cabeceras de seguridad | ✅ | HSTS (`max-age=63072000; includeSubDomains; preload`), `X-Frame-Options: DENY` y `nosniff`. |
+| Versión publicada | ✅ | `/version` da `fc77fb1`, igual a `main`. |
+| Observabilidad | ✅ | Evidencia de producción en `docs/observabilidad.md` (ADR-14). |
+
+## Día de la entrega (25-dic)
+
+- [ ] Repetir los puntos 5 y 6 (salud y Supabase activo).
+- [ ] Alex confirma el punto 4 (tope de gasto en Anthropic).
+- [ ] Alex confirma el punto 7b (iPhone).
+- [ ] Alex envía el video por correo al evaluador.
