@@ -251,12 +251,15 @@
   <tr><td>Costo LLM por conversación</td><td>≈ US$0,014</td></tr>
   <tr><td>Ahorro por prompt caching</td><td>−65 % (3 turnos)</td></tr>
   <tr><td>Costo de una corrida de evals</td><td>≈ US$0,30</td></tr>
+  <tr><td>Observabilidad en producción (23-dic, 16 turnos)</td><td>p50 7,9 s · p95 15,0 s · 84,5 % de caché · US$0,012/turno · 0 errores</td></tr>
   <tr><td>Datos en producción</td><td>1.849 estacionamientos · 6.472 lugares · 126 estaciones · 87 fragmentos</td></tr>
 </table>
 </div>
 </div>
 
 <div style="break-inside: avoid">
+<p class="nota"><b>Observabilidad:</b> el backend escribe logs JSON por turno, llamada al LLM, tool y error (tokens, caché, latencia, costo y veredicto del evaluador). <code>npm run obs:reporte</code> los exporta de Vercel, verifica la privacidad y versiona la evidencia en <code>docs/observabilidad.md</code> (ADR-14). Langfuse y Sentry, fuera de alcance por decisión.</p>
+
 <h2>8. Prueba con usuarios</h2>
 <p><span class="pend">En curso:</span> 3 personas prueban la app con el guion de <code>docs/prueba_usuarios.md</code>. Los 5 hallazgos y su corrección (un PR por hallazgo) se agregan a esta sección; 1 de 5 registrado y corregido.</p>
 <table>
@@ -278,7 +281,6 @@
 <p>Están fuera de alcance la app móvil nativa (día 8) y el escalamiento en la nube (día 9). Quedan pendientes:</p>
 <ul>
   <li>auth definitiva (Google o enlace mágico);</li>
-  <li>Langfuse y Sentry (hoy se usan logs JSON con tokens, latencia y costo);</li>
   <li>ingesta programada de CNE, CEAD y OSM con Cron (bencinas sin precio y avisos como enlaces);</li>
   <li>teselas del mapa sin conexión;</li>
   <li>búsqueda por dirección (no hay geocodificador);</li>

@@ -20,14 +20,15 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 
 ## Entrega
 
-| Documento                     | Ubicación                                                                               |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| Informe (4 páginas)           | [`informe.pdf`](informe.pdf)                                                            |
-| Documento técnico (9 páginas) | [`docs/documento_tecnico.pdf`](docs/documento_tecnico.pdf)                              |
-| Video (≤ 3 min)               | _Enlace pendiente: se agrega al grabarlo._                                              |
-| Arquitectura y ADRs           | [`docs/arquitectura.md`](docs/arquitectura.md) y [`spec.md`](spec.md) (ADR-12 y ADR-13) |
-| Prueba con usuarios           | [`docs/prueba_usuarios.md`](docs/prueba_usuarios.md)                                    |
-| Checklist de producción       | [`docs/checklist_produccion.md`](docs/checklist_produccion.md)                          |
+| Documento                                | Ubicación                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Informe (4 páginas)                      | [`informe.pdf`](informe.pdf)                                                                     |
+| Documento técnico (9 páginas)            | [`docs/documento_tecnico.pdf`](docs/documento_tecnico.pdf)                                       |
+| Video (≤ 3 min)                          | _Enlace pendiente: se agrega al grabarlo._                                                       |
+| Arquitectura y ADRs                      | [`docs/arquitectura.md`](docs/arquitectura.md) y [`spec.md`](spec.md) (ADR-12 y ADR-13)          |
+| Prueba con usuarios                      | [`docs/prueba_usuarios.md`](docs/prueba_usuarios.md)                                             |
+| Checklist de producción                  | [`docs/checklist_produccion.md`](docs/checklist_produccion.md)                                   |
+| Observabilidad (evidencia de producción) | [`docs/observabilidad.md`](docs/observabilidad.md) y `eval/resultados/observabilidad-*` (ADR-14) |
 
 ## Estado
 
@@ -263,69 +264,70 @@ En la fase 4 decidí lo siguiente:
 - **Privacidad:** pedí avisos que no empeoren la experiencia (una sola vez, con alternativa: elegir comuna o escribir) y revisé y aprobé los textos de los avisos y de `/privacidad`.
 - **Revisión:** revisé cada PR. Fusioné hasta el #62; desde el #63 los fusionó el agente cuando se lo pedí, con el CI en verde.
 
-| PR                                 | Contenido                                                                         |
-| ---------------------------------- | --------------------------------------------------------------------------------- |
-| #1 `f0-monorepo`                   | Workspaces, TypeScript estricto, ESLint, Prettier, Vitest, `.env.example`         |
-| #2 `f0-ci`                         | GitHub Actions: lint, tipos, tests y gitleaks                                     |
-| #3 `f0-health`                     | API Hono con `/api/health`                                                        |
-| #4 `f0-supabase`                   | Migración inicial con PostGIS, pgvector y RLS                                     |
-| #5 `f0-pwa`                        | PWA Next.js, manifest, Service Worker y rewrite                                   |
-| #6 `f0-prompts`                    | 6 prompts v0.1 y cargador con cabecera validada                                   |
-| #7 `f0-brief`                      | `docs/brief.md`                                                                   |
-| #8 `f0-vercel-api`                 | Arreglos de despliegue en Vercel y Node 26                                        |
-| #9 `f0-deploy`                     | README y cierre de la fase 0                                                      |
-| #10 `f1-rpc`                       | RPC `buscar_estacionamientos` y `detalle_estacionamiento` con estado estimado     |
-| #11 `f1-seed`                      | Datos sintéticos para Supabase local                                              |
-| #12 `f1-seed-osm`                  | `npm run seed:osm` (Overpass, 4 comunas)                                          |
-| #15 `f1-seed-propias-2`            | `npm run seed:propias` desde CSV de plazas verificadas (reemplaza #13)            |
-| #16 `f1-api-lectura-2`             | `GET /api/estacionamientos` y `/:id` con rate limit (reemplaza #14)               |
-| #17 `f1-fix-limite`                | Arreglo: el rate limit contaba doble                                              |
-| #18 `f1-api-reportes`              | `POST /api/reportes` con JWT, idempotencia y 10/h por usuario                     |
-| #19 `f1-mapa`                      | Pantalla Mapa: MapLibre + OpenFreeMap, filtros, lista accesible, IndexedDB        |
-| #21 `f1-detalle-2`                 | Pantalla Detalle: deep links y reporte con confirmación (reemplaza #20)           |
-| #22–#25 `f1-cierre`…               | Cierre de la fase 1, vocabulario «estacionamiento» y «cupos», arreglo del diálogo |
-| #26 `f2-llm`                       | Cliente LLM con modelos por variable de entorno y prompts v0.2                    |
-| #27 `f2-fichas`                    | 18 fichas del RAG                                                                 |
-| #28 `f2-rag-ingesta`               | Ingesta con Voyage y búsqueda híbrida (RRF)                                       |
-| #29 `f2-rag-ask`                   | `POST /api/rag/ask` con citas y `eval:rag`                                        |
-| #30 `f2-rag-cierre`                | RAG verificado en producción                                                      |
-| #31 `f2-tools`                     | 5 tools del agente y lugares de OSM precargados                                   |
-| #32 `f2-agente`                    | `/api/chat` (SSE), confirmación de reportes y memoria                             |
-| #33 `f2-evaluador`                 | Evaluador con regeneración única y `eval:agente`                                  |
-| #34 `f2-ahorro`                    | Prompt caching y memoria de estacionamientos mostrados                            |
-| #35 `f2-asistente`                 | Pantalla Asistente con streaming, confirmación y voz                              |
-| #36 `f2-comparacion`               | Comparación Haiku vs Sonnet (se mantiene Sonnet)                                  |
-| #37 `f2-gitignore-agents`          | Ignorar `frontend/AGENTS.md`                                                      |
-| #38 `f2-cierre`                    | Evals contra producción y cierre de la fase 2                                     |
-| #39 `f2-fix-evaluador`             | Evaluador sin truncarse; turno sin veredicto en memoria                           |
-| #40 `f3-dictado-pausas`            | Dictado con más tiempo para hablar (corta tras 4 s de silencio)                   |
-| #41 `f3-metro`                     | Red completa del Metro en el mapa, el detalle y el agente                         |
-| #42 `f3-claude-meta`               | Meta de `eval:agente` ≥ 10/13                                                     |
-| #43 `f3-dockerfile`                | Dockerfile del backend construido en CI y plan B en Cloud Run                     |
-| #44 `f3-guia`                      | Pantalla Guía local: lugares, bencinas, tráfico y avisos                          |
-| #45 `f3-identidad`                 | Logo, paleta, íconos de la PWA e ilustraciones                                    |
-| #46 `f3-prueba-guion`              | Guion de la prueba con 3 personas                                                 |
-| #47 `f3-seguridad`                 | Cabeceras de seguridad (CSP, HSTS) y Service Worker completo                      |
-| #48 `f3-estacionamientos-publicos` | 603 estacionamientos de uso público con cupos exigidos por la Ley 20.422          |
-| #49 `f3-entretencion`              | Entretención (335) y cafés en la guía local                                       |
-| #50 `f3-evals-ci`                  | Evals con etiqueta y tests de RLS en CI                                           |
-| #51 `f4-checklist`                 | Checklist de producción y falsos positivos de gitleaks                            |
-| #52 `f4-readme`                    | README con el estado de la fase 3                                                 |
-| #53 `f4-informe`                   | Informe de entrega (`informe.pdf`, 4 páginas)                                     |
-| #54 `f3-ubicacion-en-vivo`         | Ubicación en vivo: punto azul, «Seguirme» y distancias exactas en el teléfono     |
-| #55 `f4-documento-tecnico`         | Documento técnico (`docs/documento_tecnico.pdf`, 9 páginas)                       |
-| #56 `f3-aviso-version`             | Aviso «Hay una versión nueva · Actualizar»                                        |
-| #57 `f3-reintentar-ubicacion`      | Botón «Usar mi ubicación» en el Mapa con ayuda según el motivo                    |
-| #58 `f3-comunas-config`            | Lista única de comunas con límites reales de OpenStreetMap                        |
-| #59 `f3-gran-santiago`             | Alcance ampliado a las 28 comunas del Gran Santiago con Metro                     |
-| #60 `f4-docs-alcance`              | Documentación, informe y documento técnico con el nuevo alcance                   |
-| #61 `f4-captcha`                   | CAPTCHA invisible (Cloudflare Turnstile) antes de la sesión anónima               |
-| #62 `f4-docs-captcha`              | Informe y documento técnico con el CAPTCHA                                        |
-| #63 `f4-readme-final`              | README final: entrega, fase 4 y qué hizo el agente                                |
-| #64 `f4-privacidad`                | Avisos de privacidad (ubicación, voz y chat) y página `/privacidad` (H1)          |
-| #65 `f4-informe-hallazgo`          | Hallazgo H1 en el informe, la prueba con usuarios y los PDF                       |
-| #66 `f4-readme-privacidad`         | README con el hallazgo H1 y los avisos de privacidad                              |
-| #67 `f4-fix-dictado`               | El dictado lanzaba «Illegal invocation» y nunca empezaba (venía de #40)           |
+| PR                                 | Contenido                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| #1 `f0-monorepo`                   | Workspaces, TypeScript estricto, ESLint, Prettier, Vitest, `.env.example`             |
+| #2 `f0-ci`                         | GitHub Actions: lint, tipos, tests y gitleaks                                         |
+| #3 `f0-health`                     | API Hono con `/api/health`                                                            |
+| #4 `f0-supabase`                   | Migración inicial con PostGIS, pgvector y RLS                                         |
+| #5 `f0-pwa`                        | PWA Next.js, manifest, Service Worker y rewrite                                       |
+| #6 `f0-prompts`                    | 6 prompts v0.1 y cargador con cabecera validada                                       |
+| #7 `f0-brief`                      | `docs/brief.md`                                                                       |
+| #8 `f0-vercel-api`                 | Arreglos de despliegue en Vercel y Node 26                                            |
+| #9 `f0-deploy`                     | README y cierre de la fase 0                                                          |
+| #10 `f1-rpc`                       | RPC `buscar_estacionamientos` y `detalle_estacionamiento` con estado estimado         |
+| #11 `f1-seed`                      | Datos sintéticos para Supabase local                                                  |
+| #12 `f1-seed-osm`                  | `npm run seed:osm` (Overpass, 4 comunas)                                              |
+| #15 `f1-seed-propias-2`            | `npm run seed:propias` desde CSV de plazas verificadas (reemplaza #13)                |
+| #16 `f1-api-lectura-2`             | `GET /api/estacionamientos` y `/:id` con rate limit (reemplaza #14)                   |
+| #17 `f1-fix-limite`                | Arreglo: el rate limit contaba doble                                                  |
+| #18 `f1-api-reportes`              | `POST /api/reportes` con JWT, idempotencia y 10/h por usuario                         |
+| #19 `f1-mapa`                      | Pantalla Mapa: MapLibre + OpenFreeMap, filtros, lista accesible, IndexedDB            |
+| #21 `f1-detalle-2`                 | Pantalla Detalle: deep links y reporte con confirmación (reemplaza #20)               |
+| #22–#25 `f1-cierre`…               | Cierre de la fase 1, vocabulario «estacionamiento» y «cupos», arreglo del diálogo     |
+| #26 `f2-llm`                       | Cliente LLM con modelos por variable de entorno y prompts v0.2                        |
+| #27 `f2-fichas`                    | 18 fichas del RAG                                                                     |
+| #28 `f2-rag-ingesta`               | Ingesta con Voyage y búsqueda híbrida (RRF)                                           |
+| #29 `f2-rag-ask`                   | `POST /api/rag/ask` con citas y `eval:rag`                                            |
+| #30 `f2-rag-cierre`                | RAG verificado en producción                                                          |
+| #31 `f2-tools`                     | 5 tools del agente y lugares de OSM precargados                                       |
+| #32 `f2-agente`                    | `/api/chat` (SSE), confirmación de reportes y memoria                                 |
+| #33 `f2-evaluador`                 | Evaluador con regeneración única y `eval:agente`                                      |
+| #34 `f2-ahorro`                    | Prompt caching y memoria de estacionamientos mostrados                                |
+| #35 `f2-asistente`                 | Pantalla Asistente con streaming, confirmación y voz                                  |
+| #36 `f2-comparacion`               | Comparación Haiku vs Sonnet (se mantiene Sonnet)                                      |
+| #37 `f2-gitignore-agents`          | Ignorar `frontend/AGENTS.md`                                                          |
+| #38 `f2-cierre`                    | Evals contra producción y cierre de la fase 2                                         |
+| #39 `f2-fix-evaluador`             | Evaluador sin truncarse; turno sin veredicto en memoria                               |
+| #40 `f3-dictado-pausas`            | Dictado con más tiempo para hablar (corta tras 4 s de silencio)                       |
+| #41 `f3-metro`                     | Red completa del Metro en el mapa, el detalle y el agente                             |
+| #42 `f3-claude-meta`               | Meta de `eval:agente` ≥ 10/13                                                         |
+| #43 `f3-dockerfile`                | Dockerfile del backend construido en CI y plan B en Cloud Run                         |
+| #44 `f3-guia`                      | Pantalla Guía local: lugares, bencinas, tráfico y avisos                              |
+| #45 `f3-identidad`                 | Logo, paleta, íconos de la PWA e ilustraciones                                        |
+| #46 `f3-prueba-guion`              | Guion de la prueba con 3 personas                                                     |
+| #47 `f3-seguridad`                 | Cabeceras de seguridad (CSP, HSTS) y Service Worker completo                          |
+| #48 `f3-estacionamientos-publicos` | 603 estacionamientos de uso público con cupos exigidos por la Ley 20.422              |
+| #49 `f3-entretencion`              | Entretención (335) y cafés en la guía local                                           |
+| #50 `f3-evals-ci`                  | Evals con etiqueta y tests de RLS en CI                                               |
+| #51 `f4-checklist`                 | Checklist de producción y falsos positivos de gitleaks                                |
+| #52 `f4-readme`                    | README con el estado de la fase 3                                                     |
+| #53 `f4-informe`                   | Informe de entrega (`informe.pdf`, 4 páginas)                                         |
+| #54 `f3-ubicacion-en-vivo`         | Ubicación en vivo: punto azul, «Seguirme» y distancias exactas en el teléfono         |
+| #55 `f4-documento-tecnico`         | Documento técnico (`docs/documento_tecnico.pdf`, 9 páginas)                           |
+| #56 `f3-aviso-version`             | Aviso «Hay una versión nueva · Actualizar»                                            |
+| #57 `f3-reintentar-ubicacion`      | Botón «Usar mi ubicación» en el Mapa con ayuda según el motivo                        |
+| #58 `f3-comunas-config`            | Lista única de comunas con límites reales de OpenStreetMap                            |
+| #59 `f3-gran-santiago`             | Alcance ampliado a las 28 comunas del Gran Santiago con Metro                         |
+| #60 `f4-docs-alcance`              | Documentación, informe y documento técnico con el nuevo alcance                       |
+| #61 `f4-captcha`                   | CAPTCHA invisible (Cloudflare Turnstile) antes de la sesión anónima                   |
+| #62 `f4-docs-captcha`              | Informe y documento técnico con el CAPTCHA                                            |
+| #63 `f4-readme-final`              | README final: entrega, fase 4 y qué hizo el agente                                    |
+| #64 `f4-privacidad`                | Avisos de privacidad (ubicación, voz y chat) y página `/privacidad` (H1)              |
+| #65 `f4-informe-hallazgo`          | Hallazgo H1 en el informe, la prueba con usuarios y los PDF                           |
+| #66 `f4-readme-privacidad`         | README con el hallazgo H1 y los avisos de privacidad                                  |
+| #67 `f4-fix-dictado`               | El dictado lanzaba «Illegal invocation» y nunca empezaba (venía de #40)               |
+| #72 `f4-observabilidad`            | Observabilidad con evidencia versionada de producción (`npm run obs:reporte`, ADR-14) |
 
 ## Pendientes declarados
 
@@ -337,7 +339,7 @@ En la fase 4 decidí lo siguiente:
 - Tiempos de viaje sin tráfico real: OSRM público (sin garantía de disponibilidad) con estimación local de respaldo; el tráfico real se ve en Waze por deep link. `consultar_trafico` solo acepta coordenadas (sin geocodificador).
 - Lugares de la guía local, estacionamientos y Metro: datos de OpenStreetMap cargados a mano (`npm run seed:lugares`, `seed:osm`, `seed:metro`); no hay ingesta programada (Vercel Cron) para OSM, CNE ni CEAD. Las instancias públicas de Overpass fallan a ratos.
 - Auth definitiva (Google o enlace mágico): se mantiene la sesión anónima de Supabase del MVP, protegida desde el 21-dic-2026 con CAPTCHA invisible (Cloudflare Turnstile, sin puzzles de imágenes; Supabase valida el token). Los reportes siguen limitados a 10 por hora por usuario y solo se escriben tras la confirmación.
-- Observabilidad con Langfuse (trazas del agente) y Sentry (frontend): no incluida. El backend deja logs JSON estructurados (tokens, latencia y costo estimado por turno).
+- Observabilidad: logs JSON estructurados del backend en Vercel, con evidencia de producción versionada en [`docs/observabilidad.md`](docs/observabilidad.md) (`npm run obs:reporte`, ADR-14). Langfuse y Sentry quedan fuera de alcance por decisión; no hay alertas automáticas.
 - Abrir la app sin red: el Service Worker guarda las páginas visitadas, la portada, la guía y el asistente, y el catálogo guardado (IndexedDB) muestra los últimos estacionamientos; pero el mapa base (teselas de OpenFreeMap) no se guarda, así que sin red solo se ve la lista. El asistente y la guía necesitan red.
 - CSP con `'unsafe-inline'` en `script-src`: Next hidrata con scripts en línea y un nonce obligaría a renderizar cada página por petición. El resto de la CSP (orígenes permitidos, sin marcos, sin plugins, sin `eval` en producción) sí aplica.
 - Ubicación en vivo (desde el 20-dic-2026): mientras el Mapa, la Guía o el Asistente están visibles, la app sigue la ubicación con `watchPosition` (alta precisión) y se detiene al ocultar la pantalla. La exacta solo se usa en el teléfono (punto azul con círculo de precisión, botón «Seguirme», distancias y orden de la lista); al servidor y al asistente llega redondeada a 3 decimales (~100 m), y solo se vuelve a buscar tras moverse más de 200 m. El consumo de batería depende del teléfono y no se midió.

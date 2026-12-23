@@ -385,13 +385,14 @@
   </li>
   <li><b>Evals del agente:</b> 15 casos que cubren intención, tools, parámetros, confirmación de reportes, no escribir sin permiso, 2 inyecciones y el alcance (Maipú dentro, Colina fuera). Un juez (Haiku) evalúa cada respuesta contra su criterio. En RAG hay 10 preguntas con la respuesta y el documento esperados.</li>
   <li><b>Plan B:</b> <code>backend/Dockerfile</code> en 3 etapas, con usuario no root y sin <code>.env</code>. Está documentado para Cloud Run con <code>--min-instances 0</code>.</li>
+  <li><b>Observabilidad (ADR-14):</b> logs JSON estructurados por turno (<code>turno_agente</code>), llamada al LLM (<code>llm</code>), tool (<code>tool</code>) y error (<code>error_*</code>), con tokens, caché, latencia, costo y veredicto del evaluador, sin texto del usuario ni coordenadas exactas. <code>npm run obs:reporte</code> exporta los logs de Vercel, verifica la privacidad y versiona eventos y agregados en <code>eval/resultados/</code>. Evidencia del 23-dic en producción (<code>docs/observabilidad.md</code>): 16 turnos, p50 7,9 s, p95 15,0 s, 84,5 % de caché, US$0,012 por turno y 0 errores; el evaluador regeneró 4 respuestas y 2 terminaron en la respuesta segura. Langfuse y Sentry quedan fuera de alcance por decisión.</li>
   <li><b>Checklist de producción:</b> en <code>docs/checklist_produccion.md</code>; 7 de 9 puntos verificados y los otros 2 quedan para Alex.</li>
 </ul>
 
 <h2>13. Costos y límites</h2>
 <table>
   <tr><th>Concepto</th><th>Valor</th></tr>
-  <tr><td>Conversación con el asistente (Sonnet + Haiku, con caching)</td><td>≈ US$0,014 (−65 % gracias al prompt caching)</td></tr>
+  <tr><td>Conversación con el asistente (Sonnet + Haiku, con caching)</td><td>≈ US$0,014 (−65 % gracias al prompt caching); en producción, US$0,012 por turno (23-dic)</td></tr>
   <tr><td>Corrida de evals (agente + RAG)</td><td>≈ US$0,30</td></tr>
   <tr><td>Infraestructura (Vercel, Supabase, Upstash, Voyage, OSM, OpenFreeMap, OSRM)</td><td>Capas gratuitas con el volumen del curso</td></tr>
   <tr><td>Haiku vs Sonnet como modelo de respuesta (12 casos)</td><td>Haiku 8/12 a US$0,0014; Sonnet 11/12 a US$0,0118. Se eligió Sonnet por calidad.</td></tr>
@@ -404,7 +405,6 @@
     <ul>
       <li>auth definitiva (Google o enlace mágico);</li>
       <li>ordenanzas municipales solo de las 4 comunas originales (en las otras 24 rige la ley general);</li>
-      <li>Langfuse (trazas) y Sentry (frontend);</li>
       <li>ingesta programada (Vercel Cron) de OSM, CNE (precios de bencina, requiere token) y CEAD;</li>
       <li>teselas del mapa sin conexión;</li>
       <li>búsqueda por dirección (geocodificador).</li>

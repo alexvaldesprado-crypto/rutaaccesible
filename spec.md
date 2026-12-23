@@ -77,7 +77,7 @@ El navegador habla con Supabase solo para Auth. Todo lo demás pasa por el backe
 | Mapa base | Estilo OpenFreeMap `https://tiles.openfreemap.org/styles/liberty` | PMTiles propios solo si se necesita offline completo |
 | Ingesta | `npm run seed:osm` manual | Vercel Cron → `/api/cron/ingesta/*` |
 | Bencinas y avisos | No | Pestañas de la Guía local |
-| Observabilidad | Logs JSON: `{evento, sesion_hash, modelo, tokens_in, tokens_out, latencia_ms, costo_usd_estimado}` | Langfuse + Sentry |
+| Observabilidad | Logs JSON: `turno_agente`, `llm`, `tool`, `error_*` con tokens, caché, latencia y `costo_usd` | Logs JSON + reporte versionado (`npm run obs:reporte`, ADR-14); Langfuse y Sentry fuera de alcance |
 | Evals | `npm run eval:*` local | En CI, bloquean el merge |
 | Docker / tests RLS en CI | No | Sí |
 | Offline | Último resultado del mapa en IndexedDB | Service Worker completo |
@@ -90,6 +90,12 @@ Regla: ninguna simplificación cambia rutas, esquemas Zod ni tablas; solo implem
 - **Decisión (Alex):** el alcance pasa a las 28 comunas del Gran Santiago con Metro: las 26 que tienen al menos una estación de Metro en operación, más San Joaquín (estaciones en su límite) y Vitacura (rodeada por el alcance; Línea 7 en construcción).
 - **Implementación:** fuente única `backend/src/dominio/comunas-fuente.ts` (slug, nombre, DPA, relación OSM, lugar conocido). `npm run comunas:generar -w backend` descarga los límites de Nominatim (~50 m) y escribe `comunas.generado.ts` en el backend y el frontend. `dentroDelAlcance` usa punto en polígono con un margen de 300 m. Migración `20261225000000` agrega los valores al tipo `comuna`.
 - **Consecuencias:** 1.849 estacionamientos (55 reservados, 1.794 de uso público) y 6.472 lugares. Las ordenanzas del RAG siguen solo para las 4 comunas originales; en las demás rige la ley general y el asistente lo dice. Fuera del alcance: Lo Barnechea, Renca, Cerro Navia, Huechuraba, La Pintana, Lo Espejo y el resto de la región.
+
+### 3.3 Observabilidad: logs JSON y evidencia versionada (ADR-14, 23-dic-2026)
+
+- **Contexto:** el backend ya escribe logs JSON estructurados por turno, llamada al LLM, tool y error, pero el plan Hobby de Vercel los guarda poco tiempo, así que no quedaba evidencia revisable en el repo. Langfuse y Sentry estaban planificados para la fase 4.
+- **Decisión (Alex):** la observabilidad final son los logs JSON en Vercel más un reporte versionado. `npm run obs:reporte -w backend` extrae los eventos de los logs exportados, verifica la regla 6 de privacidad y guarda en `eval/resultados/` los eventos y sus agregados: latencia p50 y p95, tokens, caché, costo por turno, intenciones, veredictos del evaluador, tools y errores. **Langfuse y Sentry quedan fuera de alcance**: no suman servicios ni envían el texto de los usuarios a terceros.
+- **Consecuencias:** evidencia del 23-dic-2026 en `docs/observabilidad.md` (16 turnos, 84,5 % de caché, US$0,012 por turno). Sin alertas ni tablero: la revisión es manual. Las variables `LANGFUSE_*` y `NEXT_PUBLIC_SENTRY_DSN` salen de §9 y de `.env.example`.
 
 ---
 
@@ -289,10 +295,6 @@ GOOGLE_MAPS_SERVER_KEY=
 # desde la fase 3
 CNE_API_TOKEN=
 CRON_SECRET=
-# desde la fase 4
-LANGFUSE_PUBLIC_KEY=
-LANGFUSE_SECRET_KEY=
-LANGFUSE_BASE_URL=
 MODELO_ROUTER=claude-haiku-5-5
 MODELO_RESPUESTA=claude-sonnet-5-5
 MODELO_EVALUADOR=claude-haiku-5-5
@@ -302,7 +304,6 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=   # pública; la secreta de Turnstile solo en el panel de Supabase
 BACKEND_URL=
-NEXT_PUBLIC_SENTRY_DSN=
 ```
 
 `.env.example` con estos nombres y valores vacíos se versiona; cualquier `.env` real, no.
