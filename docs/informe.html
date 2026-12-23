@@ -192,6 +192,9 @@
 <h3>RAG (consultar_guia y /api/rag/ask)</h3>
 <p>Son 18 fichas en Markdown con fuentes públicas: Ley 20.422, OGUC, multas, credencial RND, ordenanzas de Santiago Centro, Providencia, Las Condes y Ñuñoa, guías y lugares. Se dividen en 87 fragmentos con embeddings Voyage <code>voyage-4</code> y se buscan en forma <b>híbrida</b> (vector pgvector + texto completo, fusionados con RRF). Sonnet responde citando el título y la URL de cada fuente.</p>
 
+<h3>Estrategia de desarrollo</h3>
+<p>Desarrollo con un solo agente de código bajo supervisión humana, un PR por cambio, con CI y evals como revisión automática; en la app, un agente con herramientas y un evaluador, sin multiagentes, por simplicidad y costo (ADR-01).</p>
+
 <h2>4. Integraciones</h2>
 <table>
   <tr><th>Servicio</th><th>Para qué</th><th>Cómo se integra</th><th>Costo</th></tr>
