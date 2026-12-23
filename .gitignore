@@ -17,7 +17,9 @@ supabase/.branches/
 !.env.example
 
 # Resultados locales de evals
-eval/resultados/
+eval/resultados/*
+# Evidencia de observabilidad de producción (ADR-14): sí se versiona
+!eval/resultados/observabilidad-*
 
 # Sistema y editores
 .DS_Store

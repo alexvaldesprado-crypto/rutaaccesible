@@ -1,0 +1,86 @@
+{
+  "fecha": "2026-12-23",
+  "fuente": "vercel logs (producción, rutaaccesible-api)",
+  "eventos": {
+    "llm": 35,
+    "tool": 17,
+    "turno_agente": 16,
+    "buscar_estacionamientos": 6
+  },
+  "turnos": {
+    "total": 16,
+    "ok": 16,
+    "latencia_ms": {
+      "p50": 7945,
+      "p95": 15032
+    },
+    "iteraciones_promedio": 1,
+    "tokens": {
+      "entrada": 108,
+      "salida": 7963,
+      "cache_lectura": 201438,
+      "cache_escritura": 36713
+    },
+    "proporcion_cache": 0.845,
+    "costo_usd": {
+      "total": 0.191773,
+      "promedio_por_turno": 0.011986
+    },
+    "intenciones": {
+      "lugar": 4,
+      "guia": 4,
+      "estacionamiento": 4,
+      "bencina": 2,
+      "trafico": 1,
+      "fuera_de_alcance": 1
+    },
+    "resultados_evaluador": {
+      "original": 11,
+      "segura": 2,
+      "regenerada": 2,
+      "fija": 1
+    }
+  },
+  "llm": {
+    "router · claude-haiku-5-5": {
+      "llamadas": 16,
+      "ok": 16,
+      "latencia_p50_ms": 898,
+      "costo_usd": 0.007105
+    },
+    "evaluador · claude-haiku-5-5": {
+      "llamadas": 19,
+      "ok": 19,
+      "latencia_p50_ms": 1433,
+      "costo_usd": 0.009861
+    }
+  },
+  "tools": {
+    "buscar_metro": {
+      "llamadas": 3,
+      "ok": 3,
+      "latencia_p50_ms": 101
+    },
+    "buscar_lugares": {
+      "llamadas": 5,
+      "ok": 5,
+      "latencia_p50_ms": 83
+    },
+    "consultar_guia": {
+      "llamadas": 4,
+      "ok": 4,
+      "latencia_p50_ms": 425
+    },
+    "buscar_estacionamientos": {
+      "llamadas": 4,
+      "ok": 4,
+      "latencia_p50_ms": 132
+    },
+    "consultar_trafico": {
+      "llamadas": 1,
+      "ok": 1,
+      "latencia_p50_ms": 679
+    }
+  },
+  "errores": {}
+}

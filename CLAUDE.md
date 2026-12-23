@@ -34,7 +34,7 @@ Es la tarea final individual del Certificado AI Context & Vibe Engineering 2026 
 - Memoria de sesión y rate limit: Upstash Redis (`@upstash/redis`, `@upstash/ratelimit`).
 - Validación: Zod en toda entrada, salida de tools y salida estructurada del LLM.
 - Tests: Vitest. Lint: ESLint + Prettier.
-- Observabilidad: Langfuse (agente) y Sentry (frontend).
+- Observabilidad: logs JSON estructurados en Vercel + evidencia versionada con `npm run obs:reporte` (ADR-14 en `spec.md`, detalle en `docs/observabilidad.md`). Langfuse y Sentry, fuera de alcance por decisión.
 
 ## Estructura del repositorio (obligatoria por el curso)
 
