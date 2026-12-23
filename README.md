@@ -335,13 +335,14 @@ En la fase 4 decidí lo siguiente:
 | #73 `f4-readme-video`              | Video por correo al evaluador y filas #68–#71                                         |
 | #74 `f4-checklist-entrega`         | Checklist de producción revisado el 23-dic-2026                                       |
 | #75 `f4-checklist-tope`            | Tope de gasto en Anthropic confirmado (US$10 mensual)                                 |
+| #76 `f4-iphone-fuera`              | iPhone fuera de alcance en el checklist y el README                                   |
 
 ## Pendientes declarados
 
 - Prueba con 3 personas (guion en `docs/prueba_usuarios.md`): en curso al 21-dic-2026. H1 (faltaba el consentimiento para el GPS y la voz) está corregido en producción (#64); los otros hallazgos se agregan si llegan antes de la entrega.
 - Ordenanzas municipales en la guía solo para Santiago Centro, Providencia, Las Condes y Ñuñoa; en las otras 24 comunas el asistente usa la ley general (Ley 20.422, OGUC, Ley de Tránsito) y lo dice. Avisos enlaza a esas 4 municipalidades y, para el resto, al directorio SINIM.
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
-- Instalación de la PWA: probada instalada en el teléfono Android de Alex; no se probó en iPhone.
+- Instalación de la PWA: probada instalada en el teléfono Android de Alex. iPhone (Safari iOS) queda **fuera de alcance** por decisión (23-dic-2026): el HTML trae las etiquetas de Apple, pero la instalación en iOS no se verificó.
 - Sin GPS (o fuera de las 28 comunas) se elige una comuna o se reintenta con «Usar mi ubicación»; la búsqueda por dirección necesita un geocodificador (no incluido).
 - Tiempos de viaje sin tráfico real: OSRM público (sin garantía de disponibilidad) con estimación local de respaldo; el tráfico real se ve en Waze por deep link. `consultar_trafico` solo acepta coordenadas (sin geocodificador).
 - Lugares de la guía local, estacionamientos y Metro: datos de OpenStreetMap cargados a mano (`npm run seed:lugares`, `seed:osm`, `seed:metro`); no hay ingesta programada (Vercel Cron) para OSM, CNE ni CEAD. Las instancias públicas de Overpass fallan a ratos.

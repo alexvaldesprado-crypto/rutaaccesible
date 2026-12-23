@@ -14,7 +14,7 @@
 | 5 | `/api/health` 200 en producción | ✅ | `{"status":"ok","version":"0.1.0+fc77fb1","checks":{"db":"ok","redis":"ok","llm":"ok"}}` |
 | 6 | Supabase no pausado | ✅ | `supabase projects list` da `rutaaccesible ACTIVE_HEALTHY sa-east-1`. El plan gratuito pausa el proyecto tras 7 días sin actividad. |
 | 7 | PWA instalable en Chrome Android | ✅ | En Chrome (CDP):<br>• `Page.getInstallabilityErrors` da `[]`;<br>• el manifest es `standalone`, `es-CL`, con íconos 192, 512 y 512 maskable;<br>• `sw.js` está activo;<br>• 0 violaciones de CSP.<br>Alex la instaló en su teléfono Android. |
-| 7b | PWA instalable en Safari iOS | ⏳ Alex | El HTML trae `apple-touch-icon`, `apple-mobile-web-app-title`, `apple-mobile-web-app-status-bar-style` y `mobile-web-app-capable`. Falta probar «Compartir → Agregar a pantalla de inicio» en un iPhone real. |
+| 7b | PWA instalable en Safari iOS | ➖ Fuera de alcance | Decisión de Alex del 23-dic-2026: no se prueba en iPhone. El HTML trae igual `apple-touch-icon`, `apple-mobile-web-app-title`, `apple-mobile-web-app-status-bar-style` y `mobile-web-app-capable`, pero la instalación en iOS no se verificó. La app se probó instalada en Android. |
 | 8 | Evals en meta | ✅ | Última corrida en CI: run 50693908772, PR #59, 20-dic-2026.<br>• `eval:agente` 13/15 (meta ≥ 12) y `eval:rag` 10/10 (meta ≥ 8).<br>• Ningún PR posterior tocó el agente, los prompts, el RAG ni los casos (`git log 20754da..HEAD` sobre esas rutas sale vacío), así que el resultado sigue vigente. |
 | 9 | Pendientes declarados (días 8 y 9 del curso) | ✅ | En el README, sección «Pendientes declarados», y en `mobile/README.md`:<br>• app móvil nativa (día 8) y cloud/escalamiento (día 9);<br>• auth definitiva;<br>• ingesta CNE/CEAD (bencinas sin precio y avisos como enlaces);<br>• ordenanzas solo de 4 comunas.<br>Langfuse y Sentry quedan fuera de alcance por decisión (ADR-14). |
 
@@ -32,5 +32,5 @@
 
 - [ ] Repetir los puntos 5 y 6 (salud y Supabase activo).
 - [x] Alex confirma el punto 4 (tope de gasto en Anthropic): US$10 mensual, el 23-dic-2026.
-- [ ] Alex confirma el punto 7b (iPhone).
+- [x] Punto 7b (iPhone): fuera de alcance por decisión de Alex (23-dic-2026).
 - [ ] Alex envía el video por correo al evaluador.
