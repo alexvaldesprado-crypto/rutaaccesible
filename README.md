@@ -24,7 +24,7 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Informe (4 páginas)                      | [`informe.pdf`](informe.pdf)                                                                     |
 | Documento técnico (9 páginas)            | [`docs/documento_tecnico.pdf`](docs/documento_tecnico.pdf)                                       |
-| Video (≤ 3 min)                          | _Enlace pendiente: se agrega al grabarlo._                                                       |
+| Video (≤ 3 min)                          | Se envía por correo al evaluador (no se publica en el repo).                                     |
 | Arquitectura y ADRs                      | [`docs/arquitectura.md`](docs/arquitectura.md) y [`spec.md`](spec.md) (ADR-12 y ADR-13)          |
 | Prueba con usuarios                      | [`docs/prueba_usuarios.md`](docs/prueba_usuarios.md)                                             |
 | Checklist de producción                  | [`docs/checklist_produccion.md`](docs/checklist_produccion.md)                                   |
@@ -57,13 +57,13 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 - **Avisos de privacidad** (hallazgo H1 de la prueba con usuarios, 21-dic-2026): aviso una sola vez antes del permiso de ubicación y del primer dictado, línea en el chat (Anthropic, 24 h) y página [`/privacidad`](https://rutaaccesible-web.vercel.app/privacidad).
 - **Informe** y **documento técnico** en PDF.
 
-| Fase                     | Resultado                              | Estado                                  |
-| ------------------------ | -------------------------------------- | --------------------------------------- |
-| 0 Fundaciones            | App vacía en producción                | ✅                                      |
-| 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅                                      |
-| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | ✅                                      |
-| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | ✅ salvo la prueba (1 de 5 hallazgos)   |
-| 4 Cierre                 | Entrega                                | En curso (video y checklist del día 25) |
+| Fase                     | Resultado                              | Estado                                                       |
+| ------------------------ | -------------------------------------- | ------------------------------------------------------------ |
+| 0 Fundaciones            | App vacía en producción                | ✅                                                           |
+| 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅                                                           |
+| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | ✅                                                           |
+| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | ✅ salvo la prueba (1 de 5 hallazgos)                        |
+| 4 Cierre                 | Entrega                                | En curso (checklist del día 25 y envío del video por correo) |
 
 ## API
 
@@ -327,7 +327,12 @@ En la fase 4 decidí lo siguiente:
 | #65 `f4-informe-hallazgo`          | Hallazgo H1 en el informe, la prueba con usuarios y los PDF                           |
 | #66 `f4-readme-privacidad`         | README con el hallazgo H1 y los avisos de privacidad                                  |
 | #67 `f4-fix-dictado`               | El dictado lanzaba «Illegal invocation» y nunca empezaba (venía de #40)               |
+| #68 `f4-docs-dictado`              | Nota de la prueba de voz y el arreglo del dictado (#67)                               |
+| #69 `f4-docs-voz-probada`          | Dictado probado con el micrófono real tras #67                                        |
+| #70 `f4-favicon`                   | `favicon.ico` para quitar el 404 y mostrar el ícono en la pestaña                     |
+| #71 `f4-informe-estrategia`        | Estrategia de desarrollo en la arquitectura del informe                               |
 | #72 `f4-observabilidad`            | Observabilidad con evidencia versionada de producción (`npm run obs:reporte`, ADR-14) |
+| #73 `f4-readme-video`              | Video por correo al evaluador y filas #68–#71                                         |
 
 ## Pendientes declarados
 
