@@ -10,7 +10,7 @@
 | 1 | gitleaks limpio en todo el historial | ✅ | `gitleaks detect --source .` da «no leaks found». Los 2 falsos positivos del commit `3b074b7` (la clave de idempotencia de prueba `"clave-123456"`) siguen registrados con su motivo en `.gitleaksignore`. El CI corre gitleaks en cada PR. |
 | 2 | `.env.example` sin valores | ✅ | Tiene 17 variables y todas vacías (`NOMBRE=`). El único archivo `.env*` versionado es `.env.example`. Desde el ADR-14 ya no incluye `LANGFUSE_*` ni `NEXT_PUBLIC_SENTRY_DSN`. |
 | 3 | RLS verificado | ✅ | **Contra producción con la clave pública (publishable):**<br>• `POST` a las 10 tablas da 401, sin escritura anónima: `estacionamientos`, `reportes`, `lugares`, `estaciones_metro`, `documentos_rag`, `fragmentos_rag`, `bencineras`, `avisos`.<br>• `GET reportes` da `[]`: un anónimo no ve reportes.<br>• Las RPC `detalle_estacionamiento` y `estado_estimado` dan `42501 permission denied`, porque solo `service_role` las ejecuta, en el backend.<br>• `GET estacionamientos` da 200: es lectura pública por diseño.<br>**En CI:** el job «Base de datos (RLS y RPC)» corre 28 tests en cada PR. |
-| 4 | Tope de gasto en Anthropic activo | ⏳ Alex | Se configura en la consola de Anthropic y no se ve desde el repo. El 20-dic-2026 se alcanzó una vez y se ajustó, lo que muestra que está activo. Alex debe confirmar el monto en *Settings → Limits*. |
+| 4 | Tope de gasto en Anthropic activo | ✅ | Alex fijó el 23-dic-2026 un tope mensual de **US$10** en la consola de Anthropic. Equivale a unos 800 mensajes al asistente (US$0,012 por turno según `docs/observabilidad.md`), unas 4 veces el uso esperado hasta la evaluación (≈ US$2,50). Si se alcanza, solo el asistente responde «servicio no disponible»; el mapa, el detalle, los reportes y la guía siguen funcionando. |
 | 5 | `/api/health` 200 en producción | ✅ | `{"status":"ok","version":"0.1.0+fc77fb1","checks":{"db":"ok","redis":"ok","llm":"ok"}}` |
 | 6 | Supabase no pausado | ✅ | `supabase projects list` da `rutaaccesible ACTIVE_HEALTHY sa-east-1`. El plan gratuito pausa el proyecto tras 7 días sin actividad. |
 | 7 | PWA instalable en Chrome Android | ✅ | En Chrome (CDP):<br>• `Page.getInstallabilityErrors` da `[]`;<br>• el manifest es `standalone`, `es-CL`, con íconos 192, 512 y 512 maskable;<br>• `sw.js` está activo;<br>• 0 violaciones de CSP.<br>Alex la instaló en su teléfono Android. |
@@ -31,6 +31,6 @@
 ## Día de la entrega (25-dic)
 
 - [ ] Repetir los puntos 5 y 6 (salud y Supabase activo).
-- [ ] Alex confirma el punto 4 (tope de gasto en Anthropic).
+- [x] Alex confirma el punto 4 (tope de gasto en Anthropic): US$10 mensual, el 23-dic-2026.
 - [ ] Alex confirma el punto 7b (iPhone).
 - [ ] Alex envía el video por correo al evaluador.
