@@ -333,6 +333,7 @@ En la fase 4 decidí lo siguiente:
 | #71 `f4-informe-estrategia`        | Estrategia de desarrollo en la arquitectura del informe                               |
 | #72 `f4-observabilidad`            | Observabilidad con evidencia versionada de producción (`npm run obs:reporte`, ADR-14) |
 | #73 `f4-readme-video`              | Video por correo al evaluador y filas #68–#71                                         |
+| #74 `f4-checklist-entrega`         | Checklist de producción revisado el 23-dic-2026                                       |
 
 ## Pendientes declarados
 
