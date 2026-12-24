@@ -129,7 +129,7 @@ Pantalla
 - [ ] ~~`/api/avisos`, ingesta CNE y CEAD; Vercel Cron con `CRON_SECRET`.~~ Pendiente declarado: sin token CNE y avisos solo como enlaces (decisiones del 20-dic-2026). `/api/bencineras` hecho en f3-guia (OSM, sin precios).
 - [x] Identidad: `assets/` (logo, paleta, 3 imágenes IA), `docs/identidad.md`; íconos definitivos de la PWA. *PR f3-identidad; imágenes generadas por Alex con Gemini (origen en `docs/identidad.md`).*
 - [x] `docs/vibe.md` y design tokens aplicados; estados vacío, cargando y error revisados en las 4 pantallas. *PR f3-identidad.*
-- [ ] Prueba con 3 personas → `docs/prueba_usuarios.md` con 5 hallazgos y un PR por cada corrección.
+- [x] Prueba con 3 personas → `docs/prueba_usuarios.md` con 5 hallazgos y un PR por cada corrección. *Terminada el 23-dic-2026: único hallazgo H1, corregido en #64; sin otros. Meta de 5 no alcanzada, declarada en el informe y el README.*
 - [ ] Auth definitiva (Google o enlace mágico) y conversión del usuario anónimo.
 - [x] CAPTCHA invisible (Cloudflare Turnstile) antes de la sesión anónima; Supabase valida el token (#61, activo y verificado en producción el 21-dic-2026: sin token → 400).
 - [x] Observabilidad con evidencia versionada: `npm run obs:reporte` y `docs/observabilidad.md` con logs reales de producción del 23-dic-2026 (ADR-14). Langfuse y Sentry, fuera de alcance por decisión.

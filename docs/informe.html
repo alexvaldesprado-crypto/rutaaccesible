@@ -262,7 +262,7 @@
 <p class="nota"><b>Observabilidad:</b> el backend escribe logs JSON por turno, llamada al LLM, tool y error (tokens, caché, latencia, costo y veredicto del evaluador). <code>npm run obs:reporte</code> los exporta de Vercel, verifica la privacidad y versiona la evidencia en <code>docs/observabilidad.md</code> (ADR-14). Langfuse y Sentry, fuera de alcance por decisión.</p>
 
 <h2>8. Prueba con usuarios</h2>
-<p><span class="pend">En curso:</span> 3 personas prueban la app con el guion de <code>docs/prueba_usuarios.md</code>. Los 5 hallazgos y su corrección (un PR por hallazgo) se agregan a esta sección; 1 de 5 registrado y corregido.</p>
+<p><b>Terminada (23-dic-2026):</b> 3 personas probaron la app con el guion de <code>docs/prueba_usuarios.md</code>. El único hallazgo fue H1, corregido en producción; no surgieron otros. <span class="pend">Declarado:</span> la meta era 5 hallazgos y se registró 1.</p>
 <table>
   <tr><th>#</th><th>Hallazgo</th><th>Corrección</th><th>PR</th></tr>
   <tr><td>H1</td><td>Quienes probaron la app comentaron que faltaba el consentimiento del usuario para usar el GPS y la voz (Ley 19.628; Ley 21.719 desde el 15-oct-2027). El permiso se pedía al abrir, sin explicar para qué, y el informe decía que el audio no salía a terceros, aunque el navegador puede enviarlo a su proveedor.</td><td>Aviso una sola vez antes del permiso de ubicación (o elegir comuna) y antes del primer dictado (o escribir); línea en el chat (Anthropic, 24 h); página <code>/privacidad</code>; frase del audio corregida. Cuesta un toque extra por aviso, una sola vez.</td><td>#64, en producción</td></tr>
