@@ -40,7 +40,7 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 
 **Fase 2 (Preguntar al asistente) cerrada el 20-dic-2026: MVP listo.** En producción: pantalla Asistente con respuesta en streaming, tools visibles, citas de la guía, evaluador que reemplaza respuestas dudosas, reportes con tarjeta de confirmación y voz (dictado y lectura). Evals contra la base de producción: RAG 10/10 (meta ≥ 8) y agente 10/12 (meta ≥ 9). Los dos casos fallidos eran de reporte y estaban ubicados junto a datos que solo existen en local; reubicados junto a estacionamientos reales, pasan en producción. Comparación Haiku vs Sonnet en [`docs/brief.md`](docs/brief.md): se mantiene Sonnet. Puerta de salida probada por voz desde un teléfono real: dictado → búsqueda en Ñuñoa → reporte confirmado y verificado en producción. El primer intento falló porque el evaluador se truncaba (corregido en #39).
 
-**Fase 3 (Completar la rúbrica), 20-dic-2026: todo en producción salvo la prueba con 3 personas.**
+**Fase 3 (Completar la rúbrica), 20-dic-2026: todo en producción. La prueba con 3 personas terminó el 23-dic-2026.**
 
 - **Guía local:** lugares, entretención, bencinas, tráfico y avisos.
 - **Metro:** red completa en el mapa, en el detalle y en el agente.
@@ -341,7 +341,7 @@ En la fase 4 decidí lo siguiente:
 
 ## Pendientes declarados
 
-- Prueba con 3 personas (guion en `docs/prueba_usuarios.md`): en curso al 21-dic-2026. H1 (faltaba el consentimiento para el GPS y la voz) está corregido en producción (#64); los otros hallazgos se agregan si llegan antes de la entrega.
+- Prueba con 3 personas (guion en `docs/prueba_usuarios.md`): terminada el 23-dic-2026. El único hallazgo fue H1 (faltaba el consentimiento para el GPS y la voz), corregido en producción (#64); no surgieron otros. La meta de 5 hallazgos no se alcanzó y se declara aquí.
 - Ordenanzas municipales en la guía solo para Santiago Centro, Providencia, Las Condes y Ñuñoa; en las otras 24 comunas el asistente usa la ley general (Ley 20.422, OGUC, Ley de Tránsito) y lo dice. Avisos enlaza a esas 4 municipalidades y, para el resto, al directorio SINIM.
 - App móvil nativa (día 8) y cloud/escalamiento (día 9): fuera de alcance.
 - Instalación de la PWA: probada instalada en el teléfono Android de Alex. iPhone (Safari iOS) queda **fuera de alcance** por decisión (23-dic-2026): el HTML trae las etiquetas de Apple, pero la instalación en iOS no se verificó.

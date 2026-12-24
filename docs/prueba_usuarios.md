@@ -2,6 +2,8 @@
 
 Versión 1.0 · 20-dic-2026. Prueba de usabilidad con 3 personas sobre la app en producción (https://rutaaccesible-web.vercel.app). Meta de la fase 3: **5 hallazgos** registrados y corregidos, cada uno en su propio PR.
 
+**Resultado (23-dic-2026): prueba terminada.** Las 3 personas completaron el guion. El único hallazgo fue H1, ya corregido en producción (#64); no surgieron otros. La meta de 5 hallazgos no se alcanzó y queda declarada así: no se inventaron hallazgos para completarla. El resultado se informó de forma resumida, por lo que las tablas de la sección 4 quedan como plantilla.
+
 ## 1. Preparación (antes de cada sesión)
 
 - **Participantes:** 3 personas. Ideal: al menos una con discapacidad o movilidad reducida, o que acompañe a alguien que la tenga, y al menos una que maneje en las 4 comunas. Sirven familiares o amigos; no tienen que saber de tecnología.
@@ -75,9 +77,7 @@ Un hallazgo es un problema observado (no una opinión suelta) que afectó a una 
 | # | Hallazgo | Quiénes (P1–P3) | Tarea | Prioridad | Corrección | PR | En producción |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | H1 | Faltaba el consentimiento para usar el GPS y la voz: el permiso de ubicación se pedía al abrir sin explicar para qué, y no se avisaba que el dictado puede enviar el audio al proveedor del navegador ni que el chat lo procesa Anthropic | Comentario de quienes probaron la app | General (mapa y asistente) | Media | Avisos una sola vez antes de la ubicación y del primer dictado, línea en el chat y página `/privacidad` | #64 | Sí (21-dic-2026) |
-| H2 | | | | | | | |
-| H3 | | | | | | | |
-| H4 | | | | | | | |
-| H5 | | | | | | | |
+
+Sin otros hallazgos: la prueba terminó el 23-dic-2026 con H1 como único hallazgo.
 
 **Cómo me los pasas:** basta con la tabla de cada sesión, o una nota de voz transcrita. Yo propongo la redacción de los hallazgos, la corrección de cada uno y los PR.
