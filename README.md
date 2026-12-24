@@ -4,6 +4,8 @@ PWA que muestra los estacionamientos reservados para personas con discapacidad y
 
 Tarea final del Certificado AI Context & Vibe Engineering 2026 (UAI × XeraX).
 
+**Autores:** Grupo 1 · Integrantes: Alejandro Valenzuela Guerrero, Claudio Gonzalez Navarro, Alex Valdés Prado.
+
 ![Mujer en silla de ruedas consulta la app junto a su auto en un estacionamiento reservado.](assets/ia-1-silla-ruedas.jpeg)
 
 Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y estados: [`docs/vibe.md`](docs/vibe.md).
