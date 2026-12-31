@@ -30,7 +30,7 @@
 
 ## Día de la entrega (25-dic)
 
-- [ ] Repetir los puntos 5 y 6 (salud y Supabase activo).
+- [x] Repetir los puntos 5 y 6 (salud y Supabase activo): cerrado, según confirmó Alex el 31-dic-2026.
 - [x] Alex confirma el punto 4 (tope de gasto en Anthropic): US$10 mensual, el 23-dic-2026.
 - [x] Punto 7b (iPhone): fuera de alcance por decisión de Alex (23-dic-2026).
-- [ ] Alex envía el video por correo al evaluador.
+- [x] Alex envía el video por correo al evaluador: enviado, según confirmó Alex el 31-dic-2026.

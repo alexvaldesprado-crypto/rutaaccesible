@@ -145,10 +145,10 @@ Pantalla
 
 - [x] Avisos de privacidad (hallazgo de la prueba con usuarios): ubicación antes del permiso, voz antes del primer dictado, línea en el chat y página `/privacidad`. *PR f4-privacidad (21-dic-2026).*
 - [ ] Langfuse (trazas del agente) y Sentry (frontend).
-- [x] Checklist de producción de `spec.md` §13. *`docs/checklist_produccion.md` (revisado el 23-dic-2026): 8 de 9 puntos ✅ (tope de gasto en Anthropic: US$10 mensual) e iPhone fuera de alcance por decisión. Se repiten los puntos 5 y 6 el día de la entrega.*
+- [x] Checklist de producción de `spec.md` §13. *`docs/checklist_produccion.md` (revisado el 23-dic-2026): 8 de 9 puntos ✅ (tope de gasto en Anthropic: US$10 mensual) e iPhone fuera de alcance por decisión. Cerrado, según confirmó Alex el 31-dic-2026.*
 - [ ] README: URLs, cómo correr, qué hizo el agente y qué revisó Alex, pendientes (días 8 y 9 del curso), plan B en Cloud Run.
 - [ ] Informe PDF ≤ 4 páginas: problema, diagrama de arquitectura, una decisión por sesión, métricas (evals, latencia, costo por conversación) y aprendizajes.
-- [ ] Video ≤ 3 minutos resolviendo un caso real en la web.
+- [x] Video ≤ 3 minutos resolviendo un caso real en la web. *Enviado por correo al evaluador (confirmado por Alex el 31-dic-2026).*
 - [ ] Mensaje de entrega con repo, URLs, informe y video.
 
 **Puerta de salida:** entregado antes del 25-dic-2026 23:59.

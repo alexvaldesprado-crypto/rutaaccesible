@@ -59,13 +59,13 @@ Identidad visual: [`docs/identidad.md`](docs/identidad.md) · Design tokens y es
 - **Avisos de privacidad** (hallazgo H1 de la prueba con usuarios, 21-dic-2026): aviso una sola vez antes del permiso de ubicación y del primer dictado, línea en el chat (Anthropic, 24 h) y página [`/privacidad`](https://rutaaccesible-web.vercel.app/privacidad).
 - **Informe** y **documento técnico** en PDF.
 
-| Fase                     | Resultado                              | Estado                                                       |
-| ------------------------ | -------------------------------------- | ------------------------------------------------------------ |
-| 0 Fundaciones            | App vacía en producción                | ✅                                                           |
-| 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅                                                           |
-| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | ✅                                                           |
-| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | ✅ salvo la prueba (1 de 5 hallazgos)                        |
-| 4 Cierre                 | Entrega                                | En curso (checklist del día 25 y envío del video por correo) |
+| Fase                     | Resultado                              | Estado                                          |
+| ------------------------ | -------------------------------------- | ----------------------------------------------- |
+| 0 Fundaciones            | App vacía en producción                | ✅                                              |
+| 1 Encontrar plaza        | Mapa, detalle y reporte                | ✅                                              |
+| 2 Preguntar al asistente | RAG, agente y voz (**MVP**)            | ✅                                              |
+| 3 Completar la rúbrica   | Guía local, identidad, UX, CI completo | ✅ salvo la prueba (1 de 5 hallazgos)           |
+| 4 Cierre                 | Entrega                                | ✅ checklist cerrado y video enviado por correo |
 
 ## API
 
@@ -358,6 +358,12 @@ En la fase 4 decidí lo siguiente:
 | #74 `f4-checklist-entrega`         | Checklist de producción revisado el 23-dic-2026                                       |
 | #75 `f4-checklist-tope`            | Tope de gasto en Anthropic confirmado (US$10 mensual)                                 |
 | #76 `f4-iphone-fuera`              | iPhone fuera de alcance en el checklist y el README                                   |
+| #77 `f4-autores-documento-tecnico` | Autoría del documento técnico (Grupo 1 e integrantes)                                 |
+| #78 `f4-autores-informe`           | Autoría del informe (Grupo 1 e integrantes)                                           |
+| #79 `f4-autores-readme`            | Autoría en el README (Grupo 1 e integrantes)                                          |
+| #80 `f4-prueba-usuarios-cierre`    | Prueba con 3 personas terminada (único hallazgo H1)                                   |
+| #81 `f4-readme-despliegues`        | Por qué hay dos despliegues (web y API)                                               |
+| #82 `f4-cierre`                    | Cierre de la fase 4: checklist, video y filas #77–#82                                 |
 
 ## Pendientes declarados
 
