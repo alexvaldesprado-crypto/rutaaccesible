@@ -102,6 +102,26 @@ Scripts manuales ──► Overpass / Nominatim (OpenStreetMap)
 
 Detalle y decisiones (ADRs) en [`docs/arquitectura.md`](docs/arquitectura.md); especificación en [`spec.md`](spec.md).
 
+### Por qué hay dos despliegues (web y API)
+
+Hay **una sola interfaz**, la web. La API es el servidor que trabaja detrás y no tiene pantallas.
+
+| Despliegue          | Qué es                  | Qué hace                                                                                                 |
+| ------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| `rutaaccesible-web` | Frontend (Next.js, PWA) | Lo que ve la persona: mapa, chat, voz y botones                                                          |
+| `rutaaccesible-api` | Backend (Hono)          | Busca estacionamientos, ejecuta el agente, llama a Claude y consulta la base; responde datos, no páginas |
+
+La persona usa solo la dirección web: cuando la app pide algo a `/api/*`, el frontend lo reenvía al backend ([`frontend/lib/rewrites.ts`](frontend/lib/rewrites.ts)). El navegador ve un solo origen y no hace falta CORS.
+
+Están separados (ADR-04 y ADR-08) por estas razones:
+
+- **Estructura del curso:** pide las carpetas `frontend/` y `backend/`; cada una se despliega como un proyecto de Vercel desde este repositorio.
+- **Portabilidad:** la API también corre en un contenedor (`backend/Dockerfile`), sin tocar la web.
+- **Seguridad:** las claves privadas (Anthropic, `service_role` de Supabase) se usan solo en el backend y nunca llegan al navegador.
+- **Reutilización:** otra interfaz, como una app móvil, podría usar la misma API.
+
+Next.js permitiría incluir la API en el mismo proyecto, con un solo despliegue. Separarlos es una decisión de diseño; su costo es configurar dos proyectos en Vercel.
+
 ## Stack
 
 TypeScript estricto · Node 26 · Next.js 16 (App Router) + Tailwind 4 · Hono 5 en Vercel Functions · Supabase · Upstash Redis · Zod · Vitest · ESLint + Prettier · GitHub Actions + gitleaks.
